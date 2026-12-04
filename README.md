@@ -30,7 +30,7 @@ and write code that is hard for a human to edit. This core fixes both:
 ## See It
 
 The core's [example project](https://noviaintsysgroup.github.io/visual-core/example/) is hosted
-online and shows what a working project looks like. It includes three example decks:
+online and shows what a working project looks like. It includes four example decks:
 
 - **[Hopfield
   networks](https://noviaintsysgroup.github.io/visual-core/example/decks/hopfield-networks/)**:
@@ -39,6 +39,10 @@ online and shows what a working project looks like. It includes three example de
   products](https://noviaintsysgroup.github.io/visual-core/example/decks/dot-products/)**: a
   lecture on how one operation underlies neurons, neural networks, and search in embedding
   space.
+- **[A brief history of
+  AI](https://noviaintsysgroup.github.io/visual-core/example/decks/history-of-ai/)**: from
+  Descartes to today's hype words, imagined for centuries and built over the last seventy
+  years.
 - **[Showcase](https://noviaintsysgroup.github.io/visual-core/example/decks/showcase/)**: the
   basics the other decks don't show, such as tables, logos, and cropped images.
 

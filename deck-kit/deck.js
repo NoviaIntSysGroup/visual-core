@@ -12,6 +12,7 @@
       done: 'Done',
       exportPDF: 'Export PDF',
       fullscreen: 'Fullscreen',
+      exitPresenting: 'Exit',
     },
   };
 
@@ -181,6 +182,8 @@
       center: false,
       transitionSpeed: 'default',
       pdfSeparateFragments: false,
+      // Reveal otherwise turns a screen 435 px wide or less, a phone held upright, into a scrolling page.
+      scrollActivationWidth: null,
     }, DEFAULTS.reveal);
     const thumbOverrides = ctx.isThumb
       ? { controls: false, progress: false, keyboard: false, hash: false, fragments: false, transition: 'none' }
@@ -198,12 +201,6 @@
         '<button id="fullscreen-btn">' + labels.fullscreen + '</button>' +
       '</div>');
     document.getElementById('export-btn').addEventListener('click', exportPDF);
-    // The same element Reveal's F key takes fullscreen; the button is for touch devices without a keyboard.
-    const page = document.documentElement;
-    const enter = page.requestFullscreen || page.webkitRequestFullscreen;
-    const fullscreen = document.getElementById('fullscreen-btn');
-    if (enter) fullscreen.addEventListener('click', () => enter.call(page));
-    else { fullscreen.disabled = true; fullscreen.title = "This browser can't show a page fullscreen"; }
   }
 
   /* Overflow check. Each slide shown is measured once it settles: in-flow content past the
@@ -370,16 +367,28 @@
     };
     ['touchend', 'click', 'keydown'].forEach(type => document.addEventListener(type, unlockSound, true));
 
+    // Presenting turns fragments on and restarts the current slide's; figure imports redraw on the event.
     const syncFragments = () => {
-      const fs = isFullscreen();
-      Reveal.configure({ fragments: fs });
-      if (fs) {
+      const presenting = isPresenting();
+      Reveal.configure({ fragments: presenting });
+      if (presenting) {
         const i = Reveal.getIndices();
         Reveal.slide(i.h, i.v, -1);
         document.querySelectorAll('.reveal video').forEach(holdHidden);
       }
+      document.dispatchEvent(new Event('presentingchange'));
       refreshFullscreenLayout();
     };
+    // The same element Reveal's F key takes fullscreen; the button is for touch devices without a keyboard.
+    // Where a page can't go fullscreen (Safari on iPhone), it presents in the tab instead.
+    const page = document.documentElement, button = document.getElementById('fullscreen-btn');
+    const enter = page.requestFullscreen || page.webkitRequestFullscreen;
+    button.addEventListener('click', () => {
+      if (enter) return enter.call(page);
+      const inTab = page.classList.toggle('presenting-in-tab');
+      button.textContent = inTab ? DEFAULTS.chromeLabels.exitPresenting : DEFAULTS.chromeLabels.fullscreen;
+      syncFragments();
+    });
     Reveal.addEventListener('ready', syncFragments);
     document.addEventListener('fullscreenchange', syncFragments);
     document.addEventListener('webkitfullscreenchange', syncFragments);
@@ -404,6 +413,10 @@
 
   function isFullscreen() {
     return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+
+  function isPresenting() {
+    return isFullscreen() || document.documentElement.classList.contains('presenting-in-tab');
   }
 
   function svgTextElements() {

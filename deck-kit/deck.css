@@ -4,6 +4,12 @@
    own rules live in its own CSS file.
 ═══════════════════════════════════════════════════════════ */
 
+/* Safari on iPhone otherwise enlarges text in landscape, so slides reflow on rotation. */
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 /* Slide text: the tag's size and leading. A component deviating from them says so
    in its own rule. */
 .reveal h1,
@@ -246,6 +252,10 @@
 /* Hidden while presenting. Separate rules: one unknown selector would invalidate a group. */
 :fullscreen #deck-chrome          { display: none !important; }
 :-webkit-full-screen #deck-chrome { display: none !important; }
+
+/* Presenting in the tab, where a page can't go fullscreen (Safari on iPhone): only the
+   button that leaves it shows. */
+.presenting-in-tab #deck-chrome > :not(#fullscreen-btn) { display: none; }
 
 /* PDF export: open <deck>.html?print-pdf in Chrome, then Ctrl+P, Save as PDF.
    Settings: A4 landscape, no margins, background graphics ON. */

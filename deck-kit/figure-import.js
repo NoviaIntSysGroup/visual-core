@@ -191,10 +191,9 @@
     window.Reveal.addEventListener('fragmentshown', onFragment);
     window.Reveal.addEventListener('fragmenthidden', onFragment);
     window.Reveal.addEventListener('slidechanged', updateAll);
-    /* Entering fullscreen re-enables fragments, which resets the current slide
-       to its first state; redraw once the class changes have landed. */
-    document.addEventListener('fullscreenchange', function () { setTimeout(updateAll, 0); });
-    document.addEventListener('webkitfullscreenchange', function () { setTimeout(updateAll, 0); });
+    /* Presenting re-enables fragments, which resets the current slide to its
+       first state; redraw once the class changes have landed. */
+    document.addEventListener('presentingchange', function () { setTimeout(updateAll, 0); });
   }
 
   window.FigureImport = { render: render };
