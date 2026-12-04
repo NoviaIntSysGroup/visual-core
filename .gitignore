@@ -5,15 +5,11 @@ Thumbs.db
 # Editors
 .vscode/
 .idea/
+.zed/
 
 # Claude Code scratch and personal settings
 .claude/.cc-writes
 .claude/settings.local.json
-
-# Observation entries
-observations/
-observations-applied/
-observations-dismissed/
 
 # Session logs
 sessions/

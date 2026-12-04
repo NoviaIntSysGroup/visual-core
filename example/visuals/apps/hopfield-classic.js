@@ -250,15 +250,15 @@
 
   function note(slide) {
     if (!slide.work && !slide.question) return '';
-    return '<div class="hopfield-classic-note">'
+    return '<div class="hero-note">'
       + (slide.work || []).map(function (line) { return '<p>' + line + '</p>'; }).join('')
-      + (slide.question ? '<p class="hopfield-classic-question">' + slide.question + '</p>' : '')
+      + (slide.question ? '<p class="hero-note-question">' + slide.question + '</p>' : '')
       + '</div>';
   }
 
   function render(slide) {
     return ''
-      + '<div class="hopfield-classic">'
+      + '<div class="hero-backdrop hopfield-classic">'
       +   window.Wash.render({ seed: 'hopfield-networks' })
       +   '<div class="hopfield-classic-net">'
       +     '<div class="hopfield-classic-frame" data-prevent-swipe><canvas class="hopfield-classic-grid" aria-hidden="true"></canvas></div>'

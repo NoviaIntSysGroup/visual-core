@@ -38,7 +38,7 @@ its pictures match, and each cell keeps one subject that still reads at about 80
 
 A prompt is the project's fixed blocks plus one SCENE. **The opening line, STYLE, COLOUR, and
 FORMAT are fixed boilerplate from `visuals/image-prompt.md` — copy them verbatim, unchanged.**
-Blocks still written as `<…>` (the core's example, a new project) mean no look is set: agree
+Blocks still written as `<…>` (a new project's copy) mean no look is set: agree
 them with the user before writing a prompt. They are what makes two images look like a set. All the thinking goes into SCENE. Changing a
 style/colour/format line to "make this one work" breaks the set and is a discuss-with-the-user
 change, exactly like touching `core/`.

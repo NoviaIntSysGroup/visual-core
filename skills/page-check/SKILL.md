@@ -26,9 +26,13 @@ The browser is Bun's `Bun.WebView`, driving Chromium: `BUN_CHROME_PATH`, or the 
   the strings out as `<img>`s in one grid page, written to `tmp/<task>/grid.html` and opened
   through the server for one screenshot (a `data:` URL fails to load).
 - One slide: only the current slide is laid out, so others measure 0. Go to it with
-  `Reveal.slide(h, v, 99)` (every step shown), wait about 1.5 s for steps and figures to
-  settle, then screenshot or measure; `getBoundingClientRect()` ÷ `Reveal.getScale()` is points.
+  `Reveal.slide(h, v, 99)` (every step shown), `until` `Reveal.getIndices().h` is `h`,
+  then wait about 1.5 s for steps and figures to settle; a fixed sleep alone can capture the
+  previous slide. Then screenshot or measure; `getBoundingClientRect()` ÷ `Reveal.getScale()` is points.
   The deck's own fit report is `#slide-overflow-status`'s `title`, absent while every slide fits.
+- Presses: outside fullscreen the deck turns Reveal's fragments off, so every step shows. To
+  step through them, `Reveal.configure({ fragments: true })` first; the press order is the
+  slide's `.fragment` elements in DOM order.
 - Headless Chromium falls back to a wider face than the user's system font, so text wraps
   sooner and a slide can run up to ~40 pt taller there; an overflow that small is a near-fit,
   the user's to judge in their browser.
@@ -37,12 +41,14 @@ The browser is Bun's `Bun.WebView`, driving Chromium: `BUN_CHROME_PATH`, or the 
 // bun tmp/<task>/check.js /decks/<name>/   (run from the project root)
 const chrome = process.env.BUN_CHROME_PATH || [...new Bun.Glob("chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell")
   .scanSync({ cwd: "/opt/ms-playwright", absolute: true })][0];
+const until = async (ok) => { for (let i = 0; i < 50 && !(await ok().catch(() => false)); i++) await Bun.sleep(200); };
 const server = Bun.spawn(["bun", "run", "core/tools/serve.js"], { env: { ...process.env, PORT: "8100" } });
-await Bun.sleep(1000);
+await until(() => fetch("http://localhost:8100/").then((r) => r.ok));
 const view = new Bun.WebView({ width: 1440, height: 900,
   backend: { type: "chrome", path: chrome, argv: ["--no-sandbox"] } });
 await view.navigate("http://localhost:8100" + process.argv[2]);
-await Bun.sleep(2500);   // let figures, MathJax, and apps render
+await until(() => view.evaluate("document.readyState === 'complete'"));
+await Bun.sleep(1500);   // let figures, MathJax, and apps render
 await Bun.write("tmp/<task>/shot.png", await view.screenshot());
 await view.close(); server.kill();
 ```

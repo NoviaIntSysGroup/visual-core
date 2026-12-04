@@ -34,11 +34,11 @@ editing, running, and presenting workflow is in `core/README.md`.
    architecture* rule), any way the code, docs or tools could be better, and anything you
    learned that no instruction states are signals.
 
-2. A hook loads `core/skills/observation-log/SKILL.md` into every session, and at the end of
-   each turn asks you to sweep it, and what it made clear about earlier turns, for anything to
-   log. A suspicion is enough: on any signal, that skill decides whether to log, and how. The
-   same hook loads `core/skills/session-log/SKILL.md`, which has you name each turn's task,
-   and records the files each turn reads.
+2. The `working-notes` plugin loads its `observation-log` skill into every session, and at
+   the end of each turn asks you to sweep it, and what it made clear about earlier turns, for
+   anything to log. A suspicion is enough: on any signal, that skill decides whether to log,
+   and how. This repo's own hook loads `core/skills/session-log/SKILL.md`, which has you name
+   each turn's task, and records the files each turn reads.
 
 3. Then keep working on your original task. Don't patch anything mid-task.
 
@@ -79,9 +79,8 @@ only when the task needs it.
 | `core/skills/figures/SKILL.md` | `figures/`, `core/figure-kit/` | building or editing a publication figure or the figure kit |
 | `core/skills/style/SKILL.md` | the house style: what a slide or drawing says, wording, colour and form | writing slide copy, or designing or editing a figure or diagram |
 | `core/skills/illustrations/SKILL.md` | `visuals/image-prompt.md`, `visuals/assets/generated/` | writing an image-generation prompt; only the SCENE block is written fresh |
-| `core/skills/observation-log/SKILL.md` | `observations/` | loaded by a hook at session start (see *Observing while you work*) |
 | `core/skills/session-log/SKILL.md` | `sessions/` | loaded by a hook at session start (see *Observing while you work*) |
-| `core/skills/observation-review/SKILL.md` | instructions: skills, `AGENTS.md`, `README.md`, code comments, kit doc headers | changing any instruction, or working through `observations/`, code entries included |
+| `working-notes:observation-review` (plugin skill) | instructions: skills, `AGENTS.md`, `README.md`, code comments, kit doc headers | changing any instruction, or working through `.observations/`, code entries included |
 | `core/skills/page-check/SKILL.md` | headless screenshots and figure exports | looking at a page or exporting a figure, only when the user asks |
 
 Placing an existing figure onto a slide or into another figure is slides/figures work, not
@@ -137,7 +136,7 @@ above) and in its files' doc headers; this section holds only what crosses folde
 | `figure-kit/` | `Figure` | Composes figures, for figure pages and for the deck's `figure` block; export and the figure page |
 | `landing/` | — | The project's index page; not loaded by decks or figures |
 | `tools/`, `skills/` | — | Never loaded by a page |
-| `example/` | — | The core's own project. `decks/showcase/` has one slide per template, block, and widget: where a core change is looked at |
+| `example/` | — | The core's own project. Its decks are where a core change is looked at. `decks/showcase/` is kept small: it shows only what the other example decks don't use, with no figure of theirs |
 
 `deck-kit/reveal/` (reveal.js 5.1.0) and `math/tex-svg.js` (MathJax 3.2.2) are vendored as
 published: never edit them; upgrade by replacing the files and their `LICENSE`.
@@ -151,8 +150,9 @@ rather than to one deck:
 - `visuals/vendor-icons.js` — third-party marks, never recoloured; project-only, so the core
   ships no trademarks.
 - `visuals/apps/` — live, interactive pieces. Not widgets: widgets are core only.
-- `visuals/assets/`, `visuals/image-prompt.md` — media, and the fixed blocks of illustration
-  prompts.
+- `visuals/assets/`, `visuals/image-prompt.md` — media, chart source data in `data/` (a chart
+  copies its values into `SLIDES`, since there is no `fetch`), and the fixed blocks of
+  illustration prompts.
 - `decks/<name>/index.html` — only the `SLIDES` array and one `Deck.mount({...})` call.
 - `figures/<name>/` — one figure module, its CSS, and a thin `index.html`. A figure module is
   the only way to make a drawing a deck or another figure reuses.
@@ -187,6 +187,7 @@ There is no build, test, or lint step. Validation is a parse check, then opening
 | Dev server for the core alone, from the core folder; `/` redirects to `/example/` | `bun run tools/serve.js` |
 | Regenerate icon bounding boxes | `bun run core/tools/icon-metrics.js` |
 | Ink coverage for optically sized marks | `bun run core/tools/mark-coverage.js <file\|folder>...` |
+| Heat map of the files each task type reads, from `sessions/` to `sessions/heatmap.html` | `bun run core/tools/session-heatmap.js` |
 | Check a script parses, without a browser | `bun build --no-bundle <file> >/dev/null` |
 
 Opening any deck's or figure's `index.html` directly also works; you lose auto-refresh,

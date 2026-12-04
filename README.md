@@ -39,8 +39,8 @@ online and shows what a working project looks like. It includes three example de
   products](https://noviaintsysgroup.github.io/visual-core/example/decks/dot-products/)**: a
   lecture on how one operation underlies neurons, neural networks, and search in embedding
   space.
-- **[Showcase](https://noviaintsysgroup.github.io/visual-core/example/decks/showcase/)**: a
-  reference for what the slides can show, with one slide per template, block, and widget.
+- **[Showcase](https://noviaintsysgroup.github.io/visual-core/example/decks/showcase/)**: the
+  basics the other decks don't show, such as tables, logos, and cropped images.
 
 Each figure the decks import also has its own page, listed on the example's landing page.
 
@@ -153,14 +153,12 @@ You never need to read the skills, but they are where the detail lives:
 | [`figures`](skills/figures/SKILL.md) | Composing publication figures and exporting them |
 | [`illustrations`](skills/illustrations/SKILL.md) | Writing prompts for generated illustrations |
 | [`new-project`](skills/new-project/SKILL.md) | Setting up a project, or moving a deck between projects |
-| [`observation-log`](skills/observation-log/SKILL.md) | Logging problems, opportunities and lessons an agent noticed, to `observations/` |
-| [`observation-review`](skills/observation-review/SKILL.md) | Acting on logged observations at their cause; docs by rewriting, not appending |
 | [`session-log`](skills/session-log/SKILL.md) | Naming each turn's task, logged with the files the turn read to `sessions/` |
 | [`page-check`](skills/page-check/SKILL.md) | Screenshotting pages and exporting figures headlessly, when asked |
 
 [AGENTS.md](AGENTS.md) holds the rules every agent session follows, and the file-by-file map.
-[docs/agent-feedback-loop.md](docs/agent-feedback-loop.md) explains why the two observation
-skills split the work the way they do.
+Agents log what got in their way, and lessons no instruction states, with the `working-notes`
+Claude Code plugin (repo `claude-working-notes`), installed once per machine.
 
 ## Editing, Presenting, And Exporting A Deck
 

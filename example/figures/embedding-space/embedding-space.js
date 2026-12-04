@@ -93,8 +93,8 @@
 
   /* The summary slide's two thumbnails, for half a column of a three-column slide, beside its text: the canvas, the plane's centre, the length of one unit,
      how far its axes reach in units, and where w's name sits in units. */
-  var TPAGE  = { w: cm(3.1), h: cm(3.1) };
-  var TPLANE = { x: cm(1.55), y: cm(1.55), unit: cm(1.1), reach: 1.3, w: 1.3 };
+  var TPAGE  = { w: cm(3.0), h: cm(3.0) };
+  var TPLANE = { x: cm(1.5), y: cm(1.5), unit: cm(1.06), reach: 1.3, w: 1.3 };
 
   /* ---- Content ------------------------------------------------------------ */
   /* Each phase: its two groups' names, then its inputs in the order they are fed in, each with its cell's

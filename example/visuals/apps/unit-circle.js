@@ -43,9 +43,9 @@
 
   function note(slide) {
     if (!slide.work && !slide.question) return '';
-    return '<div class="unit-circle-note">'
+    return '<div class="hero-note">'
       + (slide.work || []).map(function (line) { return '<p>' + line + '</p>'; }).join('')
-      + (slide.question ? '<p class="unit-circle-question">' + slide.question + '</p>' : '')
+      + (slide.question ? '<p class="hero-note-question">' + slide.question + '</p>' : '')
       + '</div>';
   }
 
@@ -62,7 +62,7 @@
         + '</div>');
     }
     return ''
-      + '<div class="unit-circle is-cover" data-box="' + BOX.cover + '">'
+      + '<div class="hero-backdrop unit-circle" data-box="' + BOX.cover + '">'
       +   window.Wash.render(spec)
       +   svg(BOX.cover)
       +   note(spec)

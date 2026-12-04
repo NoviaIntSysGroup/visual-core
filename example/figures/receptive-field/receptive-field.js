@@ -183,7 +183,7 @@
   }
 
   /* The summary slide's thumbnail, sized like its two siblings: the receptive field over the faded 7. */
-  var THUMB = { w: cm(3.1), h: cm(3.1), side: cm(2.9) };
+  var THUMB = { w: cm(3.0), h: cm(3.0), side: cm(2.8) };
   function drawThumb(fig) {
     grid(fig, (THUMB.w - THUMB.side) / 2, (THUMB.h - THUMB.side) / 2, GEO().field,
       function (v) { return v > 0 ? COLOR.plus : COLOR.minus; }, FIELD.ghost, THUMB.side);

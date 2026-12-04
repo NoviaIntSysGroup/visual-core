@@ -1,11 +1,12 @@
 /* Neuron Zoom — figure composition module.
-   4.0 × 2.35 cm with a 38 pt brain, 6.4 s played on two presses, laid out like Broca and
-   Wernicke. A brain seen from the side, a lens on its cortex. The lens opens into a circle
-   beside the brain, where separate nerve cells appear one by one, each ending just short of
-   the next. Then the first cell fires: a pulse runs down its axon, splits, crosses each gap
-   and fires the cells it reaches. Only a cell carrying the pulse is blue; it turns back once
-   the pulse has crossed its gaps, so the last frame is quiet.
-   The brain is the shared `BrainFigure` (figures/brain/), which must load first. */
+   4.0 × 2.37 cm with a 38 pt brain, 6.4 s played on two presses, laid out like Broca and
+   Wernicke. A brain seen from the side, its name over it throughout, a lens on its cortex.
+   The lens opens into a circle beside the brain, where separate nerve cells appear one by
+   one, each ending just short of the next. Then the first cell fires: a pulse runs down its
+   axon, splits, crosses each gap and fires the cells it reaches, and the line of text comes
+   under the brain. Only a cell carrying the pulse is blue; it turns back once the pulse has
+   crossed its gaps, so the last frame is quiet. The brain is the shared `BrainFigure`
+   (figures/brain/), which must load first. */
 (function () {
   /* 1 · Imports ------------------------------------------------------------ */
   var cm = window.Units.cm;
@@ -15,8 +16,8 @@
   /* 2 · Canvas: PAGE follows the brain's size, at the end of 5. */
 
   /* 3 · Type --------------------------------------------------------------- */
-  var TEXT = { label: TYPE.slideDetail.size };
-  var ROW = { line: TEXT.label * 1.25 };   /* between the two lines of text */
+  var TEXT = { name: TYPE.slideBody.size, label: TYPE.slideDetail.size };
+  var ROW = { line: TEXT.label * 1.25 };   /* from the brain to the line of text */
 
   /* 4 · Colour ------------------------------------------------------------- */
   /* Primary is the signal, and the cells carrying it at that moment. */
@@ -52,10 +53,12 @@
     f: { x: 4.5, y: 15.3,  to: ['d'], dendrites: [160, 110] }
   };
   var PULSE = { r: 0.8 * K, glow: 1.7 * K, ring: 2.2 };   /* ring: how far a firing ring grows, × soma */
-  /* The first line of text's baseline, under the brain. The page is the drawing's width and
-     ends under the second line. */
+  /* The name's baseline on top; the drawing hangs below it, moved down as far. The line of
+     text's baseline is under the brain, in the drawing's own coordinates. The page is the
+     drawing's width and ends under the line. */
+  var NAME = { y: TEXT.name };
   var CAPTION = { y: BRAIN.y + B.height + ROW.line };
-  var PAGE = { w: cm(4.0) * K, h: CAPTION.y + ROW.line + TEXT.label / 3 };
+  var PAGE = { w: cm(4.0) * K, h: NAME.y + CAPTION.y + TEXT.label / 3 };
 
   /* 6 · Content ------------------------------------------------------------ */
   /* Seconds. The zoom opens; the cells appear `each` apart, each over `fade`; playback waits
@@ -64,7 +67,7 @@
   var ACT = { zoom: { start: 0.2, dur: 1.2 }, cells: { start: 1.5, each: 0.3, fade: 0.5 },
               hold: 3.6, fire: 3.8, speed: 20 * K, cross: 0.3, flash: 0.5, ring: 0.6, end: 6.4 };
   var COPY = {
-    cells:   [{ t: 'Brain' }, { t: ' → separate cells' }],
+    name:    'Neurons',
     signals: [{ t: 'Signals', cls: 'fig-accent-primary' }, { t: ' → cell to cell' }],
     ariaLabel: 'A brain seen from the side, with a lens on its surface. The lens opens into a '
       + 'close-up: separate nerve cells, each ending just short of the next. One cell fires, '
@@ -211,7 +214,8 @@
     });
   }
 
-  function draw(fig, step) {
+  /* The brain, the zoom and its cells, and the line of text, in the drawing's coordinates. */
+  function scene(fig, step) {
     var g = GEO(), t = PLAY.at(step).t;
     fig.nestModule(window.BrainFigure, { x: BRAIN.x, y: BRAIN.y });
     zoom(fig, g, window.Figure.ease(t, ACT.zoom.start, ACT.zoom.dur));
@@ -225,9 +229,12 @@
       fig.raw('</g>');
     });
     g.cells.forEach(function (s) { pulses(fig, s, t); });
-    var last = g.cells[g.cells.length - 1];
-    if (t >= last.appear) fig.text([COPY.cells], { x: PAGE.w / 2, y: CAPTION.y, role: 'slideDetail' });
-    if (t >= ACT.fire) fig.text([COPY.signals], { x: PAGE.w / 2, y: CAPTION.y + ROW.line, role: 'slideDetail' });
+    if (t >= ACT.fire) fig.text([COPY.signals], { x: PAGE.w / 2, y: CAPTION.y, role: 'slideDetail' });
+  }
+
+  function draw(fig, step) {
+    fig.text([COPY.name], { x: PAGE.w / 2, y: NAME.y, role: 'slideBody' });
+    fig.nest({ x: 0, y: NAME.y }, function (f) { scene(f, step); });
   }
 
   window.NeuronZoomFigure = {

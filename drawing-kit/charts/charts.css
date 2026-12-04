@@ -8,6 +8,7 @@
   --chart-axis-width: var(--line-width-strong, 1px);
   --chart-grid-width: var(--line-width, 0.5px);
   --chart-grid-opacity: 0.35;
+  --chart-line-width: var(--line-width-very-strong, 2px);
   --chart-label-color: var(--text, currentColor);
   --chart-tick-color: var(--text-soft, currentColor);
   --chart-font: var(--f-figure, Arial, Helvetica, "Liberation Sans", sans-serif);
@@ -44,9 +45,27 @@
   opacity: var(--chart-grid-opacity);
 }
 
+/* A dated event on the x axis (`x.marks`): a thin rule, unhued. */
+.chart-mark {
+  stroke: var(--chart-axis-color);
+  stroke-width: var(--chart-grid-width);
+}
+
 .chart-series-0 { fill: var(--chart-series-0); }
 .chart-series-1 { fill: var(--chart-series-1); }
 .chart-series-2 { fill: var(--chart-series-2); }
+
+/* A line series strokes in its hue; a `variantOf` series is dashed. */
+.chart-line {
+  fill: none;
+  stroke-width: var(--chart-line-width);
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.chart-line.chart-series-0 { stroke: var(--chart-series-0); }
+.chart-line.chart-series-1 { stroke: var(--chart-series-1); }
+.chart-line.chart-series-2 { stroke: var(--chart-series-2); }
+.chart-line.chart-variant { stroke-dasharray: 4 3; }
 
 .chart-series-muted {
   fill: var(--chart-muted-fill);

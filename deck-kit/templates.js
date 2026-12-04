@@ -90,7 +90,7 @@
       ? '<span class="deck-fragment-marker fragment" aria-hidden="true"></span>'
       : '';
 
-    return placeFigureSteps(slide, ''
+    return placeSteps(slide, ''
       + '<div class="slide deck-columns-slide">'
       +   title
       +   lead
@@ -102,31 +102,38 @@
       + '</div>');
   }
 
-  // A `figure` block may set `startAfter` to the group its steps follow:
-  // a group's title/subhead text, its 0-based position among the slide's
-  // bracketed groups, or "last". Every fragment on the slide is then indexed in
-  // DOM order with the figure's steps moved in after that group; slides without
-  // `startAfter` are returned untouched and keep Reveal's unindexed order.
-  function placeFigureSteps(slide, html) {
-    // Groups and figures in DOM order, nested `columns` blocks included, so the k-th
-    // found here is the k-th element the queries below find.
-    var groups = [], figures = [];
+  // Steps tied to a group, named like `highlight`: a group's title/subhead text,
+  // its 0-based position among the slide's bracketed groups, or "last". A
+  // `figure` block's `startAfter` moves its steps in after that group; a chart
+  // series' or dated mark's `group` shows it on that group's press, or `step` presses
+  // after it. Fragments are then indexed in that order; other slides keep Reveal's.
+  function placeSteps(slide, html) {
+    // Groups, figures and charts in DOM order, nested `columns` blocks included, so
+    // the k-th found here is the k-th element the queries below find.
+    var groups = [], figures = [], charts = [];
     function walk(items) {
       items.forEach(function (item) {
         if (Array.isArray(item)) { groups.push(item); walk(item); }
         else if (item && item.type === 'figure') figures.push(item);
+        else if (item && item.type === 'chart') charts.push(item);
         else if (item && item.type === 'columns') {
           (item.columns || []).forEach(function (c) { walk(c.blocks || []); });
         }
       });
     }
     (slide.columns || []).forEach(function (c) { walk(c.blocks || []); });
-    if (!figures.some(function (f) { return f.startAfter != null; })) return html;
+    function chartItems(c) {   /* its series, then its dated marks, each with the selector of its drawing */
+      return (c.series || []).map(function (s, j) { return { spec: s, sel: '[data-series="' + j + '"]' }; })
+        .concat(((c.x || {}).marks || []).map(function (m, j) { return { spec: m, sel: '[data-mark="' + j + '"]' }; }));
+    }
+    var linked = charts.some(function (c) { return chartItems(c).some(function (it) { return it.spec.group != null; }); });
+    if (!linked && !figures.some(function (f) { return f.startAfter != null; })) return html;
 
     var root = document.createElement('div');
     root.innerHTML = html;
     var groupEls = root.querySelectorAll('.deck-block-group');
     var figureEls = root.querySelectorAll('.figure-import');
+    var chartEls = root.querySelectorAll('svg.chart');
     var order = Array.prototype.slice.call(root.querySelectorAll('.fragment'));
     figures.forEach(function (f, k) {
       if (f.startAfter == null) return;
@@ -137,7 +144,31 @@
       var pos = order.indexOf(groupEls[at]) + 1;
       order.splice.apply(order, [pos, 0].concat(steps));
     });
-    order.forEach(function (el, n) { el.setAttribute('data-fragment-index', n); });
+    // A chart series or dated mark on a stepping group shares its press, or with `step: n`
+    // takes the n-th press after it, shared by all with that group and step. On a slide
+    // without fragments it stays. Each press below is the list of elements it shows.
+    var presses = order.map(function (el) { return [el]; }), sharing = [], after = [];
+    charts.forEach(function (c, k) {
+      chartItems(c).forEach(function (it) {
+        if (it.spec.group == null) return;
+        var at = groupFor(groups, it.spec.group);
+        if (at < 0) return console.warn('chart group "' + it.spec.group + '" names no group on this slide');
+        if (!groupEls[at].classList.contains('fragment')) return;
+        var els = Array.prototype.slice.call(chartEls[k].querySelectorAll(it.sel)), s = it.spec.step || 0;
+        els.forEach(function (el) { el.classList.add('fragment'); });
+        if (!s) return sharing.push({ at: at, els: els });
+        var own = after[at] || (after[at] = []);
+        own[s - 1] = (own[s - 1] || []).concat(els);
+      });
+    });
+    after.forEach(function (own, at) {
+      var pos = presses.findIndex(function (p) { return p[0] === groupEls[at]; }) + 1;
+      presses.splice.apply(presses, [pos, 0].concat(own.filter(Boolean)));
+    });
+    presses.forEach(function (els, n) { els.forEach(function (el) { el.setAttribute('data-fragment-index', n); }); });
+    sharing.forEach(function (sh) {
+      sh.els.forEach(function (el) { el.setAttribute('data-fragment-index', groupEls[sh.at].getAttribute('data-fragment-index')); });
+    });
     return root.innerHTML;
   }
 

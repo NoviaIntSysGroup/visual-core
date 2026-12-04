@@ -57,6 +57,8 @@
     }).join('');
   }
 
+  var FADED = 0.25;   /* opacity of the parts not shown, on a figure page showing one */
+
   function create(W, H, opts) {
     opts = opts || {};
     var parts = [];
@@ -86,10 +88,10 @@
     }
 
     /* Native SVG text. `content` is a string (wrapped when o.wrap + o.w) or an array
-       of lines, each a string or an array of { t, cls } segments. `role` pulls size,
-       weight and style from config.js and adds the .fig-<role> class;
-       `size`/`weight`/`style` override it.
-       o: { x, y, w, align, role, size, weight, style, lineHeight, cls, wrap } */
+       of lines, each a string or an array of { t, cls } segments. `role` adds the
+       .fig-<role> class and writes its config.js size, weight and style inline, as
+       `size`/`weight`/`style` do; so `cls` or `fill` sets colour, while a segment's can bold.
+       o: { x, y, w, align, role, size, weight, style, fill, lineHeight, cls, wrap } */
     function text(content, o) {
       o = o || {};
       if (o.role && !(cfg().type || {})[o.role]) console.warn('figure.text(): unknown role "' + o.role + '"');
@@ -102,7 +104,8 @@
       var cls = [o.role ? 'fig-' + o.role : '', o.cls || ''].join(' ').trim();
       var css = 'font-size:' + size + 'px'
         + (weight != null ? ';font-weight:' + weight : '')
-        + (style ? ';font-style:' + style : '');
+        + (style ? ';font-style:' + style : '')
+        + (o.fill != null ? ';fill:' + o.fill : '');
       var lines;
       if (typeof content === 'string') lines = (o.wrap && o.w) ? wrapText(content, o.w, size) : [content];
       else lines = content;
@@ -238,9 +241,14 @@
     function nestModule(M, o) {
       o = o || {};
       var cls = 'figure' + (M.className ? ' ' + M.className : '');
-      return nest({ x: o.x, y: o.y, scale: o.scale, cls: cls }, function (f) {
-        if (o.step != null) M.draw(f, o.step); else M.draw(f);
-        f.debugFrame(M.width, M.height, 'nest');
+      /* opts.focus { part, step, parts }: the part shown plays at `step`, the other parts fade. */
+      var focus = opts.focus, focused = focus && M === focus.part;
+      var step = focused ? focus.step : o.step;
+      return fade(focus && !focused && focus.parts.indexOf(M) >= 0 ? FADED : 1, function () {
+        nest({ x: o.x, y: o.y, scale: o.scale, cls: cls }, function (f) {
+          if (step != null) M.draw(f, step); else M.draw(f);
+          f.debugFrame(M.width, M.height, 'nest');
+        });
       });
     }
 
@@ -553,6 +561,7 @@
       heightCm: cmH,
       sizeLabel: cmW + ' × ' + cmH + ' cm',
       steps: opts.steps > 1 ? opts.steps : 0,
+      parts: opts.parts ? opts.parts.length - 1 : 0,
       // Playing time from first frame to last, without the waits at holds.
       seconds: opts.steps > 1 && opts.autoplay > 0
         ? Math.round((opts.steps - 1) * opts.autoplay / 100) / 10 : 0
@@ -623,7 +632,8 @@
     opts = opts || {};
     var fig = opts.figure, name = opts.name || 'figure';
     var root = document.body;
-    var meta = metadata(fig, opts, name);
+    // The size given is the exported figure's: a part's own, when one part is shown.
+    var meta = metadata(opts.exportFigure ? opts.exportFigure(opts.step || 0) : fig, opts, name);
     // Send the landing-page card its title and size; postMessage also crosses file:// origins.
     if (window.parent !== window) window.parent.postMessage({ landingMeta: meta }, '*');
 
@@ -664,13 +674,25 @@
       + '</div>'
     ) : '';
 
+    /* A figure with parts: one button for the whole figure and one per part, the one shown
+       pressed. On rows of their own with the step controls, so the header never changes. */
+    var partHtml = opts.parts ? (
+      '<div class="chrome figure-parts">'
+      + opts.parts.map(function (P, i) {
+        return '<button type="button" class="figure-part" data-part="' + (i ? esc(P.name) : '') + '"'
+          + ' aria-pressed="' + (P.name === name) + '">' + esc(i ? P.title : 'All') + '</button>';
+      }).join('')
+      + '<div class="chrome figure-tools">' + holdHtml + stepHtml + '</div>'
+      + '</div>'
+    ) : '';
+
     var chrome = document.createElement('div');
     chrome.className = 'figure-chrome';
     chrome.innerHTML = '<h1>' + esc(meta.title) + '</h1>'
       + '<span class="figure-size">' + meta.sizeLabel + '</span>'
-      + '<div class="chrome">'
-      + holdHtml
-      + stepHtml
+      + partHtml
+      + '<div class="chrome figure-tools">'
+      + (opts.parts ? '' : holdHtml + stepHtml)
       + '<button type="button" data-export="svg">Export SVG</button>'
       + '<button type="button" data-export="png">Export PNG</button>'
       + '<button type="button" data-export="pdf">Export PDF</button>'
@@ -705,10 +727,19 @@
       });
     }
 
-    /* Helpers that always use the current svg reference (updated on step change). */
-    chrome.querySelector('[data-export="svg"]').addEventListener('click', function () { download(svg, name + '.svg'); });
-    chrome.querySelector('[data-export="png"]').addEventListener('click', function () { downloadPng(svg, name + '.png'); });
-    chrome.querySelector('[data-export="pdf"]').addEventListener('click', function () { printPdf(svg, { title: opts.title || name }); });
+    /* Export the svg shown (updated on step change), or with opts.exportFigure(step) a figure
+       of its own, rendered off screen so its computed styles can be read. */
+    function exported(save) {
+      if (!opts.exportFigure) return save(svg);
+      var box = document.createElement('div');
+      box.className = 'figure-export';
+      box.innerHTML = opts.exportFigure(currentStep).render();
+      root.appendChild(box);
+      try { save(box.querySelector('svg')); } finally { box.remove(); }
+    }
+    chrome.querySelector('[data-export="svg"]').addEventListener('click', function () { exported(function (s) { download(s, name + '.svg'); }); });
+    chrome.querySelector('[data-export="png"]').addEventListener('click', function () { exported(function (s) { downloadPng(s, name + '.png'); }); });
+    chrome.querySelector('[data-export="pdf"]').addEventListener('click', function () { exported(function (s) { printPdf(s, { title: opts.title || name }); }); });
 
     if (totalSteps) {
       var btnBack = chrome.querySelector('.figure-step-back');
@@ -768,6 +799,10 @@
       }
     }
 
+    chrome.querySelectorAll('.figure-part').forEach(function (btn) {
+      btn.addEventListener('click', function () { opts.onPart(btn.getAttribute('data-part')); });
+    });
+
     /* Debug toggle: one class on <body> reveals every frame at every level at
        once — page, nested child figures, and the viewBox of each placed
        component — because the frames are already in the DOM and only hidden. */
@@ -784,29 +819,50 @@
      The whole of a figure document's script: builds the canvas, draws the module, and
      mounts the chrome from the module's own size and metadata. Returns a promise,
      since `images` must resolve before draw() can ask their size.
+     A module with `parts` (the modules it sets together) can show one part in place: the
+     whole stays on screen, that part steps, and the exports hold it alone. ?part=<name>.
      opts: { step ('last' | index) } */
   function mountModule(M, opts) {
     opts = opts || {};
-    var stepped = !!(M.steps && M.steps > 1);
-    var start = opts.step === 'last' ? M.steps - 1 : (opts.step || 0);
+    var parts = M.parts || [], mounted = null;
+    function find(name) { return parts.filter(function (P) { return P.name === name; })[0] || null; }
 
-    function build(step) {
-      var fig = create(M.width, M.height, { className: M.className, ariaLabel: M.ariaLabel });
-      fig.background(null, M.radius);
+    /* Module S drawn alone, or (with P) the whole with part P at `step`. */
+    function drawn(S, step, P) {
+      var W = P ? M : S, stepped = !!(S.steps && S.steps > 1);
+      var fig = create(W.width, W.height, { className: W.className, ariaLabel: W.ariaLabel,
+        focus: P ? { part: P, step: step, parts: parts } : null });
+      fig.background(null, W.radius);
       // A stepped module's draw takes the step, so it can't go through nest().
-      if (stepped) M.draw(fig, step); else fig.nest({ x: 0, y: 0 }, M.draw);
+      if (stepped && !P) S.draw(fig, step); else fig.nest({ x: 0, y: 0 }, W.draw);
       return fig;
     }
 
-    return preload(M.images).then(function () {
-      return mount({
-        figure: build(start),
-        title: M.title, name: M.name,
-        steps: stepped ? M.steps : 0,
+    function show(P) {
+      var S = P || M, stepped = !!(S.steps && S.steps > 1);
+      var start = P ? 0 : opts.step === 'last' ? S.steps - 1 : (opts.step || 0);
+      if (mounted) { mounted.chrome.remove(); mounted.stage.remove(); }
+      mounted = mount({
+        figure: drawn(S, start, P),
+        title: M.title, name: S.name,
+        steps: stepped ? S.steps : 0,
         step: stepped ? start : 0,
-        autoplay: stepped ? M.autoplay : 0, holds: M.holds,
-        redraw: stepped ? build : null
+        autoplay: stepped ? S.autoplay : 0, holds: S.holds,
+        parts: parts.length ? [M].concat(parts) : null,
+        onPart: function (name) {
+          var q = new URLSearchParams(location.search);
+          if (name) q.set('part', name); else q.delete('part');
+          try { history.replaceState(null, '', '?' + q); } catch (_) {}
+          show(find(name));
+        },
+        exportFigure: P ? function (step) { return drawn(P, step); } : null,
+        redraw: stepped ? function (step) { return drawn(S, step, P); } : null
       });
+    }
+
+    var images = [].concat(M.images || [], parts.map(function (P) { return P.images || []; }));
+    return preload([].concat.apply([], images)).then(function () {
+      show(find(new URLSearchParams(location.search).get('part')));
     });
   }
 

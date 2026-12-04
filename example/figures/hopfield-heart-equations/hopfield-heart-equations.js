@@ -4,7 +4,8 @@
    beside it. Each press goes from the heart and its key alone through one colour of link at a
    time, its links flying out from the neuron (in to it, from the voting pixels, in the update
    figure, whose neuron reads ? until it turns), the other faded, counting as they land; the key
-   stays, its rows of the other colour faded. */
+   stays, its rows of the other colour faded. HopfieldHeartEquationsFigure sets the three side
+   by side. */
 (function () {
   /* ---- Imports ----------------------------------------------------------- */
   var cm   = window.Units.cm;
@@ -14,7 +15,8 @@
   /* A three-column slide's column fits 6.5 cm at the deck's 1.5× import (279.5 pt). */
   var PAGE = {
     w: cm(6.5),
-    h: cm(3.3)
+    h: cm(3.3),
+    gap: cm(0.6)   /* between the three in the side-by-side figure */
   };
 
   /* ---- Type --------------------------------------------------------------- */
@@ -359,7 +361,22 @@
     };
   }
 
-  window.HopfieldHeartWeightFigure = figureModule(COPY.weight, drawWeight);
-  window.HopfieldHeartEnergyFigure = figureModule(COPY.energy, drawEnergy);
-  window.HopfieldHeartUpdateFigure = figureModule(COPY.update, drawUpdate);
+  var PARTS = [
+    window.HopfieldHeartWeightFigure = figureModule(COPY.weight, drawWeight),
+    window.HopfieldHeartEnergyFigure = figureModule(COPY.energy, drawEnergy),
+    window.HopfieldHeartUpdateFigure = figureModule(COPY.update, drawUpdate)
+  ];
+
+  /* The three side by side, as on their slide, each on its last frame. */
+  window.HopfieldHeartEquationsFigure = {
+    width: PARTS.length * PAGE.w + (PARTS.length - 1) * PAGE.gap, height: PAGE.h,
+    title: 'Hopfield Heart Equations', name: 'hopfield-heart-equations', className: 'hopfield-heart-equations-fig',
+    ariaLabel: PARTS.map(function (M) { return M.ariaLabel; }).join(' '),
+    parts: PARTS,
+    draw: function (fig) {
+      PARTS.forEach(function (M, i) {
+        fig.nestModule(M, { x: i * (PAGE.w + PAGE.gap), y: 0, step: M.steps - 1 });
+      });
+    }
+  };
 })();

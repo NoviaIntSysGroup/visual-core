@@ -1,9 +1,12 @@
 /* Timeline: an optional h2 over dated entries on one axis, each in an equal slot, labelled
-   above or below on a stem, its date over the stem; an outcome ends the axis in a card on
-   it. The slots fill the width edge to edge with even gaps. Named branches run above or
-   below the axis, as in a git graph, leaving it on a curve or from the left edge, rejoining it
-   on a curve or running to the right edge. Tracks are solid through the past, dashed from
-   halfway to the first future entry. Exposes window.Timeline. */
+   alternately above and below, or all on one side, on a stem, its date over the stem; an
+   outcome ends the axis in a card on it. The slots are spread evenly, each gap at an edge half
+   the gap between two.
+   Named branches run above or below the axis, as in a git graph, leaving it on a curve or from
+   the left edge, rejoining it on a curve or running to the right edge, where a named `merge`
+   joins them. Tracks are solid through
+   the past, dashed from halfway to the first future entry. An entry's `opposite` figure sits
+   across the axis from its label, on the same stem. Exposes window.Timeline. */
 (function () {
   // Default height of an entry's picture, in points.
   var IMAGE_HEIGHT = 64;
@@ -12,9 +15,10 @@
   // entries either side of its own, so the items fall into stretches over which
   // the same branches run; within one, each track's j-th entry takes the stretch's
   // j-th step, lining tracks up whatever their dates. A branch entry's label is on its
-  // branch's side; an axis entry's takes the side no branch is on, else the one
-  // opposite the previous axis entry's, starting above.
-  function layout(items, branches) {
+  // branch's side; an axis entry's takes the side no branch is on, else `side`
+  // ('above' or 'below') when set, else the one opposite the previous axis entry's,
+  // starting above.
+  function layout(items, branches, side) {
     var first = branches.map(function () { return -1; }), last = first.slice();
     items.forEach(function (item, k) {
       if (branches[item.branch]) { if (first[item.branch] < 0) first[item.branch] = k; last[item.branch] = k; }
@@ -47,7 +51,8 @@
         tracks[key].forEach(function (i, j, own) {
           var b = branches[items[i].branch];
           var above = b ? b.side === 'above'
-            : taken.above && !taken.below ? false : taken.below && !taken.above ? true : !axisAbove;
+            : taken.above && !taken.below ? false : taken.below && !taken.above ? true
+            : side ? side === 'above' : !axisAbove;
           if (!b) axisAbove = above;
           place[i] = { at: at + j, above: above, branch: b };
         });
@@ -72,23 +77,21 @@
     return { steps: at + width, place: place, ends: ends };
   }
 
-  // The HTML of `timeline`, { title, cards, from, to, branches, items }, its fields as listed under `timeline`
+  // The HTML of `timeline`, { title, cards, side, from, to, merge, branches, items }, its fields as listed under `timeline`
   // in core/skills/slide-decks/blocks.md. With `opts.fragment` the section arrives with its
-  // title, tracks and first entry, then each later entry.
+  // title, axis and first entry, then each later entry, a branch with its first, the merge last.
   function row(timeline, opts) {
     opts = opts || {};
     var path = opts.path || '';
     var items = timeline.items || [];
     var branches = timeline.branches || [];
-    var plan = layout(items, branches);
-    // Each step owns an equal slot, the first and last flush with the edges and the gaps
-    // between them even (timeline.css). `at(t)` is the middle of step t's slot, as a CSS
-    // length; a fractional t falls between slots, and -Infinity and Infinity are the edges.
-    // A lone step sits in the middle.
+    var plan = layout(items, branches, timeline.side);
+    // Each step owns an equal share of the width, its slot centred in it (timeline.css).
+    // `at(t)` is the middle of step t's slot, as a CSS length; a fractional t falls between
+    // slots, and -Infinity and Infinity are the edges.
     function at(t) {
-      if (plan.steps === 1 && isFinite(t)) t = 0.5;
       return t === -Infinity ? '0px' : t === Infinity ? '100%'
-        : '(' + t + ' * var(--timeline-pitch) + var(--timeline-slot) / 2)';
+        : '(' + (t + 0.5) + ' * var(--timeline-pitch))';
     }
     var x = plan.place.map(function (p) { return p.at; });
     var firstFuture = items.findIndex(function (item) { return item.future; });
@@ -120,25 +123,35 @@
     var tracks = axisX.length ? track('', a0, a1,
       meets.indexOf(a0) >= 0 && axisEntries.indexOf(a0) < 0 ? 'calc(' + half + ')' : '0px',
       meets.indexOf(a1) >= 0 && axisEntries.indexOf(a1) < 0 ? 'calc(-1 * ' + half + ')' : '0px') : '';
-    // A bend is an S-curve between the axis and a branch, centred where they meet;
-    // it rises towards the branch above, or falls towards the branch below.
+    // A bend is an S-curve between the axis and a branch, centred where they meet, or at
+    // the right edge (Infinity) ending on it; it rises towards the branch above, or falls
+    // towards the branch below.
     function bend(side, m, leaving) {
       var rise = (side === 'above') === leaving;
+      var left = m === Infinity ? '100% - ' + half : at(m);
       return '<svg class="timeline-bend timeline-bend-' + side + (m > splitX ? ' timeline-dashed' : '')
-        + '" style="left:calc(' + at(m) + ')" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">'
+        + '" style="left:calc(' + left + ')" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">'
         + '<path vector-effect="non-scaling-stroke" d="' + (rise ? 'M0,1 C.5,1 .5,0 1,0' : 'M0,0 C.5,0 .5,1 1,1') + '"/></svg>';
     }
+    // Each branch's track, bends and name, drawn in its first entry so they arrive with it.
+    // With `merge`, a branch running to the right edge curves into it instead, its last
+    // bend drawn with the merge's name, which arrives after every entry.
+    var drawn = [], merging = '';
     branches.forEach(function (b, i) {
       var e = plan.ends[i];
       if (!e) return;
+      var merges = timeline.merge && e.to === null;
       var a = e.from === null ? -Infinity : e.from, z = e.to === null ? Infinity : e.to;
-      tracks += track('timeline-branch-' + b.side, a, z,
-          e.from === null ? '0px' : 'calc(' + half + ')', e.to === null ? '0px' : 'calc(-1 * ' + half + ')')
+      var k = items.findIndex(function (item) { return item.branch === i; });
+      drawn[k] = (drawn[k] || '') + track('timeline-branch-' + b.side, a, z,
+          e.from === null ? '0px' : 'calc(' + half + ')',
+          e.to !== null ? 'calc(-1 * ' + half + ')' : merges ? 'calc(-1 * var(--timeline-bend))' : '0px')
         + (e.from === null ? '' : bend(b.side, a, true))
         + (e.to === null ? '' : bend(b.side, z, false))
         + '<p class="timeline-branch-name timeline-branch-name-' + b.side + '" style="left:'
         + 'calc(' + at(a) + (e.from === null ? '' : ' + ' + half) + ')' + '"'
         + window.Deck.editAttr(path && path + '/branches/' + i + '/name') + '>' + b.name + '</p>';
+      if (merges) merging += bend(b.side, Infinity, false);
     });
 
     var entries = items.map(function (item, k) {
@@ -155,18 +168,25 @@
             : '')
         + '</div>';
       var mark = '<span class="timeline-mark"><span class="timeline-stem"></span><span class="timeline-dot"></span></span>';
-      var card = item.outcome || timeline.cards && (item.src || item.module);
+      var card = !item.outcome && timeline.cards && (item.src || item.module);
       return ''
         + '<li class="timeline-entry ' + (item.outcome ? 'timeline-outcome' : p.above ? 'timeline-above' : 'timeline-below')
         +   (p.branch ? ' timeline-on-' + p.branch.side : '')
         +   (item.milestone ? ' timeline-milestone' : '')
-        +   (item.future ? ' timeline-future' : '')
         +   (opts.fragment && k > 0 ? ' fragment fade-up' : '')
         +   '" style="--x:calc(' + at(x[k]) + ')">'
+        +   (drawn[k] ? '<div class="timeline-tracks">' + drawn[k] + '</div>' : '')
         +   (item.outcome ? '' : mark)
         +   '<div class="timeline-label' + (card ? ' timeline-card' : '') + '">' + label + (item.outcome ? mark : '') + '</div>'
+        +   (item.opposite
+            ? '<div class="timeline-label timeline-opposite' + (timeline.cards ? ' timeline-card' : '') + '">'
+              + '<div class="timeline-content">' + window.FigureImport.render({ module: item.opposite }) + '</div></div>'
+            : '')
         + '</li>';
     });
+    if (timeline.merge) entries.push('<li class="timeline-entry' + (opts.fragment ? ' fragment fade-up' : '') + '">'
+      + '<div class="timeline-tracks">' + merging + '<p class="timeline-merge-name"'
+      + window.Deck.editAttr(path && path + '/merge') + '>' + timeline.merge + '</p></div></li>');
 
     var title = timeline.title
       ? '<h2 class="timeline-title"' + window.Deck.editAttr(path && path + '/title') + '>' + timeline.title + '</h2>'

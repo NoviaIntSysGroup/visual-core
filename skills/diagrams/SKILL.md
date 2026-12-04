@@ -111,7 +111,7 @@ Diagram.bold(t, { weight: TYPE.subtitle.weight, style: 'italic' }) // other role
 Diagram.bold('CC:', { cls: 'ps-legend-key', weight: null })        // weight in CSS
 ```
 
-Block-label node fields: `padding` (number or `{x, top, bottom}`), `minHeight`, `valign`
+Block-label node fields: `padding` (number or `{x, top, bottom}`), `valign`
 (`'center' | 'top'`), `align` (`'center' | 'start' | 'end'`). Horizontal padding lands on the
 side the text is anchored to; centred text needs none.
 
@@ -122,13 +122,13 @@ text), `iconApp` (one hue for an icon) — each documented by its header comment
 ## Sizing & no wrapping
 
 - **Width is yours; height is the content's** — for **block-label nodes only**. Box height =
-  `padding + Σ lineHeight` (TikZ "shrink to fit", height only), floored by `minHeight`. A plain
-  or icon-only node has no content to measure, so it still takes an explicit `h`. There are no
+  `padding + Σ lineHeight` (TikZ "shrink to fit", height only), or `h` if that is taller. A
+  plain or icon-only node has no content to measure, so its height is its `h`. There are no
   font metrics at build time, so **width is never auto-fit** — set `w`.
 - **Text never wraps.** Pass each line explicitly and widen the node to fit. (The kit has no
   wrap helper — wrapping needs glyph metrics it doesn't have.)
 - **Measure before placing.**
-  `Diagram.measureBlock(segments, { padding, lineHeight, minHeight })` returns the height a
+  `Diagram.measureBlock(segments, { padding, lineHeight, h })` returns the height a
   block will get, so you can size and distribute boxes (e.g. a band of cards) *before* you
   create the nodes.
 

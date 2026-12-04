@@ -1,0 +1,2 @@
+/* Typed Sheet — the sheets are typewritten, in the theme's typewriter face. */
+.figure.typed-sheet-fig .typed-sheet-type { font-family: var(--f-typewriter); }

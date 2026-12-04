@@ -13,6 +13,9 @@
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false
   },
+  "enabledPlugins": {
+    "working-notes@working-notes": true
+  },
   "hooks": {
     "SessionStart": [
       {
@@ -20,7 +23,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/observation-sweep.sh"
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-log.sh"
           }
         ]
       }
@@ -30,7 +33,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/observation-sweep.sh"
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-log.sh"
           }
         ]
       }
@@ -41,7 +44,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/observation-sweep.sh"
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-log.sh"
           }
         ]
       }
@@ -51,7 +54,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/observation-sweep.sh"
+            "command": "sh \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/session-log.sh"
           }
         ]
       }

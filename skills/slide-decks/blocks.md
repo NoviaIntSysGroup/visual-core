@@ -26,7 +26,7 @@ Blocks and widgets are always core. What a project adds is a figure, or an app i
 | `layout`   | Use                                              | Fields |
 | ---------- | ------------------------------------------------ | ------ |
 | `hero`     | Cover slide — one big title with optional badges | `badges` (string[]), `title`, `subtitle`, `byline` (string; optional line under the subtitle), `background` (`"Wash"`, taking `seed`, `variant`, `hue`, and `strength` as slide fields, or a loaded app's global: see **Apps**; plain without one) |
-| `columns`  | **Generic default** — title + a row of 1–N equal columns/cards | `title`, `columns` (array), `lead` (string; the framing line over the whole row), `closing` (string; the closing line under the whole row), `timeline` (`{ title, cards, from, to, branches, items }`, items `{ date, text, milestone, future, branch, outcome }`, plus `{ src, alt, height }` for a picture or `{ module }` for a figure; a full-width axis of dated entries under the grid), `fragments` (bool, default **true** — the opposite of `toc`), `dividers` (bool, or a per-gap `bool[]` of length `columns.length - 1`; default true), `halign` (`"center"` when the columns should sit centred) |
+| `columns`  | **Generic default** — title + a row of 1–N equal columns/cards | `title`, `columns` (array), `lead` (string; the framing line over the whole row), `closing` (string; the closing line under the whole row), `timeline` (`{ title, cards, side, from, to, merge, branches, items }`, items `{ date, text, milestone, future, branch, outcome }`, plus `{ src, alt, height }` for a picture or `{ module }` for a figure, and `opposite` for a second figure across the axis; a full-width axis of dated entries under the grid), `fragments` (bool, default **true** — the opposite of `toc`), `dividers` (bool, or a per-gap `bool[]` of length `columns.length - 1`; default true), `halign` (`"center"` when the columns should sit centred) |
 | `toc`      | Table of contents — a numbered list of the deck's sections | `title`, `items` (array of `{ title, text }`), `highlight` (an item's `title`, or its index; optional), `fragments` (bool, default **false** — the opposite of `columns`) |
 | `references` | Printout page — the deck's sources, grouped by topic | `title`, `groups` (array of `{ title, items }`, items `{ name, title, href }`) |
 
@@ -92,10 +92,14 @@ sentences is the budget before the row below it gets squeezed.
 `timeline` is a full-width row **under** the grid, above `closing`: dated entries on one axis,
 in time order, each in an equal slot, for a history the columns sit in. An optional `title`
 heads the row as an `h2`. Labels alternate above and below the axis, each on a short stem from
-its circle, headed by its date over the stem. The slots fill the row edge to edge, the first
-and last touching its sides and the gaps between them even: each slot is 200 pt wide, narrowed
-until the gaps are at least 24 pt (`--timeline-slot-max` and `--timeline-gap-min` in
-`timeline.css`), so on the 912 pt row up to four slots keep the full 200 pt. An entry's stem is
+its circle, headed by its date over the stem; `side`, `"above"` or `"below"`, puts them all on
+that side instead. A label fills only its own slot, so alternating gains no width, only a
+second row: set `side` with `cards` to keep the row short. With a branch running, axis labels
+take the side no branch is on, whatever `side` says. Each entry owns an equal share of the
+row, its slot centred in it, so the gap between two slots is twice the gap at each edge: each
+slot is 200 pt wide, narrowed until the gaps between slots are at least 24 pt
+(`--timeline-slot-max` and `--timeline-gap-min` in `timeline.css`), so on the 912 pt row up to
+four slots keep the full 200 pt. An entry's stem is
 in the middle of its slot, and its label fills the slot, centred, its text wrapping inside;
 break a line with `<br>` to choose where. For histories that part and meet, `branches` adds
 named tracks `{ name, side, from, to }` beside the axis, drawn like a git graph, `side`
@@ -107,24 +111,33 @@ either side of its own, and there each track's n-th entry shares a slot with the
 whatever their dates. The axis itself stops at its first and last entries; `from: "edge"` or
 `to: "edge"` on the timeline runs it on to that edge. Two branches `from: "edge"` on both
 sides, with the axis starting where they meet, show two histories merging; one branch per side
-at a time. Spacing is deliberately not to scale: bunched dates would crowd the axis. Mark each upcoming entry `future: true`: its
-circle is hollow, and the track turns dashed halfway between the last past entry and the first
-future one. An entry with `milestone: true` gets an accent circle, stem, and card frame; one
+at a time. To end two histories in one result without an entry for it, set `merge` on the
+timeline to its name instead (`<br>` breaks it into lines): the branches running to the right
+edge curve together there, the name between them, ending where the curves start. Spacing is
+deliberately not to scale: bunched dates would crowd the axis. Circles are hollow. Mark each
+upcoming entry `future: true`: the track turns dashed halfway between the last past entry and
+the first future one. An entry with `milestone: true` gets a filled accent circle and stem; one
 with `src` (and `alt`) shows that picture at the stem's end, `height` points tall (default 64).
 One with `module` shows that figure there instead, sized like any imported figure and stepping
 or playing on its own presses once its entry has arrived; a picture's or figure's `text`, if
 any, sits under it, wrapped at the slot's width. Author a figure no wider than its slot ÷ 1.5.
 It takes no `maxHeight`: to resize it, re-author the module. With `cards: true` on the
-timeline, each entry with a picture or figure becomes a card instead: a framed box filling its
-slot, headed by its date on the axis side, so a figure is authored no wider than the slot less
-the card's padding and frame, 2 × 10 pt, ÷ 1.5 (a full 200 pt slot: 120 pt, `cm(4.2)`). Use it
-when wide pictures or figures leave unclear which date each belongs to. The last item, on the
-axis, may be the `outcome: true` the timeline leads to: a card on the axis filling its own
-slot, the axis ending in its circle on the card's left edge, its date over its `text`. Use it
-when the branches merge into one result. Each side of the axis is as tall as its tallest label,
-so the axis sits off centre when the sides differ. Split the slide past about twelve items.
-With `fragments`, the section (its title, axis and first entry) arrives on one press after the
-columns, and each later entry on its own.
+timeline, each entry with a picture or figure becomes a card instead, a tighter row: unframed,
+filling its slot, on a short stem with its date beside it, so a figure is authored no wider
+than the slot less the card's side padding, 2 × 8 pt, ÷ 1.5 (a full 200 pt slot: 122 pt,
+`cm(4.3)`). The date stays on one line; one longer than half the slot runs into the gap. Use it
+when wide pictures or figures leave unclear which date each belongs to. An entry's `opposite`
+names a second figure module, shown across the axis from its label in the same slot, the stem
+running through the circle to it, a card too with `cards`; it arrives with its entry. Use it
+with `side`, for a second row that answers the first (what each machine had above, what it
+could do below), authored to the same width as the label's figure. The last item, on the
+axis, may be the `outcome: true` the timeline leads to: a framed card on the axis filling its
+own slot, the axis ending in its circle on the card's left edge, its date over its `text`. Use
+it when the branches merge into a result worth a card; `merge` when a name will do. Each side
+of the axis is as tall as its tallest label, so the axis sits off centre when the sides differ.
+Split the slide past about twelve items. With `fragments`, the section (its title, axis and
+first entry) arrives on one press after the columns, then each later entry on its own, a
+branch's track and name with its first entry, and the `merge` last.
 
 `closing` is the slide's closing line, rendered as one full-width row **under** the grid rather
 than inside the last column — a "so what" that answers all the columns belongs to none of them,
@@ -269,13 +282,17 @@ A `columns` slide renders each entry by shape:
   Use it to rate the same thing across a row of columns, such as difficulty; the label names
   the rating, the bars show it.
 - **Chart** — `{ type: 'chart', kind, x, y, ..., maxHeight }`: a data chart drawn by the chart
-  kit (`core/drawing-kit/charts/charts.js`), which owns every `kind` (`scatter`, `legend`) and
-  its fields — see `core/skills/diagrams/charts.md`. The deck loads `charts.css` and
-  `charts.js`. Like any placed drawing it is scaled by `--diagram-scale`, so its text is not
+  kit (`core/drawing-kit/charts/charts.js`), which owns every `kind` (`scatter`, `line`,
+  `legend`) and its fields — see `core/skills/diagrams/charts.md`. The deck loads `charts.css`
+  and `charts.js`. Like any placed drawing it is scaled by `--diagram-scale`, so its text is not
   deck-editable; change labels and values in `SLIDES`. Its `width`/ `height` are the chart's
   **drawing** size, in the figure kit's points, and so arrive on the slide scaled too:
   `"width": 140` lands about 210pt wide. That is the opposite of an `image`'s `width`/`height`,
   which are its size **on the slide**. To cap a chart to the slide's space, use `maxHeight`.
+  A series with `group`, named like `highlight`, shows its line and legend key on that
+  bracketed group's press: a column introducing each term, its curve arriving with it. An
+  `x.marks` entry takes `group` the same way. Add `step: n` to either to show it on the n-th
+  press after its group's instead; items with the same group and step share that press.
 
   ```js
   {
@@ -468,8 +485,8 @@ and publication figures (`core/skills/figures/SKILL.md`) is a figure module unde
 `figures/<name>/`, imported with a `figure` block. A deck opts a widget or a figure in via its
 `<link>`/`<script>` tags in `index.html` — for a figure, its `<name>.js` and, when it has one,
 its `<name>.css`; the core's showcase deck (`core/example/decks/showcase/index.html`) wires
-every widget and shows every layout and block kind. Widgets are core only. What a project adds
-that runs live is an app — see **Apps** below.
+every widget. Widgets are core only. What a project adds that runs live is an app — see
+**Apps** below.
 
 ## Apps
 
@@ -485,8 +502,11 @@ it in one of two ways, and the app is the same either way:
 - **In a column** — `{ type: 'app', module: 'DotProduct' }`, at its own size. `render` gets the
   block.
 - **As a hero `background`** — `"background": "HopfieldNetwork"`, filling the cover panel.
-  `render` gets the slide, its extra fields included, and the app's CSS also places the title
-  block. Returning `Wash.render(slide)` first keeps the wash under the app's scene.
+  `render` gets the slide, its extra fields included. Its root takes the class `hero-backdrop`,
+  which fills the panel, holds the scene on the right and places the title block; a note
+  written by hand is a `hero-note`, its last line a `hero-note-question`
+  (`core/deck-kit/templates.css`). Returning `Wash.render(slide)` first keeps the wash under the
+  app's scene.
 
 **An app is never scaled.** It is shown at the size it is built at, so its text lands at the
 size it is set in: an SVG drawing carries `width` and `height` equal to its `viewBox`, and

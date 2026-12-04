@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>A Brief History of AI</title>
+
+  <!-- Reveal.js core -->
+  <link rel="stylesheet" href="../../../deck-kit/reveal/reveal.css">
+
+  <!-- The core example sits one level deeper than a project's decks, so core
+       paths are ../../../ here where a project writes ../../core/. -->
+  <link rel="stylesheet" href="../../../theme/theme.css">
+  <link rel="stylesheet" href="../../visuals/brand.css">
+  <link rel="stylesheet" href="../../../deck-kit/deck.css">
+  <link rel="stylesheet" href="../../../theme/chrome.css">
+  <link rel="stylesheet" href="../../../drawing-kit/icons/icons.css">
+  <link rel="stylesheet" href="../../../drawing-kit/diagram/diagram.css">
+  <link rel="stylesheet" href="../../../drawing-kit/charts/charts.css">
+  <link rel="stylesheet" href="../../../figure-kit/figure.css">
+  <link rel="stylesheet" href="../../figures/typed-sheet/typed-sheet.css">
+  <link rel="stylesheet" href="../../../deck-kit/widgets/badge.css">
+  <link rel="stylesheet" href="../../../deck-kit/widgets/wash.css">
+  <link rel="stylesheet" href="../../../deck-kit/widgets/timeline.css">
+  <link rel="stylesheet" href="../../../deck-kit/figure-import.css">
+  <link rel="stylesheet" href="../../../deck-kit/image.css">
+  <link rel="stylesheet" href="../../../deck-kit/templates.css">
+  <link rel="stylesheet" href="../../visuals/apps/ask-every-era.css">
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides" id="slides-root">
+    <!-- Slides injected by the deck kit from the SLIDES data below. -->
+  </div>
+</div>
+
+<!-- Reveal.js + shared kit (classic scripts, so this works over file:// too) -->
+<script src="../../../deck-kit/reveal/reveal.js"></script>
+<script src="../../../theme/config.js"></script>
+<script src="../../../math/math.js"></script>
+<script src="../../../math/tex-svg.js"></script>
+<script src="../../../drawing-kit/units.js"></script>
+<script src="../../../drawing-kit/icons/icons.js"></script>
+<script src="../../../drawing-kit/icons/flat-icons.js"></script>
+<script src="../../../drawing-kit/diagram/diagram.js"></script>
+<script src="../../../drawing-kit/charts/charts.js"></script>
+<script src="../../../figure-kit/figure.js"></script>
+<script src="../../figures/brain/brain.js"></script>
+<script src="../../figures/mind-border/mind-border.js"></script>
+<script src="../../figures/penfield/penfield.js"></script>
+<script src="../../figures/broca-wernicke/broca-wernicke.js"></script>
+<script src="../../figures/neuron-zoom/neuron-zoom.js"></script>
+<script src="../../figures/boole-logic/boole-logic.js"></script>
+<script src="../../figures/program-steps/program-steps.js"></script>
+<script src="../../figures/turing-test/turing-test.js"></script>
+<script src="../../figures/typed-sheet/typed-sheet.js"></script>
+<script src="../../figures/dartmouth-today/dartmouth-today.js"></script>
+<script src="../../figures/compute-data/compute-data.js"></script>
+<script src="../../figures/model-skills/model-skills.js"></script>
+<script src="../../figures/general-purpose/general-purpose.js"></script>
+<script src="../../figures/ask-ai/ask-ai.js"></script>
+<script src="../../../deck-kit/widgets/badge.js"></script>
+<script src="../../../deck-kit/widgets/wash.js"></script>
+<script src="../../../deck-kit/widgets/timeline.js"></script>
+<script src="../../../deck-kit/figure-import.js"></script>
+<script src="../../visuals/apps/ask-every-era.js"></script>
+<script src="../../../deck-kit/deck.js"></script>
+<script src="../../../deck-kit/image.js"></script>
+<script src="../../../deck-kit/templates.js"></script>
+
+<script>
+/* ═══════════════════════════════════════════════════════════════
+   SLIDE DATA — a brief history of AI in three sections: how AI got
+   its name, waiting for compute and data, and one model, many jobs.
+
+   ▸ The inline editor rewrites the array between the SLIDES:START /
+     SLIDES:END markers. Keep the markers intact.
+═══════════════════════════════════════════════════════════════ */
+/* === SLIDES:START (edited by the inline editor — do not remove these markers) === */
+const SLIDES = [
+  {
+    "layout": "hero",
+    "background": "AskEveryEra",
+    "seed": "history-of-ai",
+    "strength": "strong",
+    "badges": [
+      "Example",
+      "Artificial Intelligence",
+      "TODAY"
+    ],
+    "title": "A Brief History of AI",
+    "subtitle": "Imagined for centuries, built over the last seventy years.",
+    "work": [
+      "\"Artificial intelligence\": 1955",
+      "ChatGPT: 2022"
+    ],
+    "question": "Why did it take so long?"
+  },
+  {
+    "layout": "toc",
+    "title": "What We'll Cover",
+    "highlight": "How AI Got Its Name",
+    "fragments": true,
+    "items": [
+      {
+        "title": "How AI Got Its Name",
+        "text": "Centuries of asking, then two lines that met in 1955."
+      },
+      {
+        "title": "Waiting for Compute and Data",
+        "text": "The ideas were there in 1955. Compute and data had to catch up."
+      },
+      {
+        "title": "One Model, Many Jobs",
+        "text": "From narrow models to generative, agentic, and physical AI."
+      }
+    ]
+  },
+  {
+    "layout": "columns",
+    "title": "Could a Machine Ever Think?",
+    "lead": "It depends on which of our mental abilities are physical. Philosophers have argued over that border for centuries.",
+    "columns": [
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "MindBorderFigure"
+          }
+        ]
+      }
+    ],
+    "closing": "Yet artificial intelligence only got its name in 1955. Why not centuries sooner?"
+  },
+  {
+    "layout": "columns",
+    "title": "Two Lines Meet",
+    "lead": "Two things were missing: how the brain works, and something to build AI from.",
+    "columns": [],
+    "timeline": {
+      "cards": true,
+      "items": [
+        {
+          "date": "1860s",
+          "module": "BrocaWernickeFigure",
+          "branch": 0
+        },
+        {
+          "date": "1890s",
+          "module": "NeuronZoomFigure",
+          "branch": 0
+        },
+        {
+          "date": "1930s–50s",
+          "module": "PenfieldFigure",
+          "branch": 0
+        },
+        {
+          "date": "1850s",
+          "module": "BooleLogicFigure",
+          "branch": 1
+        },
+        {
+          "date": "1940s",
+          "module": "ProgramStepsFigure",
+          "branch": 1
+        },
+        {
+          "date": "1950s",
+          "module": "TuringTestFigure",
+          "branch": 1
+        }
+      ],
+      "merge": "Dartmouth<br>proposal<br>1955",
+      "branches": [
+        {
+          "name": "The brain",
+          "side": "above",
+          "from": "edge"
+        },
+        {
+          "name": "Computation",
+          "side": "below",
+          "from": "edge"
+        }
+      ]
+    }
+  },
+  {
+    "layout": "columns",
+    "title": "The Dartmouth Proposal",
+    "lead": "In 1955, AI got its name, from one assumption:<br>that a machine can be made to simulate any feature of intelligence.",
+    "columns": [
+      {
+        "blocks": [
+          {
+            "type": "image",
+            "src": "../../visuals/assets/generated/dartmouth-proposal.png",
+            "alt": "Four researchers gather round a typewriter, writing the Dartmouth proposal",
+            "widthPercent": 80
+          }
+        ]
+      },
+      {
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "DartmouthLetterFigure"
+          }
+        ]
+      }
+    ],
+    "closing": "Over the decades, the assumption became the vision the field kept chasing,<br>and AI also became the name for the technology built along the way."
+  },
+  {
+    "layout": "toc",
+    "highlight": "Waiting for Compute and Data"
+  },
+  {
+    "layout": "columns",
+    "title": "Seven Problems to Solve",
+    "lead": "The proposal set out seven problems for one summer's work.<br>Most of them are still at the core of AI today.",
+    "columns": [
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "DartmouthTodayFigure"
+          }
+        ]
+      }
+    ],
+    "closing": "If the ideas were on paper by 1955, what held AI back for 70 years?"
+  },
+  {
+    "layout": "columns",
+    "title": "Compute and Data Caught Up",
+    "lead": "The ideas were there in the 1950s. The compute capacity and the data were not.",
+    "columns": [],
+    "timeline": {
+      "cards": true,
+      "side": "above",
+      "from": "edge",
+      "to": "edge",
+      "items": [
+        {
+          "date": "1958",
+          "module": "PerceptronScaleFigure",
+          "opposite": "PerceptronSkillFigure"
+        },
+        {
+          "date": "1998",
+          "module": "LenetScaleFigure",
+          "opposite": "LenetSkillFigure"
+        },
+        {
+          "date": "2012",
+          "module": "AlexnetScaleFigure",
+          "opposite": "AlexnetSkillFigure"
+        },
+        {
+          "date": "2020s",
+          "module": "FrontierScaleFigure",
+          "opposite": "FrontierSkillFigure"
+        }
+      ]
+    }
+  },
+  {
+    "layout": "columns",
+    "title": "The Bitter Lesson",
+    "lead": "In 2019, Rich Sutton looked back at the field<br>and read one lesson from its history.",
+    "columns": [
+      {
+        "blocks": [
+          {
+            "type": "image",
+            "src": "../../visuals/assets/generated/bitter-lesson.png",
+            "alt": "A man takes the essay from a printer, between a small stalled clockwork head and a tall rack of identical computers",
+            "widthPercent": 80
+          }
+        ]
+      },
+      {
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "BitterLessonFigure"
+          }
+        ]
+      }
+    ],
+    "closing": "Knowledge built in by hand helps at first, then plateaus.<br>Search and learning keep improving as compute grows."
+  },
+  {
+    "layout": "toc",
+    "highlight": "One Model, Many Jobs"
+  },
+  {
+    "layout": "columns",
+    "title": "One Model, Many Tasks",
+    "lead": "The biggest change in the 2020s is not one new skill. It is the move to general-purpose models.",
+    "columns": [
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "title",
+            "text": "Narrow Models"
+          },
+          {
+            "type": "subtitle",
+            "text": "Before 2020"
+          },
+          {
+            "type": "figure",
+            "module": "GeneralPurposeBeforeFigure"
+          }
+        ]
+      },
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "title",
+            "text": "Foundation Models"
+          },
+          {
+            "type": "subtitle",
+            "text": "2020s"
+          },
+          {
+            "type": "figure",
+            "module": "GeneralPurposeAfterFigure"
+          }
+        ]
+      }
+    ],
+    "closing": "One model that can plan, write and use tools is what makes AI agents possible."
+  },
+  {
+    "layout": "columns",
+    "title": "When the Hype Words Took Off",
+    "lead": "Google searches show when each term started to appear: generative AI first, then agents, then physical AI.",
+    "columns": [
+      {
+        "blocks": [
+          {
+            "type": "columns",
+            "columns": [
+              {
+                "halign": "center",
+                "blocks": [
+                  [
+                    {
+                      "type": "title",
+                      "text": "<span class=\"deck-accent-tertiary\">Generative AI</span>"
+                    },
+                    {
+                      "type": "subtitle",
+                      "text": "Creates text and images <br>from a prompt."
+                    }
+                  ]
+                ]
+              },
+              {
+                "halign": "center",
+                "blocks": [
+                  [
+                    {
+                      "type": "title",
+                      "text": "<span class=\"deck-accent-secondary\">Agentic AI</span>"
+                    },
+                    {
+                      "type": "subtitle",
+                      "text": "Plans and carries out a multi-step task on its own, using tools."
+                    }
+                  ]
+                ]
+              },
+              {
+                "halign": "center",
+                "blocks": [
+                  [
+                    {
+                      "type": "title",
+                      "text": "<span class=\"deck-accent-primary\">Physical AI</span>"
+                    },
+                    {
+                      "type": "subtitle",
+                      "text": "Senses and acts in the physical world, through robots, drones and vehicles."
+                    }
+                  ]
+                ]
+              }
+            ]
+          },
+          {
+            "type": "chart",
+            "kind": "line",
+            "maxHeight": 180,
+            "width": 560,
+            "height": 120,
+            "legend": "side",
+            "x": {
+              "from": "2021-11",
+              "to": "2026-03",
+              "ticks": "year-start",
+              "marks": [
+                {
+                  "x": "2022-07-12",
+                  "label": "Midjourney",
+                  "labelPos": "left",
+                  "group": 0,
+                  "step": 2
+                },
+                {
+                  "x": "2022-11-30",
+                  "label": "ChatGPT",
+                  "group": 0,
+                  "step": 2
+                },
+                {
+                  "x": "2025-02-24",
+                  "label": "Claude Code",
+                  "group": 1,
+                  "step": 3
+                }
+              ]
+            },
+            "y": {
+              "title": "Search interest",
+              "axis": false,
+              "min": 0,
+              "max": 10
+            },
+            "series": [
+              {
+                "label": "Generative AI",
+                "hue": "tertiary",
+                "values": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0.3,
+                  0.7,
+                  1.3,
+                  2,
+                  2.7,
+                  4,
+                  6.3,
+                  8,
+                  9,
+                  8.7,
+                  8.7,
+                  8.3,
+                  7.7,
+                  8,
+                  8.7,
+                  9.7,
+                  10
+                ],
+                "group": 0,
+                "step": 1
+              },
+              {
+                "label": "AI agent",
+                "variantOf": "Agentic AI",
+                "values": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0.3,
+                  0.7,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1.3,
+                  1.7,
+                  2,
+                  2.3,
+                  3,
+                  5,
+                  6.7,
+                  8.3,
+                  8.7,
+                  9.3,
+                  11.3
+                ],
+                "group": 1,
+                "step": 1
+              },
+              {
+                "label": "Agentic AI",
+                "values": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0.3,
+                  0.7,
+                  1.3,
+                  2,
+                  2.7,
+                  3,
+                  3.7,
+                  5,
+                  6.7,
+                  9.3,
+                  11.7
+                ],
+                "group": 1,
+                "step": 2
+              },
+              {
+                "label": "Physical AI",
+                "hue": "primary",
+                "values": [
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0,
+                  0.3,
+                  0.7,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1,
+                  1.7,
+                  2.3,
+                  4.7,
+                  6.7,
+                  8.3,
+                  8.7,
+                  9,
+                  9.7,
+                  10.3
+                ],
+                "group": 2,
+                "step": 1
+              }
+            ]
+          },
+          {
+            "type": "source",
+            "text": "Google Trends search terms, three-month averages."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layout": "columns",
+    "title": "What We Ask AI to Do",
+    "lead": "Each wave of AI shows in the prompts we give it, from one task to a standing job.",
+    "columns": [
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "title",
+            "text": "<span class=\"deck-accent-tertiary\">Generative AI</span>"
+          },
+          {
+            "type": "subtitle",
+            "text": "Create"
+          },
+          {
+            "type": "figure",
+            "module": "AskAiGenerativeFigure"
+          }
+        ]
+      },
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "title",
+            "text": "<span class=\"deck-accent-secondary\">Agentic AI</span>"
+          },
+          {
+            "type": "subtitle",
+            "text": "Achieve a goal"
+          },
+          {
+            "type": "figure",
+            "module": "AskAiAgenticFigure"
+          }
+        ]
+      },
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "title",
+            "text": "<span class=\"deck-accent-primary\">Physical AI</span>"
+          },
+          {
+            "type": "subtitle",
+            "text": "Act in the world"
+          },
+          {
+            "type": "figure",
+            "module": "AskAiPhysicalFigure"
+          }
+        ]
+      },
+      {
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "title",
+            "text": "What Comes Next?"
+          },
+          {
+            "type": "subtitle",
+            "text": "Continuously understand"
+          },
+          {
+            "type": "figure",
+            "module": "AskAiNextFigure"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layout": "references",
+    "title": "References",
+    "groups": [
+      {
+        "title": "Mind and Matter",
+        "items": [
+          {
+            "name": "The body as a machine, the mind apart (1637)",
+            "title": "Descartes: Discourse on the Method",
+            "href": "https://www.gutenberg.org/ebooks/59"
+          },
+          {
+            "name": "Reasoning is just calculating (1651)",
+            "title": "Hobbes: Leviathan",
+            "href": "https://www.gutenberg.org/ebooks/3207"
+          }
+        ]
+      },
+      {
+        "title": "The Brain",
+        "items": [
+          {
+            "name": "A speech area found from brain damage (1861)",
+            "title": "Broca: Remarks on the seat of the faculty of articulated language",
+            "href": "https://psychclassics.yorku.ca/Broca/aphemie-e.htm"
+          },
+          {
+            "name": "The brain is made of separate nerve cells (1906)",
+            "title": "The Nobel Prize in Physiology or Medicine 1906",
+            "href": "https://www.nobelprize.org/prizes/medicine/1906/summary/"
+          },
+          {
+            "name": "Stimulating the cortex moves the body (1937)",
+            "title": "Somatic motor and sensory representation in the cerebral cortex of man as studied by electrical stimulation",
+            "href": "https://doi.org/10.1093/brain/60.4.389"
+          },
+          {
+            "name": "Stimulating the cortex brings back music and memories (1963)",
+            "title": "The brain's record of auditory and visual experience",
+            "href": "https://doi.org/10.1093/brain/86.4.595"
+          }
+        ]
+      },
+      {
+        "title": "Computation",
+        "items": [
+          {
+            "name": "Logic written as algebra (1854)",
+            "title": "Boole: An Investigation of the Laws of Thought",
+            "href": "https://www.gutenberg.org/ebooks/15114"
+          },
+          {
+            "name": "One machine that can simulate any other (1936)",
+            "title": "On computable numbers, with an application to the Entscheidungsproblem",
+            "href": "https://doi.org/10.1112/plms/s2-42.1.230"
+          },
+          {
+            "name": "The Turing test (1950)",
+            "title": "Computing machinery and intelligence",
+            "href": "https://doi.org/10.1093/mind/LIX.236.433"
+          },
+          {
+            "name": "AI gets its name (1955)",
+            "title": "A proposal for the Dartmouth summer research project on artificial intelligence",
+            "href": "http://jmc.stanford.edu/articles/dartmouth/dartmouth.pdf"
+          }
+        ]
+      },
+      {
+        "title": "Compute and Data",
+        "items": [
+          {
+            "name": "The Perceptron (1958)",
+            "title": "The perceptron: a probabilistic model for information storage and organization in the brain",
+            "href": "https://doi.org/10.1037/h0042519"
+          },
+          {
+            "name": "LeNet-5 reads handwritten digits (1998)",
+            "title": "Gradient-based learning applied to document recognition",
+            "href": "https://doi.org/10.1109/5.726791"
+          },
+          {
+            "name": "AlexNet (2012)",
+            "title": "ImageNet classification with deep convolutional neural networks",
+            "href": "https://papers.nips.cc/paper/2012/hash/c399862d3b9d6b76c8436e924a68c45b-Abstract.html"
+          },
+          {
+            "name": "The Bitter Lesson (2019)",
+            "title": "Sutton: The Bitter Lesson",
+            "href": "http://www.incompleteideas.net/IncIdeas/BitterLesson.html"
+          },
+          {
+            "name": "Scaling laws (2020)",
+            "title": "Scaling laws for neural language models",
+            "href": "https://arxiv.org/abs/2001.08361"
+          }
+        ]
+      },
+      {
+        "title": "One Model, Many Jobs",
+        "items": [
+          {
+            "name": "Foundation models (2021)",
+            "title": "On the opportunities and risks of foundation models",
+            "href": "https://arxiv.org/abs/2108.07258"
+          },
+          {
+            "name": "ChatGPT launches (2022)",
+            "title": "Introducing ChatGPT",
+            "href": "https://openai.com/index/chatgpt/"
+          },
+          {
+            "name": "Claude Code launches (2025)",
+            "title": "Claude 3.7 Sonnet and Claude Code",
+            "href": "https://www.anthropic.com/news/claude-3-7-sonnet"
+          },
+          {
+            "name": "Search interest in the hype words",
+            "title": "Google Trends",
+            "href": "https://trends.google.com/trends/"
+          }
+        ]
+      }
+    ]
+  }
+];
+/* === SLIDES:END === */
+
+/* Render this deck. storageKey namespaces the editor draft. */
+Deck.mount({
+  slides:     SLIDES,
+  storageKey: 'history-of-ai',
+  logo:       '../../visuals/assets/logo.svg',
+  templates:  window.Templates,
+});
+
+</script></body></html>

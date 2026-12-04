@@ -71,9 +71,16 @@ module's optional `radius`, in points), drops the drawing in (`nest` when static
 `draw(fig, step)` when stepped), and mounts the chrome — so no document restates a size, a
 title, or a step count. `step` opens the page on a given state (an index or `'last'`).
 
+A module with `parts` (the modules its `draw` nests) gets a row of buttons under the header:
+**All** and one per part, by its `title`. Choosing a part keeps the whole figure on screen at
+the same size: that part plays at its own steps where it sits, the other parts fade, and the
+exports hold that part alone. `?part=<name>` in the URL opens on a part. The whole is drawn
+with each part at the step its `draw` gives it, so it stays static.
+
 ### `mount(opts)` — the underlying chrome
 
-`Figure.mount({ figure, title, name, steps, step, redraw, autoplay, holds })` renders a figure
+`Figure.mount({ figure, title, name, steps, step, redraw, autoplay, holds, parts, onPart,
+exportFigure })` renders a figure
 and injects the toolbar (title, physical size, **Export SVG** / **Export PNG** / **Export
 PDF**, and the **Debug** toggle) — the figure-side equivalent of `Deck` injecting
 `#deck-chrome`. Inside an iframe it also posts its metadata (`name`, `title`, `widthCm`,
@@ -82,6 +89,9 @@ is the download basename. For stepped figures, `steps` (total count) and `redraw
 (returns a figure object) grow Back / Next buttons and a "Step N of M" counter, and `step` sets
 the initial state; `autoplay` (ms per step) and `holds` add a slider and the two hold buttons
 of a played figure (see *Stepped and played figures* in `core/skills/figures/SKILL.md`).
+`parts` (the whole module, then its parts) and `onPart(name)` draw and answer the part buttons;
+`exportFigure(step)` returns the figure the exports save in place of the one shown, and the
+header's size is then that figure's.
 `Figure.play(ms, at, target, show)` is the loop behind ▶, shared with the deck's `figure`
 block. A played module's own timing uses `Figure.beats(BEAT)`, `Figure.ease(t, start, dur)`
 and `Figure.mix(a, b, k)`, described under *Stepped and played figures* there. **Call

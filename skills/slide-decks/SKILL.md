@@ -83,20 +83,18 @@ project's apps, and icons. Their fields, options, and when to reach for each are
 
 ## The `SLIDES` data shape
 
-`SLIDES` is an array of plain objects, each with a `layout`. Example (from the core's showcase
-deck, `core/example/decks/showcase/index.html`):
+`SLIDES` is an array of plain objects, each with a `layout`. For example:
 
 ```js
 const SLIDES = [
   {
     "layout": "hero",
     "badges": [
-      "Core",
-      "Showcase",
+      "Project",
       "TODAY"
     ],
-    "title": "Core Showcase",
-    "subtitle": "Every slide template, block, and widget the core ships, on one deck."
+    "title": "Deck Title",
+    "subtitle": "One line on what the deck is about."
   },
   {
     "layout": "columns",
@@ -374,10 +372,11 @@ Diagrams take the same semantic colour tokens as everything else; building one i
 9. Deck `index.html` content carries no inline `style` attributes — if you are writing one, the
    variant you need is missing and that is an ask-first change.
 10. It fits the canvas. A columns, toc, or references slide centres its content in 540 pt less
-    `--s5` above and below, about 500 pt, and clips what overflows at both ends, so a slide that
-    runs long loses its title; the toolbar counts the slides seen to overflow, or to hold text
-    wider than its box. The logo and slide number sit 488–520 pt down, so content ends above
-    them.
+    `--s5` above and below, about 500 pt; a slide that runs long spills into that padding at
+    both ends, then is clipped at the slide's edge and loses its title. The toolbar counts the
+    slides seen to clip content, cover the logo or slide number, or hold text wider than its
+    box. The logo and slide number sit 488–520 pt down at the corners: content between them
+    may run lower, but never over them.
 
 ## Workflows
 

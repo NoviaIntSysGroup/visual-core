@@ -207,29 +207,54 @@
   }
 
   /* Overflow check. Each slide shown is measured once it settles: in-flow content past the
-     slide's padding box, or below the top of the logo and slide number, overflows, and text
-     wider than the element holding it runs out of its box. The toolbar counts the slides
-     seen to overflow, with how on hover, as FigureImport counts scaled-down figures. */
+     slide's edge is clipped; content in the padding is visible and fine. A line of text or a
+     picture that overlaps the logo or slide number covers it. Text wider than the element
+     holding it runs out of its box. The toolbar counts the slides seen to do any of these,
+     with how on hover, as FigureImport counts scaled-down figures. */
   function initOverflowCheck() {
     const over = {};
     function check() {
       const slide = Reveal.getCurrentSlide().querySelector('.slide');
       if (!slide) return;
-      const scale = Reveal.getScale(), box = slide.getBoundingClientRect(), style = getComputedStyle(slide);
-      const top = box.top / scale + parseFloat(style.paddingTop);
-      let bottom = box.bottom / scale - parseFloat(style.paddingBottom);
-      for (const mark of slide.querySelectorAll(':scope > .logo-corner, :scope > .slide-num'))
-        bottom = Math.min(bottom, mark.getBoundingClientRect().top / scale);
-      let high = top, low = bottom;
-      for (const child of slide.children) {
-        if (/absolute|fixed/.test(getComputedStyle(child).position)) continue;
+      // A hidden fragment is measured where it will show, without its entrance offset.
+      const hidden = [...slide.querySelectorAll('.fragment:not(.visible)')];
+      hidden.forEach(el => { el.style.transition = 'none'; el.style.transform = 'none'; });
+      measure(slide);
+      hidden.forEach(el => el.style.transform = '');
+      slide.offsetHeight;
+      hidden.forEach(el => el.style.transition = '');
+    }
+    function measure(slide) {
+      const scale = Reveal.getScale(), box = slide.getBoundingClientRect();
+      const flow = [...slide.children].filter(child => !/absolute|fixed/.test(getComputedStyle(child).position));
+      let above = 0, below = 0;
+      for (const child of flow) {
         const r = child.getBoundingClientRect();
-        high = Math.min(high, r.top / scale);
-        low = Math.max(low, r.bottom / scale);
+        above = Math.max(above, (box.top - r.top) / scale);
+        below = Math.max(below, (r.bottom - box.bottom) / scale);
       }
       const n = Reveal.getSlides().indexOf(Reveal.getCurrentSlide()) + 1, past = [];
-      if (high < top - 0.5) past.push(Math.round(top - high) + ' pt past the top');
-      if (low > bottom + 0.5) past.push(Math.round(low - bottom) + ' pt past the bottom');
+      if (above > 0.5) past.push(Math.round(above) + ' pt clipped at the top');
+      if (below > 0.5) past.push(Math.round(below) + ' pt clipped at the bottom');
+      // The ink: each line box of text, and each picture's box.
+      const ink = [];
+      for (const child of flow) {
+        const walk = document.createTreeWalker(child, NodeFilter.SHOW_TEXT);
+        for (let t = walk.nextNode(); t; t = walk.nextNode()) {
+          if (!t.textContent.trim()) continue;
+          const range = document.createRange();
+          range.selectNodeContents(t);
+          ink.push(...range.getClientRects());
+        }
+        for (const el of child.querySelectorAll('img, svg, video, canvas, iframe')) ink.push(el.getBoundingClientRect());
+      }
+      for (const [selector, name] of [['.logo-corner', 'the logo'], ['.slide-num', 'the slide number']]) {
+        const mark = slide.querySelector(':scope > ' + selector);
+        if (!mark) continue;
+        const m = mark.getBoundingClientRect(), inset = 0.5 * scale;
+        if (ink.some(r => r.left < m.right - inset && r.right > m.left + inset
+          && r.top < m.bottom - inset && r.bottom > m.top + inset)) past.push('content covers ' + name);
+      }
       const narrow = [...slide.querySelectorAll('*')].filter(el => el instanceof HTMLElement
         && el.scrollWidth > el.clientWidth + 1
         && [...el.childNodes].some(node => node.nodeType === 3 && node.textContent.trim())).length;

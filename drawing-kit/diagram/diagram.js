@@ -230,7 +230,7 @@
     var base = { fontSize: pick(opts.fontSize, DEFAULTS.fontSize), lineHeight: pick(opts.lineHeight, DEFAULTS.lineHeight) };
     var pad = normalizePadding(opts.padding, DEFAULTS.padding);
     var rows = flattenBlock(segments, base);
-    return Math.max(pad.top + blockContentHeight(rows) + pad.bottom, opts.minHeight || 0);
+    return Math.max(pad.top + blockContentHeight(rows) + pad.bottom, opts.h || 0);
   }
 
   function renderBlock(nd) {
@@ -304,8 +304,8 @@
         appearance: spec.appearance || null,
         block: null
       };
-      // Block label: a content-sized text block. Compute box.h now so any edge
-      // that anchors to this node sees the final box.
+      // Block label: a content-sized text block, at least spec.h tall. Compute
+      // box.h now so any edge that anchors to this node sees the final box.
       if (Array.isArray(spec.label)) {
         var base = { fontSize: nd.fontSize, lineHeight: pick(spec.lineHeight, cfg.lineHeight) };
         var pad = normalizePadding(spec.padding, cfg.padding);
@@ -317,7 +317,7 @@
           align: spec.align || 'center'
         };
         nd.box.w = spec.w != null ? spec.w : 0;
-        nd.box.h = Math.max(pad.top + contentH + pad.bottom, spec.minHeight || 0);
+        nd.box.h = Math.max(pad.top + contentH + pad.bottom, spec.h || 0);
       }
       nodes[name] = nd;
       return api;

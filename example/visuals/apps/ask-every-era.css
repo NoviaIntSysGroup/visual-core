@@ -1,0 +1,79 @@
+/* Ask every era app. A wash with the chat on the right, under the name of the deck section the
+   story is in, as a hero background (`.hero-backdrop`) set wider of the edge. */
+.ask-every-era { padding-right: var(--s10); }
+
+.ask-every-era-stage {
+  position: relative;
+  z-index: 1;
+  width: 340px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s3);
+}
+
+.reveal .ask-every-era-section {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s2);
+  font-weight: var(--w-semibold);
+  color: var(--accent-strong);
+}
+.ask-every-era-pips { display: inline-flex; gap: var(--s1); }
+.ask-every-era-pips i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--graphic-neutral);
+  transition: background var(--dur-slow) var(--ease);
+}
+.ask-every-era-pips i.is-on { background: var(--accent-strong); }
+
+/* The newest lines sit at the bottom; older ones fade off the top. */
+.ask-every-era-chat {
+  width: 100%;
+  height: 360px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: var(--s2);
+  overflow: hidden;
+  mask-image: linear-gradient(to bottom, transparent, black 30%);
+}
+.reveal .ask-every-era-q,
+.reveal .ask-every-era-a {
+  margin: 0;
+  max-width: 85%;
+  padding: var(--s2) var(--s3);
+  border-radius: var(--s3);
+  border: var(--line-width) solid var(--border);
+}
+.reveal .ask-every-era-q {
+  align-self: flex-end;
+  background: var(--graphic-primary-tint);
+}
+.reveal .ask-every-era-a {
+  align-self: flex-start;
+  background: var(--graphic-soft);
+}
+.ask-every-era-a b { font-weight: var(--w-semibold); color: var(--accent-strong); }
+.ask-every-era-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: text-bottom;
+  background: var(--text);
+}
+.ask-every-era-a.is-thinking { display: flex; gap: var(--s1); }
+.ask-every-era-a.is-thinking i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--text-soft);
+  animation: ask-every-era-pulse 0.6s var(--ease) infinite alternate;
+}
+.ask-every-era-a.is-thinking i:nth-child(2) { animation-delay: 0.2s; }
+.ask-every-era-a.is-thinking i:nth-child(3) { animation-delay: 0.4s; }
+@keyframes ask-every-era-pulse { from { opacity: 0.2; } to { opacity: 1; } }

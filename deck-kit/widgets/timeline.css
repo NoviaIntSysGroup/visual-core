@@ -1,10 +1,13 @@
 /* Timeline: a grid of three rows. The middle row holds the axis, its branches, and each
    entry's circle and stem; the rows above and below hold the labels, each row as tall as
-   its tallest label. The track is solid through the past and dashed into the future;
-   future circles are hollow. A branch runs --timeline-half off the axis, leaving and
-   rejoining it on S-curves --timeline-bend wide. Extra air sets it apart from columns above.
-   Each step's slot is --timeline-slot-max wide, narrowed until the gaps between slots are
-   at least --timeline-gap-min; the first and last slots touch the edges, the gaps even. */
+   its tallest label. The track is solid through the past and dashed into the future; a
+   milestone's circle is filled, the others hollow. An entry's `opposite` figure takes the row
+   across the axis from its label. A branch runs --timeline-half off the axis, leaving and rejoining it on
+   S-curves --timeline-bend wide, or with `merge`, meeting the others at the right edge.
+   Extra air sets it apart from columns above.
+   Each step owns an equal share of the width, its slot centred in it: the gaps between slots
+   are twice the gap at each edge. A slot is --timeline-slot-max wide, narrowed until the gaps
+   between slots are at least --timeline-gap-min. */
 .timeline-section {
   --timeline-line: 2px;
   --timeline-dot: 12px;
@@ -12,7 +15,7 @@
   --timeline-label-gap: var(--s2);
   --timeline-branch-offset: var(--s8);
   --timeline-bend: var(--s10);
-  --timeline-card-stem: var(--s3);
+  --timeline-card-stem: calc(var(--t-md) + var(--s1));   /* a card's date, and air */
   --timeline-slot-max: 200px;
   --timeline-gap-min: var(--s6);
 }
@@ -30,10 +33,9 @@
   display: grid;
   grid-template-rows: auto calc(2 * (var(--timeline-half) + var(--timeline-reach))) auto;
   grid-template-columns: minmax(0, 1fr);
-  /* A slot's width, and the distance from one slot's start to the next's. */
-  --timeline-slot: min(var(--timeline-slot-max),
-    (100% - (var(--timeline-steps) - 1) * var(--timeline-gap-min)) / var(--timeline-steps));
-  --timeline-pitch: (100% - var(--timeline-slot)) / max(var(--timeline-steps) - 1, 1);
+  /* A step's share of the width, from one slot's centre to the next's, and a slot's width. */
+  --timeline-pitch: 100% / var(--timeline-steps);
+  --timeline-slot: min(var(--timeline-slot-max), var(--timeline-pitch) - var(--timeline-gap-min));
 }
 
 .timeline-with-branches {
@@ -80,13 +82,24 @@
 .timeline-bend-below { top: 50%; }
 .timeline-bend.timeline-dashed { stroke-dasharray: calc(3 * var(--timeline-line)); }
 
-/* A branch's name sits between it and the axis, where the branch starts. */
-.reveal .timeline-branch-name {
+/* A branch's name sits between it and the axis, where the branch starts; the merge's name
+   sits between the branches where they meet, ending flush with the curves. */
+.reveal :is(.timeline-branch-name, .timeline-merge-name) {
   position: absolute;
   margin: 0;
   line-height: 1;
   font-weight: var(--w-semibold);
   color: var(--text-soft);
+  pointer-events: auto;
+}
+
+.reveal .timeline-merge-name {
+  inset-block: calc(50% - var(--timeline-half));
+  right: var(--timeline-bend);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: right;
 }
 
 .timeline-branch-name-above { top: calc(50% - var(--timeline-half) + var(--timeline-label-gap)); }
@@ -135,25 +148,17 @@
   height: var(--timeline-dot);
   border: var(--timeline-line) solid var(--edges);
   border-radius: 50%;
-  background: var(--edges);
+  background: var(--background);
 }
 
-.timeline-future .timeline-dot {
-  background: var(--background);
+.timeline-milestone .timeline-dot,
+.timeline-milestone .timeline-stem,
+.timeline-milestone.timeline-outcome .timeline-label {
+  border-color: var(--graphic-primary);
 }
 
 .timeline-milestone .timeline-dot {
-  border-color: var(--graphic-primary);
   background: var(--graphic-primary);
-}
-
-.timeline-milestone.timeline-future .timeline-dot {
-  background: var(--background);
-}
-
-.timeline-milestone .timeline-stem,
-.timeline-milestone .timeline-card {
-  border-color: var(--graphic-primary);
 }
 
 /* A label fills its slot, centred on its stem, its text wrapping inside. */
@@ -195,32 +200,41 @@
   color: var(--text);
 }
 
-/* With `cards`, an entry with a picture or figure is a card framing its slot. Its date heads
-   it on the axis side, and it reaches into the axis row, leaving --timeline-card-stem of
-   stem. */
+/* With `cards`, an entry with a picture or figure is a card: unframed, it reaches into the
+   axis row, leaving --timeline-card-stem of stem, as tall as the date that sits beside it.
+   The date stays on one line, running into the gap when longer than half the slot. */
 .timeline-card {
-  padding: var(--s1) var(--s2);
-  border: var(--timeline-line) solid var(--edges);
-  border-radius: var(--s2);
-  background: var(--background-plain);
+  padding-inline: var(--s2);
 }
 
 .timeline-above .timeline-card { margin-bottom: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
 .timeline-below .timeline-card { margin-top: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
 
+.timeline-above:has(.timeline-card) .timeline-stem { top: calc(var(--timeline-reach) - var(--timeline-card-stem)); }
+.timeline-below:has(.timeline-card) .timeline-stem { bottom: calc(var(--timeline-reach) - var(--timeline-card-stem)); }
+
+.reveal .timeline-card .timeline-date {
+  position: absolute;
+  left: calc(50% + var(--s2));
+  white-space: nowrap;
+}
+
+.timeline-above .timeline-card .timeline-date { top: calc(100% + var(--s1) / 2); }
+.timeline-below .timeline-card .timeline-date { bottom: calc(100% + var(--s1) / 2); }
+
 .reveal .timeline-text {
   color: var(--text-soft);
 }
 
-/* An outcome ends the axis in a card on it, in its own slot. Its circle sits on the card's
-   left edge, where the axis meets it. */
+/* An outcome ends the axis in a framed card on it, in its own slot, its date heading it.
+   Its circle sits on the card's left edge, where the axis meets it. */
 .timeline-outcome .timeline-label {
   grid-row: 2;
   align-self: center;
-}
-
-.timeline-outcome .timeline-card {
-  padding-block: var(--s3);
+  padding: var(--s3) var(--s2);
+  border: var(--timeline-line) solid var(--border);
+  border-radius: var(--s2);
+  background: var(--background-plain);
 }
 
 .timeline-outcome .timeline-mark {
@@ -255,6 +269,30 @@
   margin: var(--s1) auto 0;
 }
 
-.timeline-above .timeline-image,
-.timeline-above .timeline-content .figure-import-host svg { margin: 0 auto var(--s1); }
+.timeline-above .timeline-label:not(.timeline-opposite) :is(.timeline-image, .figure-import-host svg),
+.timeline-below .timeline-opposite .figure-import-host svg { margin: 0 auto var(--s1); }
+
+/* An `opposite` figure takes the row across the axis from its entry's label, mirroring it,
+   and the stem runs on through the circle to reach it. */
+.timeline-above .timeline-opposite {
+  grid-row: 3;
+  align-self: start;
+  flex-direction: column;
+  margin: var(--timeline-label-gap) 0 0 calc(var(--x) - var(--timeline-slot) / 2);
+}
+
+.timeline-below .timeline-opposite {
+  grid-row: 1;
+  align-self: end;
+  margin: 0 0 var(--timeline-label-gap) calc(var(--x) - var(--timeline-slot) / 2);
+}
+
+.timeline-above .timeline-opposite.timeline-card { margin-top: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
+.timeline-below .timeline-opposite.timeline-card { margin-bottom: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
+
+.timeline-entry:has(.timeline-opposite) .timeline-stem { top: 0; bottom: 0; }
+.timeline-entry:has(.timeline-opposite.timeline-card) .timeline-stem {
+  top: calc(var(--timeline-reach) - var(--timeline-card-stem));
+  bottom: calc(var(--timeline-reach) - var(--timeline-card-stem));
+}
 

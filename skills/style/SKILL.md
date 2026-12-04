@@ -63,7 +63,8 @@ way in the source.
   (dash, weight, opacity, shape) must carry a meaning of its own or go. Re-check old cues
   whenever the encoding changes.
 - **Colour means something.** A `--graphic-*` hue names one category, on the slide, in its
-  figures, and for the rest of the deck; a word in the text takes the hue of what it names.
+  figures, and until a section break gives it another; a new category takes the hue of the
+  old one it is closest to (physical AI takes matter's). A word takes the hue of what it names.
   Items that order or position already sets apart need no hues of their own. An element that
   belongs to no category (a divider, a border between regions) takes `--edges` or `--text`,
   never `--accent`, which in the default theme is the same blue as `--graphic-primary`.
@@ -73,6 +74,7 @@ way in the source.
   another style. Start from the kit defaults and add a different treatment only when it
   carries a meaning, named after that meaning.
 - **Corners are rounded**, as the kits draw them; a new line or frame rounds its corners
-  unless there is a reason not to.
+  unless there is a reason not to. Links that fan in or out run along one shared bus (an
+  `hvh` or `vhv` edge with a common `mid`), never as diagonals.
 - **Things that look aligned are aligned.** Two gaps or borders meant to match share one
   variable; a near-miss reads as sloppy at slide size.

@@ -1,4 +1,4 @@
-/* Landing page: tab toggle, deferred thumbnails, and card titles each
+/* Landing page: tab toggle, remembered group state, deferred thumbnails, and card titles each
    thumbnail posts to this page. Load at the end of <body>;
    no framework, works over file://. */
 (function () {
@@ -53,6 +53,20 @@
   try { saved = sessionStorage.getItem(STORE_KEY); } catch (_) {}
   activate(hasTab(saved) ? saved : 'decks');
 
+  /* Remember each figure group's open or closed state across visits, keyed
+     by the group's name; a group never toggled keeps its markup default. */
+  var GROUPS_KEY = 'landing-groups';
+  var groupState = {};
+  try { groupState = JSON.parse(localStorage.getItem(GROUPS_KEY)) || {}; } catch (_) {}
+  document.querySelectorAll('.card-group').forEach(function (group) {
+    var name = group.querySelector('summary').firstChild.textContent.trim();
+    if (name in groupState) group.open = groupState[name];
+    group.addEventListener('toggle', function () {
+      groupState[name] = group.open;
+      try { localStorage.setItem(GROUPS_KEY, JSON.stringify(groupState)); } catch (_) {}
+    });
+  });
+
   /* Each thumbnail posts its metadata to this page once it has mounted; the
      card whose iframe sent it takes the title and meta line from it.
      postMessage, not iframe.contentWindow, because file:// gives every
@@ -63,7 +77,7 @@
       var kind = m.seconds ? 'Animation · ' + m.seconds + ' s'
         : m.steps ? 'Stepped figure · ' + m.steps + ' steps'
         : 'Publication figure';
-      return kind + ' · ' + m.sizeLabel;
+      return kind + ' · ' + m.sizeLabel + (m.parts ? ' · ' + m.parts + ' parts' : '');
     }
   };
 

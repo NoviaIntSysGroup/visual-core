@@ -5,31 +5,36 @@ illustration, how to write the SCENE, generating a set, checking the result — 
 `core/skills/illustrations/SKILL.md`. Copy the blocks below verbatim and write only the SCENE
 fresh.
 
-A new project copies this file to `visuals/image-prompt.md` and replaces every `<…>` with its
-own look, taking the hexes from its `brand.css`.
+A new project copies this file to `visuals/image-prompt.md` and rewrites the blocks for its own
+look, taking the hexes from its `brand.css`. The blocks below describe the look of
+`visuals/assets/generated/dartmouth-proposal.png` and `bitter-lesson.png`.
 
 ## The fixed blocks
 
 ```text
-<opening line: medium and mood, e.g. "A minimal flat vector line illustration in a calm, editorial style.">
+A minimal flat vector line illustration in a calm, editorial style.
 
 SCENE: <one sentence naming the subject, the actors, and the viewpoint, then two
 to four short sentences of concrete detail — poses, gestures, how objects are
 built, and the absences that carry meaning>
 
-STYLE: <line weight, fills, what is never drawn (gradients, shading, textures,
-scenery), how figures are simplified, composition and margins>
+STYLE: Bold, even black outlines with rounded ends, the same weight everywhere.
+White or unfilled shapes; solid black only for hair and shoes. People are
+simplified and faceless: no eyes, nose or mouth, hands drawn as simple mitts.
+No gradients, shading, textures, or scenery: one thin ground line under the
+scene and nothing behind it. Objects sit side by side, never overlapping a face.
+Generous empty margins on every side.
 
 COLOUR: A strictly limited flat palette and nothing else.
-  background   <name>  <#hex>
-  outlines and figures  <name>  <#hex>
-  <focal object> fill   <name>  <#hex>
-  one accent detail     <name>  <#hex>
+  background   off-white  #FAFAFA
+  outlines and figures  near-black  #222222
+  <focal object> fill   soft blue  #7FA4C9
+  one accent detail     warm paper  #F3EBD8
 Flat fills only, no tints or blends beyond these colours.
 
-FORMAT: <aspect ratio, e.g. "Square 1:1">, high resolution, plain <background>
-background, no border or frame, no text, no lettering, no numerals, no watermark,
-no logo, no signature.
+FORMAT: Landscape 4:3, high resolution, plain off-white background, no border
+or frame, no text, no lettering, no numerals, no watermark, no logo, no
+signature.
 ```
 
 In the COLOUR block, `<focal object> fill` is the only phrase that adapts: rename it to
@@ -38,17 +43,19 @@ written.
 
 ## Colour roles
 
-Each colour in a fixed role. The hexes are the sRGB values of the tokens in `brand.css` — if a
-token changes, update this file, so a generated image still sits on a slide without a seam.
+Each colour in a fixed role. The hexes are the sRGB values of the theme tokens (the example's
+`brand.css` overrides none) — if a token changes, update this file, so a generated image still
+sits on a slide without a seam.
 
 | Role in the image | Token | Hex |
 | --- | --- | --- |
-| Background (matches the slide canvas) | `--background` | `<#hex>` |
-| Every outline, and all people | `--text` | `<#hex>` |
-| The focal object's fill | `--graphic-primary` | `<#hex>` |
-| One accent detail | `--graphic-secondary` | `<#hex>` |
+| Background (matches the slide canvas) | `--background` | `#FAFAFA` |
+| Every outline, and all people | `--text` | `#222222` |
+| The focal object's fill | `--graphic-primary` | `#7FA4C9` |
+| One accent detail, such as a sheet of paper | `--paper` | `#F3EBD8` |
 
 ## Format
 
-<The default aspect ratio and when to change it. Change only the aspect ratio in the FORMAT
-line and leave every other word intact.>
+Landscape 4:3 by default, which fills a slide's picture block beside a short caption. Use 1:1
+for the small pictures of a row (a timeline's entries). Change only the aspect ratio in the
+FORMAT line and leave every other word intact.

@@ -40,7 +40,9 @@ Reference files, read when the task needs them:
 
 ## Golden rule: compose, don't extend
 
-Build figures from the **diagram kit**, **icons**, **theme tokens**, and **other figures**. A
+Build figures from the **diagram kit**, **icons**, **theme tokens**, and **other figures**.
+Boxes and the links between them are diagram-kit nodes and edges placed with `fig.place`;
+`fig.rect`, `fig.rule` and `fig.circle` are for what no diagram holds (bands, chips, rules). A
 new icon/colour or any `core/` change (including the figure kit itself) is discussed with the
 user first — these files are shared across every deck and figure.
 
@@ -115,7 +117,16 @@ project-agnostic — **all figure content lives under `figures/`**, never in `co
 **Several modules, one file.** When drawings share size settings — a family of variants on one
 canvas height, say — one file may export one module per variant plus the figure that sets them
 side by side. Each is an ordinary module: a deck imports a variant by its global, and the
-side-by-side figure nests them. `core/example/figures/example-steps/` is the worked example.
+side-by-side figure nests them. `core/example/figures/general-purpose/` is the worked example.
+
+Combine drawings this way when they are meant to be seen together: side by side on one slide,
+or as panels of one figure. Drawings shown on separate slides keep a figure each, unless they
+are one template with different content: then one file draws them all from their copy, as in
+`core/example/figures/typed-sheet/`. The combined
+figure lists them as `parts: [A, B]`, and is the folder's one figure document and landing card;
+its parts may come from other figures' files, as in `core/example/figures/summary/`. Its page
+then shows each part in place, stepping and exporting on its own (see `mountModule` in
+`core/skills/figures/figure-api.md`), so a part needs no folder of its own.
 
 ## The composition-module template
 
@@ -199,8 +210,7 @@ The rules behind the shape:
   one line and makes the cross-module case (a figure that reads another figure's exported
   layout) the same shape as every other figure rather than a special case. Section 7 may call
   it at load time when steps or timings follow from the layout (a hold set by how far the text
-  wraps), provided `GEO()` reads only this file's sections 2–6; see
-  `core/example/figures/dartmouth-proposal/`.
+  wraps), provided `GEO()` reads only this file's sections 2–6.
 - **No debug toggle.** The kits draw the frames — see *Debug frames* in
   `core/skills/figures/figure-api.md`.
 - **Positioning rules are the diagram kit's, unchanged:** one named delta for everything in a
@@ -283,9 +293,10 @@ Two consequences worth authoring against:
 
 - **A slide figure types its text with `slideBody` and `slideDetail`.** `slideBody` (10.6pt)
   lands at 15.9pt on the slide, the slide's own `--t-base`, and is the default for labels read
-  while you talk. `slideDetail` (8pt) lands at 12pt, the slide's `--t-sm`, for secondary detail,
-  or for all captions when small figures share a row; figures shown together caption at one
-  size. The other roles (`label`, `title`, `subtitle`, `body`, `legend`, `fine`) are the
+  while you talk. `slideDetail` (8pt) lands at 12pt, the slide's `--t-sm`: a line or two of
+  secondary detail, or the captions when small figures share a row (figures shown together
+  caption at one size). A figure that needs it for its main message is too dense for a
+  slide: split it or cut. The other roles (`label`, `title`, `subtitle`, `body`, `legend`, `fine`) are the
   publication scale: a figure made for print keeps them, and shouldn't be imported onto a
   slide as-is, where they land off the slide's sizes.
 - **The scale default is a slide rule.** Figure-to-figure nesting stays at 1.0
@@ -320,9 +331,10 @@ directions:
   authored to its drawing's own width under it. Figures meant to sit side by side share one
   width, which keeps them one size.
 - **Height: `PAGE.h` is at most the block's `maxHeight` ÷ 1.5.** The decks use
-  `maxHeight: 330`, so 220 pt, `cm(7.7)`. When the height falls out of content (a measured
-  equation stack), tune the gaps and the drawing until it fits; do not raise `maxHeight` to
-  make room, and do not accept a smaller scale.
+  `maxHeight: 330`, so 220 pt, `cm(7.7)`, for a figure alone in its column; blocks above it
+  (a title, a subtitle, the slide's lead) take their height from that, and the deck's fit
+  report says when it fits. Tune the gaps and the drawing until it does; do not raise
+  `maxHeight` to make room, and do not accept a smaller scale.
 
 **For an article, the layout sets it.** A print figure is placed at its authored size, 1:1, so
 `PAGE.w` is the width the article gives it: its column width for a single-column figure, its
@@ -334,12 +346,13 @@ On a deck, a figure that lands below its intended scale is reported as its slide
 console warning, and a "figures scaled down" notice in the toolbar whose hover text gives the
 reason.
 
-Compose the drawing to fill the width you chose: a figure is centred in its slot, so lopsided
-margins show. A figure built for one slot is not reused in the other, or in a slide with a different
-column count, without re-authoring.
-
-An imported figure brings its page margins with it (`PAGE.margin`). A figure made to be placed
-— one diagram, captioned by whoever places it — has no margin: its canvas is the diagram's own.
+A figure is centred in its slot, and its drawing sits inside one margin, `PAGE.margin`, equal
+on all four sides and a few mm: derive positions from both edges, not from the left, and check
+the final frame with **Debug**. Room a step needs only briefly fits inside the drawing; it never
+grows the page. Figures meant to match share row positions, rather than one stretching to the
+other's height. A figure made to be placed — one diagram, captioned by whoever places it — has
+no margin: its canvas is the diagram's own. A figure built for one slot is not reused in the
+other, or in a slide with a different column count, without re-authoring.
 
 ## Nesting figures
 
@@ -489,9 +502,8 @@ rhythm.
 
 `core/example/figures/example-steps/example-steps.js` is the core's worked figure: a
 **stepped** module with all nine sections, a diagram placed with `fig.place` and a caption
-drawn with `fig.text`, with `core/example/figures/example-steps/index.html` the thin shell. The
-showcase deck imports it with a `figure` block. A project keeps its own list of worked examples
-(composite, data-driven, raster) in its README.
+drawn with `fig.text`, with `core/example/figures/example-steps/index.html` the thin shell. A
+project keeps its own list of worked examples (composite, data-driven, raster) in its README.
 
 Open any figure's `index.html` directly, or via the dev server (`bun run core/tools/serve.js`),
 use the toolbar to export, and press **Debug** to outline the page, any nested figures, and

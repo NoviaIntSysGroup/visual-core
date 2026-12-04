@@ -14,9 +14,10 @@
   --background-plain: #FFFFFF;
   /* Paper: the sheet of a reproduced old document, warmer than the canvas. */
   --paper:         #F3EBD8;
-  /* Lines: borders frame boxes; edges connect diagram, graph, and ruler elements. */
+  /* Lines: borders frame boxes; edges connect diagram, graph, and ruler elements, and
+     carry meaning, so they keep 3:1 on --background. */
   --border:        #9A9A9A;
-  --edges:         #9A9A9A;
+  --edges:         #757575;
   --line-width:    0.5px;
   --line-width-strong: 1px;
   --line-width-very-strong: 1.5px;
