@@ -4,27 +4,27 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>A Brief History of AI</title>
 
-  <!-- Reveal.js core -->
-  <link rel="stylesheet" href="../../../deck-kit/reveal/reveal.css">
+  <!-- The core. A project writes ../../core/deck-kit/load.js: the example sits one level deeper. -->
+  <script src="../../../deck-kit/load.js"></script>
 
-  <!-- The core example sits one level deeper than a project's decks, so core
-       paths are ../../../ here where a project writes ../../core/. -->
-  <link rel="stylesheet" href="../../../theme/theme.css">
-  <link rel="stylesheet" href="../../visuals/brand.css">
-  <link rel="stylesheet" href="../../../deck-kit/deck.css">
-  <link rel="stylesheet" href="../../../theme/chrome.css">
-  <link rel="stylesheet" href="../../../drawing-kit/icons/icons.css">
-  <link rel="stylesheet" href="../../../drawing-kit/diagram/diagram.css">
-  <link rel="stylesheet" href="../../../drawing-kit/charts/charts.css">
-  <link rel="stylesheet" href="../../../figure-kit/figure.css">
+  <!-- This deck's figures and apps -->
   <link rel="stylesheet" href="../../figures/typed-sheet/typed-sheet.css">
-  <link rel="stylesheet" href="../../../deck-kit/widgets/badge.css">
-  <link rel="stylesheet" href="../../../deck-kit/widgets/wash.css">
-  <link rel="stylesheet" href="../../../deck-kit/widgets/timeline.css">
-  <link rel="stylesheet" href="../../../deck-kit/figure-import.css">
-  <link rel="stylesheet" href="../../../deck-kit/image.css">
-  <link rel="stylesheet" href="../../../deck-kit/templates.css">
   <link rel="stylesheet" href="../../visuals/apps/ask-every-era.css">
+  <script src="../../figures/brain/brain.js"></script>
+  <script src="../../figures/mind-border/mind-border.js"></script>
+  <script src="../../figures/penfield/penfield.js"></script>
+  <script src="../../figures/broca-wernicke/broca-wernicke.js"></script>
+  <script src="../../figures/neuron-zoom/neuron-zoom.js"></script>
+  <script src="../../figures/boole-logic/boole-logic.js"></script>
+  <script src="../../figures/program-steps/program-steps.js"></script>
+  <script src="../../figures/turing-test/turing-test.js"></script>
+  <script src="../../figures/typed-sheet/typed-sheet.js"></script>
+  <script src="../../figures/dartmouth-today/dartmouth-today.js"></script>
+  <script src="../../figures/compute-data/compute-data.js"></script>
+  <script src="../../figures/model-skills/model-skills.js"></script>
+  <script src="../../figures/general-purpose/general-purpose.js"></script>
+  <script src="../../figures/ask-ai/ask-ai.js"></script>
+  <script src="../../visuals/apps/ask-every-era.js"></script>
 </head>
 <body>
 
@@ -33,40 +33,6 @@
     <!-- Slides injected by the deck kit from the SLIDES data below. -->
   </div>
 </div>
-
-<!-- Reveal.js + shared kit (classic scripts, so this works over file:// too) -->
-<script src="../../../deck-kit/reveal/reveal.js"></script>
-<script src="../../../theme/config.js"></script>
-<script src="../../../math/math.js"></script>
-<script src="../../../math/tex-svg.js"></script>
-<script src="../../../drawing-kit/units.js"></script>
-<script src="../../../drawing-kit/icons/icons.js"></script>
-<script src="../../../drawing-kit/icons/flat-icons.js"></script>
-<script src="../../../drawing-kit/diagram/diagram.js"></script>
-<script src="../../../drawing-kit/charts/charts.js"></script>
-<script src="../../../figure-kit/figure.js"></script>
-<script src="../../figures/brain/brain.js"></script>
-<script src="../../figures/mind-border/mind-border.js"></script>
-<script src="../../figures/penfield/penfield.js"></script>
-<script src="../../figures/broca-wernicke/broca-wernicke.js"></script>
-<script src="../../figures/neuron-zoom/neuron-zoom.js"></script>
-<script src="../../figures/boole-logic/boole-logic.js"></script>
-<script src="../../figures/program-steps/program-steps.js"></script>
-<script src="../../figures/turing-test/turing-test.js"></script>
-<script src="../../figures/typed-sheet/typed-sheet.js"></script>
-<script src="../../figures/dartmouth-today/dartmouth-today.js"></script>
-<script src="../../figures/compute-data/compute-data.js"></script>
-<script src="../../figures/model-skills/model-skills.js"></script>
-<script src="../../figures/general-purpose/general-purpose.js"></script>
-<script src="../../figures/ask-ai/ask-ai.js"></script>
-<script src="../../../deck-kit/widgets/badge.js"></script>
-<script src="../../../deck-kit/widgets/wash.js"></script>
-<script src="../../../deck-kit/widgets/timeline.js"></script>
-<script src="../../../deck-kit/figure-import.js"></script>
-<script src="../../visuals/apps/ask-every-era.js"></script>
-<script src="../../../deck-kit/deck.js"></script>
-<script src="../../../deck-kit/image.js"></script>
-<script src="../../../deck-kit/templates.js"></script>
 
 <script>
 /* ═══════════════════════════════════════════════════════════════
@@ -343,7 +309,7 @@ const SLIDES = [
   {
     "layout": "columns",
     "title": "When the Hype Words Took Off",
-    "lead": "Google searches show when each term started to appear: generative AI first, then agents, then physical AI.",
+    "lead": "Google searches show when each term started to appear:<br>generative AI first, then agents, then physical AI.",
     "columns": [
       {
         "blocks": [
@@ -401,32 +367,58 @@ const SLIDES = [
             "type": "chart",
             "kind": "line",
             "maxHeight": 180,
-            "width": 560,
+            "width": 580,
             "height": 120,
-            "legend": "side",
+            "legend": false,
             "x": {
-              "from": "2021-11",
-              "to": "2026-03",
-              "ticks": "year-start",
+              "from": "2022-01",
+              "to": "2025-12",
+              "ticks": "year",
               "marks": [
                 {
                   "x": "2022-07-12",
                   "label": "Midjourney",
                   "labelPos": "left",
+                  "hue": "tertiary",
                   "group": 0,
                   "step": 2
                 },
                 {
                   "x": "2022-11-30",
                   "label": "ChatGPT",
+                  "hue": "tertiary",
                   "group": 0,
                   "step": 2
                 },
                 {
-                  "x": "2025-02-24",
-                  "label": "Claude Code",
+                  "x": "2024-03-18",
+                  "label": "Devin",
+                  "hue": "secondary",
                   "group": 1,
                   "step": 3
+                },
+                {
+                  "x": "2025-02-24",
+                  "label": "Claude Code",
+                  "hue": "secondary",
+                  "group": 1,
+                  "step": 3
+                },
+                {
+                  "x": "2024-03-07",
+                  "label": "Figure 01",
+                  "labelPos": "left",
+                  "hue": "primary",
+                  "group": 2,
+                  "step": 2
+                },
+                {
+                  "x": "2025-01-06",
+                  "label": "Nvidia",
+                  "labelPos": "left",
+                  "hue": "primary",
+                  "group": 2,
+                  "step": 2
                 }
               ]
             },
@@ -441,8 +433,6 @@ const SLIDES = [
                 "label": "Generative AI",
                 "hue": "tertiary",
                 "values": [
-                  0,
-                  0,
                   0,
                   0,
                   0,
@@ -492,8 +482,6 @@ const SLIDES = [
                   0,
                   0,
                   0,
-                  0,
-                  0,
                   0.3,
                   0.7,
                   1,
@@ -528,8 +516,6 @@ const SLIDES = [
               {
                 "label": "Agentic AI",
                 "values": [
-                  0,
-                  0,
                   0,
                   0,
                   0,
@@ -613,8 +599,6 @@ const SLIDES = [
                   0,
                   0,
                   0,
-                  0,
-                  0,
                   0.3,
                   0.7,
                   1,
@@ -631,8 +615,7 @@ const SLIDES = [
                   8.3,
                   8.7,
                   9,
-                  9.7,
-                  10.3
+                  9.7
                 ],
                 "group": 2,
                 "step": 1
@@ -641,7 +624,7 @@ const SLIDES = [
           },
           {
             "type": "source",
-            "text": "Google Trends search terms, three-month averages."
+            "text": "Google Trends search terms, three-month averages. The dashed line is the term “AI agent”."
           }
         ]
       }
@@ -833,6 +816,21 @@ const SLIDES = [
             "name": "ChatGPT launches (2022)",
             "title": "Introducing ChatGPT",
             "href": "https://openai.com/index/chatgpt/"
+          },
+          {
+            "name": "Devin launches (2024)",
+            "title": "Introducing Devin, the first AI software engineer",
+            "href": "https://cognition.ai/blog/introducing-devin"
+          },
+          {
+            "name": "Figure 01 talks using an OpenAI model (2024)",
+            "title": "New Atlas: Figure 01 and OpenAI, real-time conversations",
+            "href": "https://newatlas.com/robotics/figure-01-openai-humanoid-robot-real-time-conversations"
+          },
+          {
+            "name": "Nvidia keynote on physical AI (2025)",
+            "title": "Fortune: Nvidia’s CES 2025 keynote",
+            "href": "https://fortune.com/2025/01/06/nvidia-new-ai-platform-robotics-chatgpt-moment-robots-self-driving-cars"
           },
           {
             "name": "Claude Code launches (2025)",

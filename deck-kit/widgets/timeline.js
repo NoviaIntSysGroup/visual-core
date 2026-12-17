@@ -77,12 +77,16 @@
     return { steps: at + width, place: place, ends: ends };
   }
 
-  // The HTML of `timeline`, { title, cards, side, from, to, merge, branches, items }, its fields as listed under `timeline`
-  // in core/skills/slide-decks/blocks.md. With `opts.fragment` the section arrives with its
-  // title, axis and first entry, then each later entry, a branch with its first, the merge last.
+  // The HTML of `timeline`, { title, cards, side, from, to, merge, branches, items }, its fields as listed
+  // in core/docs/reference/timeline.md. `opts.order` gives the presses: the section arrives with
+  // its title, axis and first entry, then each later entry, a branch with its first, the merge last.
   function row(timeline, opts) {
-    opts = opts || {};
-    var path = opts.path || '';
+    var path = opts.path;
+    // The classes and press number of what arrives on the press showing `key`, if any.
+    function arrives(cls, key) {
+      var n = opts.order.at(key)[0];
+      return ' class="' + cls + (n == null ? '' : ' fragment fade-up') + '"' + window.PressOrder.index(n);
+    }
     var items = timeline.items || [];
     var branches = timeline.branches || [];
     var plan = layout(items, branches, timeline.side);
@@ -162,7 +166,7 @@
         +   (item.src
             ? '<img class="timeline-image" src="' + item.src + '" alt="' + (item.alt || '')
               + '" style="height:' + (item.height || IMAGE_HEIGHT) + 'px">'
-            : item.module ? window.FigureImport.render({ module: item.module }) : '')
+            : item.module ? window.FigureImport.render({ module: item.module }, { order: opts.order, path: itemPath + '/module' }) : '')
         +   (item.text
             ? '<p class="timeline-text"' + window.Deck.editAttr(itemPath && itemPath + '/text') + '>' + item.text + '</p>'
             : '')
@@ -170,28 +174,27 @@
       var mark = '<span class="timeline-mark"><span class="timeline-stem"></span><span class="timeline-dot"></span></span>';
       var card = !item.outcome && timeline.cards && (item.src || item.module);
       return ''
-        + '<li class="timeline-entry ' + (item.outcome ? 'timeline-outcome' : p.above ? 'timeline-above' : 'timeline-below')
+        + '<li' + arrives('timeline-entry ' + (item.outcome ? 'timeline-outcome' : p.above ? 'timeline-above' : 'timeline-below')
         +   (p.branch ? ' timeline-on-' + p.branch.side : '')
-        +   (item.milestone ? ' timeline-milestone' : '')
-        +   (opts.fragment && k > 0 ? ' fragment fade-up' : '')
-        +   '" style="--x:calc(' + at(x[k]) + ')">'
+        +   (item.milestone ? ' timeline-milestone' : ''), itemPath)
+        +   ' style="--x:calc(' + at(x[k]) + ')">'
         +   (drawn[k] ? '<div class="timeline-tracks">' + drawn[k] + '</div>' : '')
         +   (item.outcome ? '' : mark)
         +   '<div class="timeline-label' + (card ? ' timeline-card' : '') + '">' + label + (item.outcome ? mark : '') + '</div>'
         +   (item.opposite
             ? '<div class="timeline-label timeline-opposite' + (timeline.cards ? ' timeline-card' : '') + '">'
-              + '<div class="timeline-content">' + window.FigureImport.render({ module: item.opposite }) + '</div></div>'
+              + '<div class="timeline-content">' + window.FigureImport.render({ module: item.opposite }, { order: opts.order, path: itemPath + '/opposite' }) + '</div></div>'
             : '')
         + '</li>';
     });
-    if (timeline.merge) entries.push('<li class="timeline-entry' + (opts.fragment ? ' fragment fade-up' : '') + '">'
+    if (timeline.merge) entries.push('<li' + arrives('timeline-entry', path + '/merge') + '>'
       + '<div class="timeline-tracks">' + merging + '<p class="timeline-merge-name"'
       + window.Deck.editAttr(path && path + '/merge') + '>' + timeline.merge + '</p></div></li>');
 
     var title = timeline.title
       ? '<h2 class="timeline-title"' + window.Deck.editAttr(path && path + '/title') + '>' + timeline.title + '</h2>'
       : '';
-    return '<div class="timeline-section' + (opts.fragment ? ' fragment fade-up' : '') + '">'
+    return '<div' + arrives('timeline-section', path) + '>'
       + title
       + '<div class="timeline' + (branches.length ? ' timeline-with-branches' : '') + '" style="--timeline-steps:' + plan.steps + '">'
       +   '<div class="timeline-tracks">' + tracks + '</div>'

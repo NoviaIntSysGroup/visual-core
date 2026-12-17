@@ -9,6 +9,7 @@
   /* ---- Imports ----------------------------------------------------------- */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
+  var D    = window.Diagram;
 
   /* ---- Canvas + placement spacings --------------------------------------- */
   /* A two-column slide's column fits 10.1 cm at the deck's 1.5× import (431.5 pt). */
@@ -23,20 +24,21 @@
     active: 'var(--graphic-primary)', pick: 'var(--accent-strong)',
     plus: 'var(--graphic-primary)', minus: 'var(--graphic-secondary)'
   };
-  var DIM = 'var(--opacity-dim)';
 
   /* ---- Layout knobs ------------------------------------------------------- */
   var LINE  = { edge: 'var(--line-width)', active: 'var(--line-width-strong)', node: 'var(--line-width-strong)' };
-  var HEAD  = { length: cm(0.2), half: cm(0.08) };
+  var HEAD  = { length: cm(0.2), width: cm(0.16) };
   /* The digit and the field: MNIST's 28-pixel grid; each pen stroke's half-width and soft edge, in pixels. */
   var DIGIT = { px: 28, x: cm(0.2), y: cm(0.6), size: cm(2.0), pen: 1.3, soft: 1.0 };
-  var FLAT  = { from: cm(2.45), to: cm(2.95) };   /* the arrow that flattens the image into x */
+  var FLAT  = { before: cm(0.25), after: cm(0.2) };   /* clearance of the arrow that flattens the image into x: past the digit, short of x */
+  /* Each column's distance from the one before (x's from the digit), its node centres and its ⋮ from the row through the
+     digit's centre, node radius. */
   var LAYER = {
-    x:  { x: cm(3.25), ys: [cm(0.4), cm(0.9), cm(1.4), cm(2.3), cm(2.8)], dots: cm(1.85), r: cm(0.1) },
-    h:  { x: cm(4.95), ys: [cm(0.55), cm(1.15), cm(1.75), cm(2.65)],      dots: cm(2.2),  r: cm(0.18) }
+    x:  { dx: cm(1.05), dys: [cm(-1.2), cm(-0.7), cm(-0.2), cm(0.7), cm(1.2)], dots: cm(0.25), r: cm(0.1) },
+    h:  { dx: cm(1.7),  dys: [cm(-1.05), cm(-0.45), cm(0.15), cm(1.05)],       dots: cm(0.6),  r: cm(0.18) }
   };
-  var NEURON = { x: cm(6.6), y: cm(1.6), r: cm(0.3), label: cm(0.7) };   /* label: centre to its name below */
-  var FIELD  = { x: cm(7.9), y: cm(0.6), size: cm(2.0), ghost: 0.2 };   /* the receptive field, on the digit's grid; how strong the 7 shows under it */
+  var NEURON = { dx: cm(1.65), r: cm(0.3), label: cm(0.7) };   /* from h's column; label: centre to its name below */
+  var FIELD  = { gap: cm(1.0), ghost: 0.2 };   /* the receptive field, on the digit's grid, `gap` after the neuron; how strong the 7 shows under it */
   /* The field's Gabor: centre and spread along / across the bar, in pixels; stripe period; cut-off. */
   var GABOR  = { c: [17, 14.5], along: 5, across: 2.2, period: 6, min: 0.06 };
   var RESHAPE = { gap: cm(0.15), lift: cm(0.3) };   /* the neuron → field arrow: clearance at each end; its w label's lift */
@@ -83,13 +85,6 @@
 
   /* ---- Helpers ------------------------------------------------------------ */
   function r(n) { return Math.round(n * 100) / 100; }
-  function xy(p) { return r(p[0]) + ' ' + r(p[1]); }
-
-  function ring(c, rr) {
-    return 'M' + xy([c[0] - rr, c[1]]) + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] + rr, c[1]])
-      + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] - rr, c[1]]);
-  }
-
   /* Distance from point p to the nearest segment of any pen stroke, in pixels. */
   function nearest(p) {
     var best = Infinity;
@@ -112,18 +107,9 @@
       * Math.cos(2 * Math.PI * b / GABOR.period);
   }
 
-  function arrow(fig, from, to) {
-    var dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy);
-    var ux = dx / len, uy = dy / len;
-    var bx = to[0] - ux * HEAD.length, by = to[1] - uy * HEAD.length;
-    fig.rule(from[0], from[1], bx, by, { stroke: COLOR.edge, width: LINE.node });
-    fig.path('M' + xy(to) + ' L' + xy([bx - uy * HEAD.half, by + ux * HEAD.half])
-      + ' L' + xy([bx + uy * HEAD.half, by - ux * HEAD.half]) + ' Z', { fill: COLOR.edge });
-  }
-
   /* A formula centred on (x, y), or with its start or end there. */
-  function label(fig, tex, x, y, align) {
-    fig.math(tex, { x: x, y: y + TEXT.label * 0.3, size: TEXT.label, align: align || 'middle' });
+  function label(fig, tex, x, y, align, cls) {
+    fig.math(tex, { x: x, y: y + TEXT.label * 0.3, size: TEXT.label, align: align || 'middle', cls: cls || '' });
   }
 
   /* A word centred on (x, y). */
@@ -146,40 +132,59 @@
 
   /* ---- Draw --------------------------------------------------------------- */
   function draw(fig, step) {
-    var s = STEP[step], g = GEO(), X = LAYER.x, H = LAYER.h, n = [NEURON.x, NEURON.y];
-    var fade = s.direct ? DIM : 1;
+    var s = STEP[step], g = GEO();
+    /* The network, and over it the layer's circles, which the direct edges run behind. */
+    var d = D.create(PAGE.w, PAGE.h, { arrow: HEAD }), over = D.create(PAGE.w, PAGE.h);
+    var away = s.direct ? 'receptive-field-dim' : '';   /* the layer, once it is approximated away */
+    var thin = { width: LINE.edge }, lit = { color: COLOR.active, width: LINE.active };
 
-    /* The digit, flattened into x. */
-    grid(fig, DIGIT.x, DIGIT.y, g.ink, function () { return COLOR.ink; });
-    arrow(fig, [FLAT.from, DIGIT.y + DIGIT.size / 2], [FLAT.to, DIGIT.y + DIGIT.size / 2]);
-
-    /* The layer between x and the neuron, dimmed once it is approximated away. */
-    H.ys.forEach(function (yh) {
-      X.ys.forEach(function (yx) { fig.rule(X.x, yx, H.x, yh, { stroke: COLOR.edge, width: LINE.edge, opacity: fade }); });
-      fig.rule(H.x, yh, n[0], n[1], s.direct ? { stroke: COLOR.edge, width: LINE.edge, opacity: fade } : { stroke: COLOR.active, width: LINE.active });
+    d.node('digit', { x: DIGIT.x, y: DIGIT.y, w: DIGIT.size, h: DIGIT.size });
+    d.point('x', ['digit.e', { dx: LAYER.x.dx }]);
+    d.point('h', ['x', { dx: LAYER.h.dx }]);
+    Object.keys(LAYER).forEach(function (key) {
+      var L = LAYER[key];
+      L.dys.forEach(function (dy, i) {
+        var p = d.cross([key, { dx: -L.r }], [key, { dy: dy - L.r }]), at = { x: p.x, y: p.y, w: 2 * L.r, h: 2 * L.r, shape: 'circle' };
+        if (key === 'x') return d.node('x' + i, Object.assign(at, { frame: true, appearance: { fill: COLOR.input, stroke: 'none' } }));
+        d.node('h' + i, at);
+        over.node('h' + i, Object.assign({ frame: true, class: away, appearance: { stroke: COLOR.edge, strokeWidth: LINE.node } }, at));
+      });
     });
-    /* The approximation: x wired straight to the neuron. */
-    if (s.direct) X.ys.forEach(function (yx) { fig.rule(X.x, yx, n[0], n[1], { stroke: COLOR.active, width: LINE.active }); });
-    H.ys.forEach(function (y) { fig.path(ring([H.x, y], H.r), { fill: COLOR.node, stroke: COLOR.edge, width: LINE.node, opacity: fade }); });
-    fig.math('\\vdots', { x: H.x, y: H.dots + TEXT.label * 0.3, size: TEXT.label, align: 'middle', cls: s.direct ? 'receptive-field-dim' : '' });
-    X.ys.forEach(function (y) { fig.path(ring([X.x, y], X.r), { fill: COLOR.input }); });
-    label(fig, '\\vdots', X.x, X.dots);
+    /* The neuron being studied, ringed in the pick colour, and the receptive field level with the digit. */
+    var n = d.cross(['h', { dx: NEURON.dx - NEURON.r }], ['h', { dy: -NEURON.r }]);
+    d.node('neuron', { x: n.x, y: n.y, w: 2 * NEURON.r, h: 2 * NEURON.r, shape: 'circle', frame: true, appearance: { stroke: COLOR.pick, strokeWidth: LINE.node } });
+    var f = d.cross(['neuron.e', { dx: FIELD.gap }], 'digit.n');
+    d.node('field', { x: f.x, y: f.y, w: DIGIT.size, h: DIGIT.size });
 
-    /* The neuron being studied, ringed in the pick colour. */
-    fig.path(ring(n, NEURON.r), { fill: COLOR.node, stroke: COLOR.pick, width: LINE.node });
+    /* The digit flattened into x, the layer's edges, x wired straight to the neuron, and w laid out as the field. */
+    d.edge(['digit.e', { dx: FLAT.before }], [d.cross('x0.w', 'x'), { dx: -FLAT.after }], { arrow: true, gap: 0, appearance: { width: LINE.node } });
+    LAYER.h.dys.forEach(function (_, j) {
+      LAYER.x.dys.forEach(function (_, i) { d.edge('x' + i, 'h' + j, { gap: 0, class: away, appearance: thin }); });
+      d.edge('h' + j, 'neuron', { gap: 0, class: away, appearance: s.direct ? thin : lit });
+    });
+    if (s.direct) LAYER.x.dys.forEach(function (_, i) { d.edge('x' + i, 'neuron', { gap: 0, appearance: lit }); });
+    if (s.field) d.edge('neuron', 'field', { arrow: true, gap: RESHAPE.gap, appearance: { width: LINE.node } });
 
-    /* w laid back out on the grid: the receptive field, then over the faded 7 it answers part of. */
+    grid(fig, DIGIT.x, DIGIT.y, g.ink, function () { return COLOR.ink; });
+    fig.place(d.render('receptive-field-' + step), { x: 0, y: 0, w: PAGE.w });
+    fig.place(over.render('receptive-field-layer-' + step), { x: 0, y: 0, w: PAGE.w });
+    Object.keys(LAYER).forEach(function (key) {
+      var p = d.cross(key, [key, { dy: LAYER[key].dots }]);
+      label(fig, '\\vdots', p.x, p.y, 'middle', key === 'h' ? away : '');
+    });
+
+    /* w named over its arrow, and laid back out on the grid: the receptive field, then over the faded 7 it answers part of. */
     if (s.field) {
-      var from = [n[0] + NEURON.r + RESHAPE.gap, n[1]], to = [FIELD.x - RESHAPE.gap, n[1]];
-      arrow(fig, from, to);
-      label(fig, COPY.w, (from[0] + to[0]) / 2, n[1] - RESHAPE.lift);
-      grid(fig, FIELD.x, FIELD.y, g.field, function (v) { return v > 0 ? COLOR.plus : COLOR.minus; }, s.ghost && FIELD.ghost);
-      fig.text([COPY.field], { x: FIELD.x + DIGIT.size, y: NAMES.y + TEXT.label * 0.3, role: 'slideBody', align: 'end' });
+      var w = d.between('neuron.e', 'field.w');
+      label(fig, COPY.w, w.x, w.y - RESHAPE.lift);
+      grid(fig, f.x, f.y, g.field, function (v) { return v > 0 ? COLOR.plus : COLOR.minus; }, s.ghost && FIELD.ghost);
+      fig.text([COPY.field], { x: f.x + DIGIT.size, y: NAMES.y + TEXT.label * 0.3, role: 'slideBody', align: 'end' });
     }
 
-    label(fig, COPY.x, DIGIT.x + DIGIT.size / 2, NAMES.y);
-    word(fig, COPY.neuron, NEURON.x, NEURON.y + NEURON.label);
-    if (s.direct) label(fig, COPY.eq, (LAYER.x.x + NEURON.x) / 2, NAMES.y);
+    var name = d.cross('neuron', ['neuron', { dy: NEURON.label }]);
+    label(fig, COPY.x, d.between('digit', 'digit').x, NAMES.y);
+    word(fig, COPY.neuron, name.x, name.y);
+    if (s.direct) label(fig, COPY.eq, d.between('x', 'neuron').x, NAMES.y);
   }
 
   /* The summary slide's thumbnail, sized like its two siblings: the receptive field over the faded 7. */

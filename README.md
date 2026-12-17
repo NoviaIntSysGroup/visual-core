@@ -19,7 +19,7 @@ Agents are very good at making HTML visuals, but left alone they drift from your
 and write code that is hard for a human to edit. This core fixes both:
 
 - **One style.** Decks and figures share one theme, one diagram kit, and one set of slide
-  templates, so agent-made visuals look like yours.
+  layouts, so agent-made visuals look like yours.
 - **Editable by humans.** Each deck and figure is plain, readable HTML you can edit by hand or
   directly on the slide.
 - **No build step, no framework, no npm install.** A deck runs from `file://`, a local server,
@@ -71,19 +71,22 @@ Deck.mount({
 });
 ```
 
-`mount()` snapshots the pristine page, renders `SLIDES` through the templates, starts Reveal,
-and wires the editor. A figure is a composition module plus a thin shell calling
-`Figure.mountModule(window.<Name>Figure)`.
+`mount()` snapshots the pristine page, renders each slide in `SLIDES` with its layout, starts
+Reveal, and wires the editor. A figure is a figure module, which draws it, plus a figure page,
+which shows it by calling `Figure.mountModule(window.<Name>Figure)`.
 
 ### Figures Are The One Reusable Drawing
 
 A drawing that a deck or another figure reuses is a **figure module**,
 `figures/<name>/<name>.js`, drawn on a cm canvas. One module has three uses:
 
-- **On a slide**, through the deck's `figure` block. A stepped figure's steps become the
-  slide's fragments.
+- **On a slide**, through the deck's `figure` block. A stepped figure moves one step per press.
 - **Inside another figure**, through `fig.nestModule`, at its authored size.
-- **As a file**: SVG, 600 dpi PNG, or vector PDF, exported from the figure's own page.
+- **As a file**: SVG, 600 dpi PNG, or vector PDF, saved at its intended size in cm from the
+  figure's own page, which the landing page links to.
+
+Any figure works in all three, but text sized for an article is small on a slide. Make a figure
+for the place where its text must be read.
 
 A placed figure owns only the drawing; titles, captions, and prose belong to whatever places
 it.
@@ -100,8 +103,8 @@ deck.
 
 | To add… | Put it in | What goes there |
 |---|---|---|
-| A deck | `decks/<name>/index.html` | The `SLIDES` array and one `Deck.mount(...)` call; nothing else |
-| A figure | `figures/<name>/` | `<name>.js` the drawing, `<name>.css` its look, `index.html` a thin shell |
+| A deck | `decks/<name>/index.html` | One tag that loads the core, the tags of its figures and apps, the `SLIDES` array, and one `Deck.mount(...)` call |
+| A figure | `figures/<name>/` | `<name>.js` the drawing, `<name>.css` its look, `index.html` its page |
 | Your colours and fonts | `visuals/brand.css` | Overrides of the core's semantic tokens, loaded right after `core/theme/theme.css` |
 | Logos, photos, illustrations | `visuals/assets/` | Any media a deck or figure shows |
 | An interactive piece | `visuals/apps/<name>.js` | A live app, placed on a slide by the `app` block |
@@ -114,9 +117,30 @@ deck.
 
 ## Start A New Project
 
-You need git, [Bun](https://bun.sh) for the dev server, and an agent such as Claude Code. **On
-Windows, run Claude Code inside WSL2.** The guardrails require its sandbox, which does not run
-on native Windows, so Claude Code exits at startup there.
+### Requirements
+
+Showing a deck or figure needs only a browser. Working on them needs:
+
+| Tool | For |
+|---|---|
+| git | Versions, and bringing the core into a project |
+| [Bun](https://bun.sh), a version with `Bun.WebView` (1.4.2 works) | The dev server, the checker and the other tools |
+| Headless Chromium | The checker's page tests, and an agent's screenshots |
+| An agent such as Claude Code | Making decks and figures by asking for them |
+| `bubblewrap` and `socat`, on Linux and WSL2 | Claude Code's sandbox, which the guardrails require |
+
+**On Windows, run Claude Code inside WSL2.** Its sandbox does not run on native Windows, so
+with these guardrails it exits at startup there.
+
+On Ubuntu or Debian, this installs Chromium and the sandbox tools. Chromium goes outside the home folder,
+where the sandbox can read it; installed elsewhere, name it in `BUN_CHROME_PATH`.
+
+```bash
+sudo apt install bubblewrap socat libnss3 libnspr4 libasound2t64
+sudo env PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright "$(command -v bun)" x playwright install chromium
+```
+
+### Create The Project
 
 ```bash
 git init my-project
@@ -133,36 +157,40 @@ cp core/example/.claude/launch.json .claude/
 install the agent guardrails before any agent runs; Claude Code reads settings only from the
 folder it starts in, so `core/.claude/` has no effect on its own.
 
-Then tell your agent: *Set up this project using `core/skills/new-project/SKILL.md`.* A new
+Then tell your agent: *Set up this project using `core/docs/guides/new-project.md`.* A new
 repo has no `AGENTS.md` yet, so the agent finds that file only because you name it. It creates
 the landing page, `AGENTS.md`, and the rest of the structure; you can also follow it by hand.
 
 ## Working With Your Agent
 
 Ask your agent for what you want: a deck, a slide, a figure, an illustration. Before it starts,
-it reads the skill for that kind of work, and the skill has it build from the core's shared
-pieces, so the result follows your style. The skills also keep the files easy for a person to
-follow: a deck is one `SLIDES` array, a figure one module laid out in the same order as every
-other, so you can still read the logic and edit a file by hand.
+it reads the guide for that kind of work, which has it build from the core's shared pieces, so
+the result follows your style. The guides also keep the files easy for a person to follow: a
+deck is one `SLIDES` array, a figure one module laid out in the same order as every other, so
+you can still read the logic and edit a file by hand.
 
-Anything new that other decks could use, such as a slide template, block, icon, or colour, the
-agent proposes and agrees with you before building it.
+Anything new that other decks could use, such as a layout, block, icon, or colour, the agent
+proposes and agrees with you before building it.
 
-You never need to read the skills, but they are where the detail lives:
+The guides are written for agents, but read them yourself when you work by hand or want to know
+how something is done:
 
-| Skill | For |
+| Guide | For |
 |---|---|
-| [`slide-decks`](skills/slide-decks/SKILL.md) | Writing slides and building decks: layouts, tags, colour tokens |
-| [`diagrams`](skills/diagrams/SKILL.md) | Constructing diagrams and charts on the shared kits |
-| [`figures`](skills/figures/SKILL.md) | Composing publication figures and exporting them |
-| [`illustrations`](skills/illustrations/SKILL.md) | Writing prompts for generated illustrations |
-| [`new-project`](skills/new-project/SKILL.md) | Setting up a project, or moving a deck between projects |
-| [`session-log`](skills/session-log/SKILL.md) | Naming each turn's task, logged with the files the turn read to `sessions/` |
-| [`page-check`](skills/page-check/SKILL.md) | Screenshotting pages and exporting figures headlessly, when asked |
+| [`slides`](docs/guides/slides.md) | Making decks and writing their slides |
+| [`figures`](docs/guides/figures.md) | Making figures, and the diagrams and charts in them |
+| [`change-the-core`](docs/guides/change-the-core.md) | Changing the deck, diagram, chart and figure kits, the theme, or the docs |
+| [`style`](docs/guides/style.md) | The house style: wording, colour and form |
+| [`illustrations`](docs/guides/illustrations.md) | Writing prompts for generated illustrations |
+| [`new-project`](docs/guides/new-project.md) | Setting up a project, or moving a deck between projects |
+| [`page-check`](docs/guides/page-check.md) | Screenshotting pages and exporting figures headlessly, when asked |
 
 [AGENTS.md](AGENTS.md) holds the rules every agent session follows, and the file-by-file map.
-Agents log what got in their way, and lessons no instruction states, with the `working-notes`
-Claude Code plugin (repo `claude-working-notes`), installed once per machine.
+[GLOSSARY.md](GLOSSARY.md) defines the words used here, and [docs/adr/](docs/adr/) records why
+the core is built as it is.
+
+One experiment also runs in every session: the [`session-log`](skills/session-log/SKILL.md)
+skill names each turn's task and logs it, with the files the turn read, to `sessions/`.
 
 ## Editing, Presenting, And Exporting A Deck
 
@@ -199,14 +227,38 @@ it: double quotes and no comments, because **Done** rewrites everything between 
 
 ### Presenting
 
-Present with the toolbar's **Fullscreen** button, or the F key. Fragments animate only in
-fullscreen. In a normal tab every fragment is visible, so content can be read and edited;
-entering fullscreen restarts the current slide's fragments.
+Present with the toolbar's **Fullscreen** button, or the F key. Only then do slides build up
+press by press. In a normal tab everything is visible, so content can be read and edited;
+entering fullscreen starts the current slide from its first press.
 
 ### Exporting To PDF
 
 The toolbar's **Export PDF** opens the deck in print layout and starts the browser's print
 dialog; choose *Save as PDF*.
+
+## Sharing A Project
+
+A project needs no build or install, so it can be shared in two ways:
+
+- **As a ZIP**, for a private project. Send the whole folder, or use GitHub's *Code → Download
+  ZIP*, which leaves out the git history. The reader unpacks it and double-clicks `index.html`.
+- **As a website**, with GitHub Pages: in the repo's *Settings → Pages*, deploy from the `main`
+  branch and the root folder. The site is normally public even when the repo is private.
+
+Before making a repo or a site public, check what goes with it: people's names, emails and
+portraits, partner logos, unpublished results, and, for a repo, everything in its history.
+
+## Check A Project
+
+```bash
+bun run core/tools/check.js
+```
+
+It reads every deck and figure, then opens each slide and each figure step in headless Chromium.
+**Problems** are broken: a script error, a missing file, a colour that is not from the theme, a
+slide cut off. **Notes** are for you to judge, such as text close to the logo, since fonts there
+can be wider than in your browser. Name folders to check only those:
+`bun run core/tools/check.js decks/my-deck`.
 
 ## Keeping A Project In Sync With The Core
 
@@ -228,17 +280,18 @@ git subtree pull --prefix=core https://github.com/NoviaIntSysGroup/visual-core.g
 The pull refuses to run while any tracked file has uncommitted changes, inside `core/` or not:
 commit them, or `git stash` before and `git stash pop` after.
 
-An update can change every deck and figure. Restart the dev server, which never reloads its own
-code, look through the landing page, and undo the merge if something broke.
+An update can change every deck and figure. Run [the checker](#check-a-project), restart the dev
+server, which never reloads its own code, look through the landing page, and undo the merge if
+something broke.
 
 An update does not touch what the project copied from the core. Copy the guardrails again with
-the last three lines under [Start A New Project](#start-a-new-project) and check
+the last three lines under [Create The Project](#create-the-project) and check
 `git diff .claude`, then merge any new lines from `diff core/.gitignore .gitignore` into
 `.gitignore`.
 
 ### Change The Core From A Project
 
-A change to the core's kits, theme, tools, or skills can reach every project, so agree on it
+A change to the core's kits, theme, tools, or docs can reach every project, so agree on it
 first; `example/` can change freely. Every change reaches `main` as a pull request on a branch,
 merged with **Squash and merge**, so `main` gains one commit per change and no merge commits.
 

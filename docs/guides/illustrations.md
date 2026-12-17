@@ -1,47 +1,29 @@
----
-name: illustrations
-description: >-
-  Write image-generation prompts for illustrations that match the project's look, defined in
-  `visuals/image-prompt.md`. Use when the user asks for a prompt for an illustration or picture
-  for a slide, or when adding a generated image under `visuals/assets/generated/`. Only the
-  SCENE block is written fresh; the STYLE / COLOUR / FORMAT blocks are fixed boilerplate.
----
+# Write An Illustration Prompt
 
-# Writing Illustration Prompts
+How to write the **prompts** handed to an external image model, so every generated illustration
+looks like it came from the same hand as the decks. The generation itself happens outside this
+repo; what the repo owns is the prompt recipe and the resulting file under the project's
+`visuals/assets/generated/`.
 
-This skill governs the **prompts** handed to an external image model so every generated
-illustration looks like it came from the same hand as the decks. The generation itself happens
-outside this repo; what the repo owns is the prompt recipe and the resulting file under the
-project's `visuals/assets/generated/`.
+## Is It An Illustration?
 
-It is a sibling of the drawing skills, and the *last* thing to reach for:
-
-- `core/skills/diagrams/SKILL.md` — node/edge diagrams drawn in code.
-- `core/skills/figures/SKILL.md` — publication figures composed from those.
-- `core/skills/slide-decks/SKILL.md` — placing any of it on a slide.
-- **`illustrations` (this) — generated pictures.**
-
-## When to use this
-
-- The user asks for a prompt for an image/illustration for a slide.
-- Adding a generated illustration to `visuals/assets/generated/` and onto a slide.
-
-**Not** for anything structural. If the content is a process, a relationship, a comparison, or
-a hierarchy, it is a diagram — build it with `core/skills/diagrams/SKILL.md`, which stays
-editable, exports as vector, and recolours with the theme. An illustration earns its place as
-an evocative, human beat a diagram would flatten, either standing alone on its own slide, one
-per stretch of deck, or as the small pictures of a row (a timeline's entries) where a found
-photo would not carry the exact message. A row is one sheet (*Generating a set*, below), so
-its pictures match, and each cell keeps one subject that still reads at about 80 pt.
+A generated picture is the *last* thing to reach for, after a drawing. If the content is a
+process, a relationship, a comparison, or a hierarchy, it is a diagram — draw it as
+`core/docs/guides/figures.md` says, so that it stays editable, exports as vector, and recolours
+with the theme. An illustration earns its place as an evocative, human beat a diagram would
+flatten, either standing alone on its own slide, one per stretch of deck, or as the small
+pictures of a row (a timeline's entries) where a found photo would not carry the exact message.
+A row is one sheet (*Generating a set*, below), so its pictures match, and each cell keeps one
+subject that still reads at about 80 pt.
 
 ## Golden rule: only SCENE is written fresh
 
 A prompt is the project's fixed blocks plus one SCENE. **The opening line, STYLE, COLOUR, and
 FORMAT are fixed boilerplate from `visuals/image-prompt.md` — copy them verbatim, unchanged.**
-Blocks still written as `<…>` (a new project's copy) mean no look is set: agree
-them with the user before writing a prompt. They are what makes two images look like a set. All the thinking goes into SCENE. Changing a
-style/colour/format line to "make this one work" breaks the set and is a discuss-with-the-user
-change, exactly like touching `core/`.
+Blocks still written as `<…>` (a new project's copy) mean no look is set: agree them with the
+user before writing a prompt. They are what makes two images look like a set. All the thinking
+goes into SCENE. Changing a style/colour/format line to "make this one work" breaks the set and
+is a discuss-with-the-user change, exactly like touching `core/`.
 
 ## The prompt shape
 
@@ -129,7 +111,7 @@ Check the returned image before it goes into the repo:
 
 Then save it as `visuals/assets/generated/<kebab-case-name>.png` — named for what it *means*
 (`tool-no-manual.png`), not what it depicts — and place it on its own slide
-(`core/skills/slide-decks/SKILL.md`):
+(`core/docs/reference/slide-images.md`):
 
 ```json
 {

@@ -5,9 +5,8 @@
    The neuron fires at random, at a rate set by how well the bar matches the one place and
    orientation it is tuned to. On its own the bar wanders the screen, turning as it goes; with the
    cursor over the app, the bar follows it on the screen and the wheel turns it. Sound plays only
-   in fullscreen, from the page's first key press or click, as browsers require. It runs while
-   its slide is present and, when it steps in, only while its own step is the current one.
-   Exposes window.HubelWiesel.render(spec), placed with an `app` block, and starts one loop. */
+   when presenting, from the page's first key press or click, as browsers require.
+   Exposes window.HubelWiesel.render(spec), placed with an `app` block. */
 (function () {
   var VIEW = { w: 430, h: 136 };
   var STEP = 1 / 1000;            /* seconds per simulation step */
@@ -54,8 +53,6 @@
   };
   var EYE = [0.24, 0.62];
 
-  var STILL = location.search.indexOf('print-pdf') !== -1
-    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var SAMPLES = Math.round(SCOPE.seconds / (STEP * SCOPE.every));
 
   function r(n) { return Math.round(n * 100) / 100; }
@@ -184,7 +181,7 @@
     for (var i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (data.length / 5));
   }
   function click() {
-    if (!AUDIO || AUDIO.state !== 'running' || !(document.fullscreenElement || document.webkitFullscreenElement)) return;
+    if (!AUDIO || AUDIO.state !== 'running' || !window.PressOrder.stepping()) return;
     var src = AUDIO.createBufferSource();
     src.buffer = CLICK;
     src.connect(AUDIO.destination);
@@ -222,39 +219,12 @@
     s.el.querySelector('.hubel-wiesel-live').innerHTML = out + path(d, 'hubel-wiesel-trace');
   }
 
-  var recordings = [];
-  var lastNow = 0, carry = 0;
-
-  function recordingFor(el) {
-    for (var i = 0; i < recordings.length; i++) if (recordings[i].el === el) return recordings[i];
-    var s = createRecording(el);
-    recordings.push(s);
-    draw(s);
-    return s;
-  }
-
-  /* Running: its slide is present and, when fragments step, its press is the current one: the
-     block's start press when placed with `play: "press"`, otherwise its group's. */
-  function running(el) {
-    if (!el.closest('section.present')) return false;
-    if (!window.Reveal.getConfig().fragments) return true;
-    var next = el.nextElementSibling;
-    var press = next && next.classList.contains('deck-app-start') ? next : el.closest('.fragment');
-    return !press || press.classList.contains('current-fragment');
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    carry += Math.min((now - lastNow) / 1000, 0.05);
-    lastNow = now;
-    var steps = Math.floor(carry / STEP);
-    carry -= steps * STEP;
-    document.querySelectorAll('.hubel-wiesel').forEach(function (el) {
-      var s = recordingFor(el);
-      if (STILL || !running(el)) return;
-      for (var k = 0; k < steps; k++) step(s);
+  function start(el) {
+    var s = createRecording(el), carry = 0;
+    return function frame(seconds) {
+      for (carry += seconds; carry >= STEP; carry -= STEP) step(s);
       draw(s);
-    });
+    };
   }
 
   function render() {
@@ -273,7 +243,6 @@
   }
   document.addEventListener('pointerdown', unlock, true);
   document.addEventListener('keydown', unlock, true);
-  requestAnimationFrame(frame);
 
-  window.HubelWiesel = { render: render };
+  window.HubelWiesel = { render: render, start: start };
 })();

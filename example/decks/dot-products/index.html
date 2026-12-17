@@ -4,35 +4,35 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dot Products</title>
 
-  <!-- Reveal.js core -->
-  <link rel="stylesheet" href="../../../deck-kit/reveal/reveal.css">
+  <!-- The core. A project writes ../../core/deck-kit/load.js: the example sits one level deeper. -->
+  <script src="../../../deck-kit/load.js"></script>
 
-  <!-- The core example sits one level deeper than a project's decks, so core
-       paths are ../../../ here where a project writes ../../core/. -->
-  <link rel="stylesheet" href="../../../theme/theme.css">
-  <link rel="stylesheet" href="../../visuals/brand.css">
-  <link rel="stylesheet" href="../../../deck-kit/deck.css">
-  <link rel="stylesheet" href="../../../theme/chrome.css">
-  <link rel="stylesheet" href="../../../drawing-kit/icons/icons.css">
-  <link rel="stylesheet" href="../../../drawing-kit/diagram/diagram.css">
-  <link rel="stylesheet" href="../../../figure-kit/figure.css">
+  <!-- This deck's figures and apps -->
   <link rel="stylesheet" href="../../figures/unit-circle-dot/unit-circle-dot.css">
   <link rel="stylesheet" href="../../figures/neuron-model/neuron-model.css">
   <link rel="stylesheet" href="../../figures/shared-input/shared-input.css">
   <link rel="stylesheet" href="../../figures/mlp-mnist/mlp-mnist.css">
   <link rel="stylesheet" href="../../figures/receptive-field/receptive-field.css">
   <link rel="stylesheet" href="../../figures/learned-fields/learned-fields.css">
-  <link rel="stylesheet" href="../../../deck-kit/widgets/badge.css">
-  <link rel="stylesheet" href="../../../deck-kit/widgets/wash.css">
   <link rel="stylesheet" href="../../visuals/apps/dot-product.css">
   <link rel="stylesheet" href="../../visuals/apps/unit-circle.css">
   <link rel="stylesheet" href="../../visuals/apps/similar-vectors.css">
   <link rel="stylesheet" href="../../visuals/apps/integrate-and-fire.css">
   <link rel="stylesheet" href="../../visuals/apps/hubel-wiesel.css">
   <link rel="stylesheet" href="../../visuals/apps/linear-classifier.css">
-  <link rel="stylesheet" href="../../../deck-kit/figure-import.css">
-  <link rel="stylesheet" href="../../../deck-kit/image.css">
-  <link rel="stylesheet" href="../../../deck-kit/templates.css">
+  <script src="../../figures/unit-circle-dot/unit-circle-dot.js"></script>
+  <script src="../../figures/neuron-model/neuron-model.js"></script>
+  <script src="../../figures/shared-input/shared-input.js"></script>
+  <script src="../../figures/mlp-mnist/mlp-mnist.js"></script>
+  <script src="../../figures/receptive-field/receptive-field.js"></script>
+  <script src="../../figures/learned-fields/learned-fields.js"></script>
+  <script src="../../figures/embedding-space/embedding-space.js"></script>
+  <script src="../../visuals/apps/dot-product.js"></script>
+  <script src="../../visuals/apps/unit-circle.js"></script>
+  <script src="../../visuals/apps/similar-vectors.js"></script>
+  <script src="../../visuals/apps/integrate-and-fire.js"></script>
+  <script src="../../visuals/apps/hubel-wiesel.js"></script>
+  <script src="../../visuals/apps/linear-classifier.js"></script>
 </head>
 <body>
 
@@ -41,34 +41,6 @@
     <!-- Slides injected by the deck kit from the SLIDES data below. -->
   </div>
 </div>
-
-<!-- Reveal.js + shared kit (classic scripts, so this works over file:// too) -->
-<script src="../../../deck-kit/reveal/reveal.js"></script>
-<script src="../../../math/math.js"></script>
-<script src="../../../math/tex-svg.js"></script>
-<script src="../../../theme/config.js"></script>
-<script src="../../../drawing-kit/units.js"></script>
-<script src="../../../drawing-kit/icons/icons.js"></script>
-<script src="../../../figure-kit/figure.js"></script>
-<script src="../../figures/unit-circle-dot/unit-circle-dot.js"></script>
-<script src="../../figures/neuron-model/neuron-model.js"></script>
-<script src="../../figures/shared-input/shared-input.js"></script>
-<script src="../../figures/mlp-mnist/mlp-mnist.js"></script>
-<script src="../../figures/receptive-field/receptive-field.js"></script>
-<script src="../../figures/learned-fields/learned-fields.js"></script>
-<script src="../../figures/embedding-space/embedding-space.js"></script>
-<script src="../../../deck-kit/widgets/badge.js"></script>
-<script src="../../../deck-kit/widgets/wash.js"></script>
-<script src="../../visuals/apps/dot-product.js"></script>
-<script src="../../visuals/apps/unit-circle.js"></script>
-<script src="../../visuals/apps/similar-vectors.js"></script>
-<script src="../../visuals/apps/integrate-and-fire.js"></script>
-<script src="../../visuals/apps/hubel-wiesel.js"></script>
-<script src="../../visuals/apps/linear-classifier.js"></script>
-<script src="../../../deck-kit/figure-import.js"></script>
-<script src="../../../deck-kit/deck.js"></script>
-<script src="../../../deck-kit/image.js"></script>
-<script src="../../../deck-kit/templates.js"></script>
 
 <script>
 /* === SLIDES:START (edited by the inline editor — do not remove these markers) === */

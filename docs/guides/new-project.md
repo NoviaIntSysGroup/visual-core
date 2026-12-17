@@ -1,15 +1,7 @@
----
-name: new-project
-description: >-
-  Create a new presentations project on this core, or bring a deck into a project from another
-  one. Use when the user wants a new project repo, when `core/` exists but the project root
-  around it does not, or when a deck, figure, or asset moves between projects. A project is
-  built by adding only what it needs, never by copying a project and deleting.
----
+# Start A New Project
 
-# Starting A New Project
-
-A project is a repo holding `core/`, `visuals/`, `decks/`, `figures/`, a landing page, and an
+How to create a project on this core, or bring a deck into a project from another one. A
+project is a repo holding `core/`, `visuals/`, `decks/`, `figures/`, a landing page, and an
 agent file. The core is committed inside it as a git subtree, so a clone or ZIP runs by
 double-clicking.
 
@@ -76,9 +68,8 @@ Run from the new project's folder. If `core/` exists, start at step 2.
    - `visuals/assets/logo.svg`: replace the placeholder.
 6. **Write `AGENTS.md`** from the template below.
 7. **Write the README:** what the project is, then the quick start (clone, open `index.html`).
-8. **Add the first deck or figure,** if wanted. See *Create a new deck* in
-   `core/skills/slide-decks/SKILL.md` and *A figure is a composition module + a thin shell* in
-   `core/skills/figures/SKILL.md`.
+8. **Add the first deck or figure,** if wanted. See *The Deck's File* in
+   `core/docs/guides/slides.md` and *Create The Files* in `core/docs/guides/figures.md`.
 
 The `AGENTS.md` template, with every `<…>` filled in:
 
@@ -127,9 +118,9 @@ Before reporting the project ready:
 1. No `<…>` is left in `AGENTS.md`. In `visuals/image-prompt.md`, only the SCENE and
    `<focal object>` keep theirs.
 2. No page outside `core/` links `../../../`, or `../theme/` from the root.
-3. Every relative `src` and `href` in `index.html`, `decks/*/` and `figures/*/` resolves, and
-   so does every `../../visuals/` and `../../figures/` path in their `.js` and `.css`. The
-   showcase's Missing Media slide links missing files on purpose; drop it from a copied deck.
+3. `bun run core/tools/check.js` finds no problems, and its notes name no local picture or clip
+   that did not load. The showcase's Missing Media slide links missing files on purpose; drop it
+   from a copied deck.
 4. The deck's `storageKey` differs from the project it came from.
 5. `.claude/` holds every file in `core/.claude/`, unchanged except `launch.json`, which
    matches `core/example/.claude/launch.json`.

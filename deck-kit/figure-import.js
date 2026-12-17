@@ -23,22 +23,25 @@
       : null;
   }
 
-  /* Slide markup: the host the SVG is drawn into, plus one zero-size fragment
-     per forward press. Stepping, that is one per state beyond the initial one
-     (n states = n-1 presses); playing, it is one per hold to release. */
-  function render(block, opts) {
+  /* How many presses a figure takes. Stepping, one per state beyond the initial one;
+     playing, one per hold to release. */
+  function presses(block) {
     var name = (block && block.module) || '';
     var mod = moduleFor(name);
     if (!mod) {
       throw new Error('figure block requires the figure module '
         + (name || '(none named)') + ' to be loaded');
     }
-    var presses = autoplayMs(mod)
-      ? (mod.holds || []).length
-      : (mod.steps || 1) - 1;
-    var marks = '';
-    for (var i = 0; i < presses; i++) {
-      marks += '<span class="fragment deck-fragment-marker figure-import-step" aria-hidden="true"></span>';
+    return autoplayMs(mod) ? (mod.holds || []).length : (mod.steps || 1) - 1;
+  }
+
+  /* Slide markup: the host the SVG is drawn into, plus one marker per press. `opts.order`
+     and `opts.path` say which presses; without them they follow DOM order. */
+  function render(block, opts) {
+    var name = block.module, mod = moduleFor(name), marks = '';
+    var at = opts && opts.order ? opts.order.at(opts.path) : [];
+    for (var i = 0, n = presses(block); i < n; i++) {
+      marks += window.PressOrder.marker('figure-import-step', at[i]);
     }
     var w = capWidth(block, mod);
     var style = w ? ' style="--figure-import-max-width:' + w + 'px"' : '';
@@ -111,23 +114,14 @@
     stage.setAttribute('data-step', step);
   }
 
-  /* Fragments only animate in fullscreen (see deck.js); with them off Reveal
-     reports none visible, so fall back to the final, fully built state. */
-  function fragmentsOff() {
-    var cfg = window.Reveal.getConfig();
-    return !!(cfg && cfg.fragments === false);
-  }
-
   /* The frame a stage should be showing, or — when it plays — heading toward.
-     Stepping maps one fragment to one state; playing maps one fragment to one
+     Stepping maps one press to one state; playing maps one press to one
      hold, and the timer walks the frames in between. */
   function targetStep(stage, mod) {
-    var last = (mod.steps || 1) - 1;
-    if (fragmentsOff()) return last;
-    var shown = stage.querySelectorAll('.figure-import-step.visible').length;
-    if (!autoplayMs(mod)) return Math.min(shown, last);
+    var passed = window.PressOrder.passed(stage);
+    if (!autoplayMs(mod)) return passed;
     var holds = mod.holds || [];
-    return shown < holds.length ? holds[shown] : last;
+    return passed < holds.length ? holds[passed] : (mod.steps || 1) - 1;
   }
 
   /* Walk toward the fragments' target frame with the figure kit's loop, one loop per stage.
@@ -161,9 +155,9 @@
       return;
     }
     var ms = autoplayMs(mod);
-    /* Nothing animates with fragments off — a normal tab, ?thumb, and
+    /* Nothing animates when presses don't step — a normal tab, ?thumb, and
        ?print-pdf all want the finished state, not a frame of the way there. */
-    if (!ms || fragmentsOff()) return draw(stage, targetStep(stage, mod));
+    if (!ms || !window.PressOrder.stepping()) return draw(stage, targetStep(stage, mod));
     if (!stage.hasAttribute('data-step')) draw(stage, 0);   // first paint
     play(stage, mod, ms);
   }
@@ -196,5 +190,5 @@
     document.addEventListener('presentingchange', function () { setTimeout(updateAll, 0); });
   }
 
-  window.FigureImport = { render: render };
+  window.FigureImport = { render: render, presses: presses };
 })();

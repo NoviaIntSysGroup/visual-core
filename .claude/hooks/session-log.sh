@@ -81,9 +81,10 @@ case "$(field hook_event_name)" in
     if [ -z "$task" ]; then
       reason="End the turn with the Task line the session-log skill describes, before the
         Observations line."
-    elif [ -z "$goal" ] || { [ "$type" != other ] && [ ! -d "$dir/$skills/$type" ]; }; then
+    elif [ -z "$goal" ] || { [ "$type" != other ] && [ ! -d "$dir/$skills/$type" ] &&
+        [ ! -f "$dir/$skills/../docs/guides/$type.md" ]; }; then
       reason="The Task line must read Task: <n> · <type> · <goal>, with a type that is a
-        folder in $skills/ or other. Write it again."
+        folder in $skills/, a guide in docs/guides/, or other. Write it again."
     fi
     if [ -z "$reason" ]; then
       flush "$fields"

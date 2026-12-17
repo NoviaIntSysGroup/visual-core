@@ -1,16 +1,9 @@
----
-name: style
-description: >-
-  The house style for what goes on a slide or into a drawing, whichever kit makes it: what a
-  slide argues, when a figure earns its place, plain wording, capitalization, and how colour and
-  form encode meaning. Use before writing slide copy, or designing or editing a figure or
-  diagram. The kits' own skills say how to build it; this says what good looks like.
----
-
 # House Style
 
-These are judgments no kit can make for you. A preference that code can enforce is a kit
-default instead, so it is not repeated here.
+What good looks like, on a slide or in a drawing. How to build it is in
+`core/docs/guides/slides.md` and `core/docs/guides/figures.md`. These are judgments no kit can
+make for you. A preference that code can enforce is a kit default instead, so it is not
+repeated here.
 
 ## Content
 
@@ -42,11 +35,11 @@ default instead, so it is not repeated here.
 **Titles are Title Case; prose is sentence case.** This follows from the role and needs no
 deliberation.
 
-Title Case covers the heading roles: a slide title, every column or card title, each `toc` item
-title. Capitalize every word **except** articles, coordinating
-conjunctions, and prepositions of **three letters or fewer** (`a`, `an`, `the`, `and`, `or`,
-`but`, `nor`, `of`, `to`, `in`, `on`, `at`, `by`, `for`), and capitalize even those when one
-is the title's first or last word:
+Title Case covers the heading roles: a slide title, every heading on the slide (a column's, a
+card's, a named part's), each `toc` item title. Capitalize every word **except** articles,
+coordinating conjunctions, and prepositions of **three letters or fewer** (`a`, `an`, `the`,
+`and`, `or`, `but`, `nor`, `of`, `to`, `in`, `on`, `at`, `by`, `for`), and capitalize even
+those when one is the title's first or last word:
 
 - "The Power **of** Large Language Models": `of` is two letters, so it stays down.
 - "How **to** Think **About** AI Agents": `to` is down; `About` is five letters, so it is up.
@@ -75,6 +68,7 @@ way in the source.
   carries a meaning, named after that meaning.
 - **Corners are rounded**, as the kits draw them; a new line or frame rounds its corners
   unless there is a reason not to. Links that fan in or out run along one shared bus (an
-  `hvh` or `vhv` edge with a common `mid`), never as diagonals.
+  `hvh` or `vhv` edge with a common `mid`), never as diagonals, except between the layers of a
+  neural network.
 - **Things that look aligned are aligned.** Two gaps or borders meant to match share one
   variable; a near-miss reads as sloppy at slide size.

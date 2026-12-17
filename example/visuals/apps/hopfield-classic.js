@@ -2,8 +2,7 @@
    three equations: ±1 units, Hebbian weights, and asynchronous sign updates. It settles into one
    of its stored shapes, or into a false memory. Moving the cursor or a finger erases units, holding
    Shift draws them, and entering the scramble box damages a different stored shape once.
-   Exposes window.HopfieldClassic.render(slide), placed as a hero `background`, and starts one loop;
-   a slide's `work` (lines) and `question` are written by hand top left. */
+   Exposes window.HopfieldClassic.render(), placed as a hero `background`. */
 (function () {
   var COLS = 35;
   var SIZE = COLS * COLS;
@@ -13,9 +12,6 @@
   var DISSOLVE_STEPS = 70;               /* about a second */
   var RECALLED = 0.9;                    /* overlap with a stored shape that counts as recalling it */
   var CURSOR = { radius: COLS * 0.2, fullSpeed: 0.7, rate: 0.6, held: 0.7 };   /* radius and speed in cells */
-
-  var STILL = location.search.indexOf('print-pdf') !== -1
-    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* The shapes the network remembers, each drawn white on black in a -0.5 to 0.5 box. The classic
      rule needs shapes about half on that overlap little (here 0.2 at most); pictures that are mostly
@@ -70,7 +66,7 @@
   /* Classic Hopfield network: w_ij = Σ_μ ξ_i^μ ξ_j^μ with w_ii = 0, E = -½ Σ_{i≠j} w_ij s_i s_j, and
      s_i = sign(Σ_{j≠i} w_ij s_j) for one unit at a time. The weights are never stored: with the
      overlaps m_μ = Σ_j ξ_j^μ s_j, unit i's sum is Σ_μ ξ_i^μ m_μ − P s_i, and E = -½ (Σ_μ m_μ² − P N). */
-  function createNet(el) {
+  function start(el, still) {
     var canvas = el.querySelector('.hopfield-classic-grid');
     var status = el.querySelector('.hopfield-classic-status');
     var box = el.querySelector('.hopfield-classic-scramble');
@@ -83,7 +79,7 @@
     var state = new Int8Array(SIZE);
     var overlap = new Float64Array(count);
     var damaged = new Int8Array(SIZE);
-    var shown = 0, dissolving = 0, drawnSize = 0;
+    var shown = 0, dissolving = 0;
 
     function measure() {
       for (var m = 0; m < count; m++) {
@@ -191,18 +187,17 @@
     /* Sizes the canvas to its real size on screen, which follows Reveal's scaling; skipped while hidden. */
     function draw() {
       var width = Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1));
-      if (width === 0 || (STILL && width === drawnSize)) return;
+      if (width === 0) return;
       if (canvas.width !== width) {
         canvas.width = width;
         canvas.height = width;
       }
-      drawnSize = width;
       drawCells(width / COLS, Math.max(1, (width / COLS) * 0.12));
       shown = energy();
-      status.textContent = describe() + (STILL ? '' : ' · energy ' + Math.round(shown).toLocaleString('en-US'));
+      status.textContent = describe() + (still ? '' : ' · energy ' + Math.round(shown).toLocaleString('en-US'));
     }
 
-    if (STILL) {
+    if (still) {
       state.set(stored[0]);
       measure();
     } else {
@@ -214,49 +209,20 @@
         requestAnimationFrame(function () { box.classList.remove('is-hit'); });
       });
     }
-    return { el: el, step: step, draw: draw };
-  }
-
-  var nets = [];
-  var cursor = { x: 0, y: 0, dx: 0, dy: 0, drawing: false };
-  var last = 0, carry = 0;
-
-  function netFor(el) {
-    for (var i = 0; i < nets.length; i++) {
-      if (nets[i].el === el) return nets[i];
-    }
-    var net = createNet(el);
-    nets.push(net);
-    return net;
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    carry += Math.min((now - last) / 1000, 0.05);
-    last = now;
-    var steps = Math.floor(carry / STEP);
-    carry -= steps * STEP;
-    document.querySelectorAll('.hopfield-classic').forEach(function (el) {
-      var net = netFor(el);
-      if (!STILL && !el.closest('section.present')) return;
-      for (var s = 0; !STILL && s < steps; s++) {
-        net.step(cursor);
+    var carry = 0;
+    return function frame(seconds) {
+      for (carry += seconds; carry >= STEP; carry -= STEP) {
+        step(cursor);
         cursor.dx = 0;
         cursor.dy = 0;
       }
-      net.draw();
-    });
+      draw();
+    };
   }
 
-  function note(slide) {
-    if (!slide.work && !slide.question) return '';
-    return '<div class="hero-note">'
-      + (slide.work || []).map(function (line) { return '<p>' + line + '</p>'; }).join('')
-      + (slide.question ? '<p class="hero-note-question">' + slide.question + '</p>' : '')
-      + '</div>';
-  }
+  var cursor = { x: 0, y: 0, dx: 0, dy: 0, drawing: false };
 
-  function render(slide) {
+  function render() {
     return ''
       + '<div class="hero-backdrop hopfield-classic">'
       +   window.Wash.render({ seed: 'hopfield-networks' })
@@ -266,7 +232,6 @@
       +     '<p class="hopfield-classic-status"></p>'
       +     '<p class="hopfield-classic-scramble">Move the cursor here to scramble</p>'
       +   '</div>'
-      +   note(slide)
       + '</div>';
   }
 
@@ -285,7 +250,6 @@
     cursor.x = e.clientX;
     cursor.y = e.clientY;
   });
-  requestAnimationFrame(frame);
 
-  window.HopfieldClassic = { render: render };
+  window.HopfieldClassic = { render: render, start: start };
 })();

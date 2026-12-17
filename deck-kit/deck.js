@@ -89,12 +89,13 @@
     });
   }
 
-  // The page for the editor to save: without the font config.js sets on <html>
-  // or the menu styles MathJax adds to <head> while the page loads.
+  // The page for the editor to save: without the tags load.js writes, the font config.js
+  // sets on <html>, or the menu styles MathJax adds to <head> while the page loads.
   function authoredHTML() {
     const page = document.documentElement.cloneNode(true);
     page.style.removeProperty('--f-figure');
     if (!page.getAttribute('style')) page.removeAttribute('style');
+    page.querySelectorAll('[data-core]').forEach(tag => tag.remove());
     page.querySelectorAll('head > style').forEach(style => {
       if (style.textContent.startsWith('.CtxtMenu_')) style.remove();
     });
@@ -328,7 +329,7 @@
     document.addEventListener('ended', e => {
       if (!e.target.dataset || !e.target.dataset.start) return;
       e.target.currentTime = Number(e.target.dataset.start);
-      if (!e.target.hasAttribute('data-press') || pressed(e.target)) play(e.target);
+      if (!e.target.hasAttribute('data-press') || isTurn(e.target)) play(e.target);
     }, true);
     // A clip the browser refuses to start with sound, outside a tap, plays muted instead.
     const play = video => video.play().catch(error => {
@@ -336,16 +337,13 @@
       video.muted = true;
       video.play();
     });
-    // A `play: "press"` clip plays only while its start press is the current one.
-    const pressed = video => video.parentElement.querySelector('.deck-video-start').classList.contains('current-fragment');
-    // A clip in an `enter: "none"` group plays only while its press is the current one;
-    // stepping back onto it makes Reveal play it from 0 again.
+    // A `play: "press"` clip, or one in an `enter: "none"` group, plays only on its turn, and
+    // never when not presenting. Reveal starts the second kind, from 0; the first starts here.
+    const isTurn = video => PressOrder.stepping() && PressOrder.isTurn(video);
     const pausePassedClips = () => {
-      document.querySelectorAll('.reveal .deck-block-group-enter-none:not(.current-fragment) video')
-        .forEach(video => video.pause());
-      document.querySelectorAll('.reveal video[data-press]').forEach(video => {
-        if (!pressed(video)) video.pause();
-        else if (video.paused) play(video);
+      document.querySelectorAll('.reveal video[data-press], .reveal .deck-block-group-enter-none video').forEach(video => {
+        if (!isTurn(video)) video.pause();
+        else if (video.paused && video.hasAttribute('data-press')) play(video);
       });
     };
     Reveal.addEventListener('fragmentshown', pausePassedClips);
@@ -489,7 +487,24 @@
       return;
     }
 
-    const stopRevealKeys = e => e.stopPropagation();
+    /* Keeps keys from Reveal. Enter adds a <br>: the browser's own new block would end the
+       paragraph it is in once the slide is drawn again. */
+    function onKeydown(e) {
+      e.stopPropagation();
+      if (e.key !== 'Enter' || e.isComposing) return;
+      e.preventDefault();
+      document.execCommand('insertLineBreak');
+    }
+
+    /* Pastes the clipboard's plain text, a <br> between its lines. */
+    function onPaste(e) {
+      e.preventDefault();
+      const text = e.clipboardData.getData('text/plain').replace(/[\r\n]+$/, '');
+      text.split(/\r?\n/).forEach((line, i) => {
+        if (i) document.execCommand('insertLineBreak');
+        if (line) document.execCommand('insertText', false, line);
+      });
+    }
 
     function onInput(e) {
       const el = e.currentTarget;
@@ -506,7 +521,8 @@
         if (enabled) el.setAttribute('contenteditable', 'true');
         else el.removeAttribute('contenteditable');
         el[listener]('input', onInput);
-        el[listener]('keydown', stopRevealKeys);
+        el[listener]('keydown', onKeydown);
+        el[listener]('paste', onPaste);
       });
     }
 

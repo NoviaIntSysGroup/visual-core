@@ -2,12 +2,9 @@
    question of each era — can a machine speak, reason, learn, see, write, act, move — and each
    era answers, walking through the deck's three sections. The last question, whether a machine
    can think, gets no answer; the chat clears and the story starts over.
-   Exposes window.AskEveryEra.render(slide), placed as a hero `background` on a wash; a slide's
-   `work` (lines) and `question` are written by hand top left.
-   Runs only while its slide is present; print, ?thumb and reduced motion show one frame. */
+   Exposes window.AskEveryEra.render(slide), placed as a hero `background` on a wash.
+   Standing still, it shows agentic AI's answer. */
 (function () {
-  var STILL = /print-pdf|thumb/.test(location.search)
-    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var SECTIONS = ['Before AI Had a Name', 'Why It Took 70 Years', 'Today’s Hype Tags'];
   var FADE = 0.4;   /* seconds the chat takes to fade in at the loop's start, and out at its end */
   var SHOWN = 3;    /* questions on screen at once, the oldest fading off the top */
@@ -49,19 +46,9 @@
   var AGENTIC = BEATS.filter(function (b) { return b.who === 'Agentic AI'; })[0];
   var STILL_AT = AGENTIC.start + AGENTIC.dur - 0.5;   /* agentic AI's answer, complete */
 
-  /* A slide's `work` (lines) and `question`, written by hand top left, as on the other covers. */
-  function note(slide) {
-    if (!slide.work && !slide.question) return '';
-    return '<div class="hero-note">'
-      + (slide.work || []).map(function (line) { return '<p>' + line + '</p>'; }).join('')
-      + (slide.question ? '<p class="hero-note-question">' + slide.question + '</p>' : '')
-      + '</div>';
-  }
-
   function render(slide) {
     return '<div class="hero-backdrop ask-every-era">'
       + window.Wash.render(slide)
-      + note(slide)
       + '<div class="ask-every-era-stage">'
       +   '<p class="ask-every-era-section"><span class="ask-every-era-pips"><i></i><i></i><i></i></span>'
       +     '<span data-shows="section"></span></p>'
@@ -96,26 +83,16 @@
     html += exchange(beat, t - beat.start);
     var chat = el.querySelector('[data-shows="chat"]');
     if (el._html !== html) { el._html = html; chat.innerHTML = html; }
-    chat.style.opacity = STILL ? 1 : Math.min(1, t / FADE, (TOTAL - t) / FADE);
+    chat.style.opacity = Math.min(1, t / FADE, (TOTAL - t) / FADE);
   }
 
-  var last = 0;
-  function frame(now) {
-    requestAnimationFrame(frame);
-    var dt = Math.min((now - last) / 1000, 0.05);
-    last = now;
-    document.querySelectorAll('.ask-every-era').forEach(function (el) {
-      if (STILL) {
-        if (!el._drawn) draw(el, STILL_AT);
-        el._drawn = true;
-        return;
-      }
-      if (!el.closest('section.present')) return;
-      el._t = ((el._t || 0) + dt) % TOTAL;
-      draw(el, el._t);
-    });
+  function start(el, still) {
+    var t = still ? STILL_AT : 0;
+    return function frame(seconds) {
+      t = (t + seconds) % TOTAL;
+      draw(el, t);
+    };
   }
-  requestAnimationFrame(frame);
 
-  window.AskEveryEra = { render: render };
+  window.AskEveryEra = { render: render, start: start };
 })();

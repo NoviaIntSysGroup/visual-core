@@ -11,22 +11,26 @@
     return (badges || []).map(function (b) { return b === 'TODAY' ? todayLabel() : b; });
   }
 
+  // The cover's handwritten note: the lines of `work`, then the `question`.
+  function heroNote(slide, i) {
+    if (!slide.work && !slide.question) return '';
+    return '<div class="hero-note">'
+      + (slide.work || []).map(function (line, k) {
+          return '<p data-edit="' + i + '/work/' + k + '">' + line + '</p>';
+        }).join('')
+      + (slide.question ? '<p class="hero-note-question" data-edit="' + i + '/question">' + slide.question + '</p>' : '')
+      + '</div>';
+  }
+
   // TEMPLATE: full-bleed hero/title slide. `background` names a loaded global,
   // the core's Wash or a project app, whose render(slide) fills the panel;
   // without one the panel is plain. Its CSS also owns where the title block sits.
   function hero(slide, i) {
-    var background = '';
-    if (slide.background) {
-      var backdrop = window[slide.background];
-      if (!backdrop || !backdrop.render) {
-        throw new Error('hero background "' + slide.background + '" is not loaded with render(slide)');
-      }
-      background = backdrop.render(slide);
-    }
     return ''
       + '<div class="slide hero-slide">'
       +   '<div class="hero-panel">'
-      +     background
+      +     (slide.background ? window.AppBlock.background(slide) : '')
+      +     heroNote(slide, i)
       +     '<div class="hero-content">'
       +       window.Badge.row(heroBadges(slide.badges), { path: i + '/badges' })
       +       '<h1 data-edit="' + i + '/title">' + slide.title + '</h1>'
@@ -42,23 +46,20 @@
   // yields a plain title-only slide.
   function columns(slide, i) {
     var cols = slide.columns || [];
-    var fragments = slide.fragments !== false;
+    var order = window.PressOrder.of(slide, String(i));
     var title = slide.title
       ? '<h1 data-edit="' + i + '/title">' + slide.title + '</h1>'
       : '';
-    // A column may opt out with `fragment: false`, on screen from the start while the
-    // rest step in. No `data-fragment-index`: Reveal steps unindexed fragments in DOM
-    // order, and an index would hoist a column ahead of its own fragments.
-    var highlight = highlightIndex(cols.map(function (c) {
+    var highlighted = slide.highlight == null ? -1 : window.PressOrder.find(cols.map(function (c) {
       return [].concat.apply([], c.blocks || []);   // a column's blocks, groups flattened
-    }), slide.highlight, 'slide ' + i);
+    }), slide.highlight);
     // No columns, no grid: an empty one would still take a slide gap on each side.
     var rendered = cols.length ? grid(cols, slide, '', function (c, j) {
       return {
         id: 'deck-col-' + i + '_' + j,
         path: i + '/columns/' + j,
-        fragment: fragments && c.fragment !== false,
-        dim: highlight != null && j !== highlight
+        order: order,
+        dim: highlighted >= 0 && j !== highlighted
       };
     }) : '';
 
@@ -73,24 +74,21 @@
     // A full-width timeline under the row, its entries stepping in one by one
     // after the columns.
     var timeline = slide.timeline
-      ? window.Timeline.row(slide.timeline, { path: i + '/timeline', fragment: fragments })
+      ? window.Timeline.row(slide.timeline, { path: i + '/timeline', order: order })
       : '';
 
     // The slide's closing line, under the whole row rather than inside the last
     // column: a "so what" that answers all the columns belongs to none of them.
-    // It steps in last of its own accord — it is after the grid in DOM order.
     var closing = slide.closing
-      ? '<p class="deck-slide-closing' + (fragments ? ' fragment fade-up' : '')
-        + '" data-edit="' + i + '/closing">' + slide.closing + '</p>'
+      ? '<p' + pressed('deck-slide-closing', order, i + '/closing') + ' data-edit="' + i + '/closing">' + slide.closing + '</p>'
       : '';
 
-    // `slide.highlight` (a column's title, or its index) costs one press beyond the closing line: this
-    // marker is last in DOM order, and once visible it dims every other column.
-    var marker = highlight != null
-      ? '<span class="deck-fragment-marker fragment" aria-hidden="true"></span>'
-      : '';
+    // `slide.highlight` (a column's title, or its index) takes the slide's last press: once
+    // this marker is visible, every other column dims.
+    var marker = highlighted < 0 ? ''
+      : window.PressOrder.marker('', order.at(i + '/highlight')[0]);
 
-    return placeSteps(slide, ''
+    return ''
       + '<div class="slide deck-columns-slide">'
       +   title
       +   lead
@@ -99,97 +97,13 @@
       +   closing
       +   marker
       +   footer(i)
-      + '</div>');
+      + '</div>';
   }
 
-  // Steps tied to a group, named like `highlight`: a group's title/subhead text,
-  // its 0-based position among the slide's bracketed groups, or "last". A
-  // `figure` block's `startAfter` moves its steps in after that group; a chart
-  // series' or dated mark's `group` shows it on that group's press, or `step` presses
-  // after it. Fragments are then indexed in that order; other slides keep Reveal's.
-  function placeSteps(slide, html) {
-    // Groups, figures and charts in DOM order, nested `columns` blocks included, so
-    // the k-th found here is the k-th element the queries below find.
-    var groups = [], figures = [], charts = [];
-    function walk(items) {
-      items.forEach(function (item) {
-        if (Array.isArray(item)) { groups.push(item); walk(item); }
-        else if (item && item.type === 'figure') figures.push(item);
-        else if (item && item.type === 'chart') charts.push(item);
-        else if (item && item.type === 'columns') {
-          (item.columns || []).forEach(function (c) { walk(c.blocks || []); });
-        }
-      });
-    }
-    (slide.columns || []).forEach(function (c) { walk(c.blocks || []); });
-    function chartItems(c) {   /* its series, then its dated marks, each with the selector of its drawing */
-      return (c.series || []).map(function (s, j) { return { spec: s, sel: '[data-series="' + j + '"]' }; })
-        .concat(((c.x || {}).marks || []).map(function (m, j) { return { spec: m, sel: '[data-mark="' + j + '"]' }; }));
-    }
-    var linked = charts.some(function (c) { return chartItems(c).some(function (it) { return it.spec.group != null; }); });
-    if (!linked && !figures.some(function (f) { return f.startAfter != null; })) return html;
-
-    var root = document.createElement('div');
-    root.innerHTML = html;
-    var groupEls = root.querySelectorAll('.deck-block-group');
-    var figureEls = root.querySelectorAll('.figure-import');
-    var chartEls = root.querySelectorAll('svg.chart');
-    var order = Array.prototype.slice.call(root.querySelectorAll('.fragment'));
-    figures.forEach(function (f, k) {
-      if (f.startAfter == null) return;
-      var at = groupFor(groups, f.startAfter);
-      if (at < 0) return console.warn('figure startAfter "' + f.startAfter + '" names no group on this slide');
-      var steps = Array.prototype.slice.call(figureEls[k].querySelectorAll('.figure-import-step'));
-      order = order.filter(function (el) { return steps.indexOf(el) < 0; });
-      var pos = order.indexOf(groupEls[at]) + 1;
-      order.splice.apply(order, [pos, 0].concat(steps));
-    });
-    // A chart series or dated mark on a stepping group shares its press, or with `step: n`
-    // takes the n-th press after it, shared by all with that group and step. On a slide
-    // without fragments it stays. Each press below is the list of elements it shows.
-    var presses = order.map(function (el) { return [el]; }), sharing = [], after = [];
-    charts.forEach(function (c, k) {
-      chartItems(c).forEach(function (it) {
-        if (it.spec.group == null) return;
-        var at = groupFor(groups, it.spec.group);
-        if (at < 0) return console.warn('chart group "' + it.spec.group + '" names no group on this slide');
-        if (!groupEls[at].classList.contains('fragment')) return;
-        var els = Array.prototype.slice.call(chartEls[k].querySelectorAll(it.sel)), s = it.spec.step || 0;
-        els.forEach(function (el) { el.classList.add('fragment'); });
-        if (!s) return sharing.push({ at: at, els: els });
-        var own = after[at] || (after[at] = []);
-        own[s - 1] = (own[s - 1] || []).concat(els);
-      });
-    });
-    after.forEach(function (own, at) {
-      var pos = presses.findIndex(function (p) { return p[0] === groupEls[at]; }) + 1;
-      presses.splice.apply(presses, [pos, 0].concat(own.filter(Boolean)));
-    });
-    presses.forEach(function (els, n) { els.forEach(function (el) { el.setAttribute('data-fragment-index', n); }); });
-    sharing.forEach(function (sh) {
-      sh.els.forEach(function (el) { el.setAttribute('data-fragment-index', groupEls[sh.at].getAttribute('data-fragment-index')); });
-    });
-    return root.innerHTML;
-  }
-
-  // The index of the group `ref` names, by the same rules as `column.highlight`
-  // (heading text or 0-based position), plus "last"; -1 when nothing matches.
-  function groupFor(groups, ref) {
-    if (ref === 'last') return groups.length - 1;
-    if (typeof ref === 'number') return ref < groups.length ? ref : -1;
-    for (var g = 0; g < groups.length; g++) {
-      if (groups[g].some(function (b) { return (b.type === 'title' || b.type === 'subhead') && b.text === ref; })) return g;
-    }
-    return -1;
-  }
-
-  // A slide-level `highlight` resolved to an entry's index by groupFor's rules,
-  // each entry being the blocks it shows; null when unset or naming nothing.
-  function highlightIndex(entries, ref, where) {
-    if (ref == null) return null;
-    var k = groupFor(entries, ref);
-    if (k < 0) console.warn(where + ' highlight "' + ref + '" names nothing');
-    return k < 0 ? null : k;
+  // The class attribute of an element that steps in on the press showing `key`, if any.
+  function pressed(cls, order, key) {
+    var n = order.at(key)[0];
+    return ' class="' + cls + (n == null ? '' : ' fragment fade-up') + '"' + window.PressOrder.index(n);
   }
 
   // TEMPLATE: table of contents, a numbered list of the deck's sections. `highlight`
@@ -200,25 +114,25 @@
   function toc(slide, i) {
     var source = tocSource(slide, i);
     var items = source.slide.items || [];
-    var highlight = highlightIndex(items.map(function (item) {
+    var highlighted = slide.highlight == null ? -1 : window.PressOrder.found(items.map(function (item) {
       return [{ type: 'title', text: item.title }];
-    }), slide.highlight, 'toc slide ' + i);
+    }), slide.highlight, 'toc slide ' + i + ' highlight');
     // Anchor editable paths at whichever slide actually owns the text.
     var owner = source.index;
     // Zero-size marker whose `visible` class drives the highlight (see the
     // `.deck-fragment-marker.visible + .deck-toc-list` rules). As a Reveal fragment it
     // flips on the first step; without `fragments` it ships pre-`visible`, so
     // the highlight is simply always on.
-    var marker = highlight == null ? ''
-      : '<span class="' + (slide.fragments === true ? 'fragment deck-fragment-marker' : 'deck-fragment-marker visible')
-        + '" aria-hidden="true"></span>';
+    var marker = highlighted < 0 ? ''
+      : slide.fragments === true ? window.PressOrder.marker()
+      : '<span class="deck-fragment-marker visible" aria-hidden="true"></span>';
     var title = source.slide.title
       ? '<h1 data-edit="' + owner + '/title">' + source.slide.title + '</h1>'
       : '';
     var rendered = items.map(function (item, j) {
       var path = owner + '/items/' + j;
-      var state = highlight == null ? ''
-        : ' data-state="' + (j === highlight ? 'active' : 'dim') + '"';
+      var state = highlighted < 0 ? ''
+        : ' data-state="' + (j === highlighted ? 'active' : 'dim') + '"';
       return ''
         + '<li class="deck-toc-item"' + state + '>'
         +   '<span class="deck-toc-num">' + pad2(j + 1) + '</span>'
@@ -306,43 +220,36 @@
     if (!Array.isArray(column.blocks)) {
       throw new Error('column ' + opts.path + ' has no blocks');
     }
-    // A `blocks` entry is a block, or an array of them: a bracketed group. A group is
-    // what steps, here or in a nested `columns` block: when the column would fade in as
-    // one unit (`opts.fragment`), that press goes to each group instead, and the column
-    // and its plain blocks render at once. A nested column (`opts.nested`) never fades.
-    var hasGroups = column.blocks.some(function (item) {
-      return Array.isArray(item) || (item && item.type === 'columns'
-        && (item.columns || []).some(function (c) { return (c.blocks || []).some(Array.isArray); }));
-    });
-    var fragment = (opts.fragment && !hasGroups && !opts.nested) ? ' fragment fade-up' : '';
+    // A `blocks` entry is a block, or an array of them: a bracketed group.
     // A column that opens on a group entering from nothing arrives with that group's
     // press; templates.css holds its divider back until then.
-    var arrivesLate = opts.fragment && Array.isArray(column.blocks[0])
+    var arrivesLate = Array.isArray(column.blocks[0]) && opts.order.at(opts.path + '/blocks/0').length
       && column.enter !== 'fade' && column.enter !== 'none';
+    var highlighted = column.highlight == null ? -1
+      : window.PressOrder.find(column.blocks.filter(Array.isArray), column.highlight);
     var groupIndex = 0;
     var rendered = column.blocks.map(function (item, k) {
       if (Array.isArray(item)) {
-        var html = renderGroupItem(column, item, groupIndex, opts.fragment, {
+        var html = renderGroupItem(column, item, highlighted >= 0 && groupIndex !== highlighted, {
           id: (opts.id || 'deck-block') + '-' + k,
-          path: opts.path ? opts.path + '/blocks/' + k : ''
+          path: opts.path + '/blocks/' + k,
+          order: opts.order
         });
         groupIndex++;
         return html;
       }
       return renderBlock(column, item, {
         id: (opts.id || 'deck-block') + '-' + k,
-        path: opts.path ? opts.path + '/blocks/' + k : '',
-        fragment: opts.fragment
+        path: opts.path + '/blocks/' + k,
+        order: opts.order
       });
     }).join('');
-    // `column.highlight` costs one more press beyond however many groups
-    // stepped in — a zero-size marker, placed AFTER every group, so Reveal —
-    // which steps unindexed fragments in DOM order — always reaches it last.
-    var marker = column.highlight != null
-      ? '<span class="deck-fragment-marker fragment" aria-hidden="true"></span>'
-      : '';
+    // `column.highlight` takes the column's last press: once this marker is visible, every
+    // other group dims.
+    var marker = highlighted < 0 ? ''
+      : window.PressOrder.marker('', opts.order.at(opts.path + '/highlight')[0]);
 
-    return '<div class="deck-column-content' + fragment + '"'
+    return '<div' + pressed('deck-column-content', opts.order, opts.path)
       + (arrivesLate ? ' data-arrives="first-group"' : '')
       + (opts.divider ? ' data-divider="true"' : '')
       + (opts.dim ? ' data-dim="true"' : '')
@@ -351,30 +258,25 @@
       + '>' + rendered + marker + '</div>';
   }
 
-  // A bracketed group. `column.highlight` names the one its trailing marker
-  // spotlights: by `title`/`subhead` text, or by 0-based position among the column's
-  // groups. `stepGroups` makes the group a step; `column.enter` picks how it looks
-  // before its press: `fade`, `none` (full, its video plays only while its press is
+  // A bracketed group. `dims`: the column's highlight dims it. `column.enter` picks how it
+  // looks before its press: `fade`, `none` (full, its video plays only while its press is
   // current), or the default `hidden`.
-  function renderGroupItem(column, item, index, stepGroups, opts) {
-    var isActive = column.highlight != null && (
-      typeof column.highlight === 'number'
-        ? column.highlight === index
-        : item.some(function (b) { return (b.type === 'title' || b.type === 'subhead') && b.text === column.highlight; })
-    );
-    var enter = !stepGroups ? ''
+  function renderGroupItem(column, item, dims, opts) {
+    var n = opts.order.at(opts.path)[0];
+    var enter = n == null ? ''
       : column.enter === 'none' ? ' fragment custom deck-block-group-enter-none'
       : ' fragment custom deck-block-group-enter-' + (column.enter === 'fade' ? 'fade' : 'hidden');
     var cls = 'deck-block-group'
-      + (column.highlight != null && !isActive ? ' deck-block-group-dim' : '')
+      + (dims ? ' deck-block-group-dim' : '')
       + enter;
     var rendered = item.map(function (b, j) {
       return renderBlock(column, b, {
         id: opts.id + '-' + j,
-        path: opts.path ? opts.path + '/' + j : ''
+        path: opts.path + '/' + j,
+        order: opts.order
       });
     }).join('');
-    return '<div class="' + cls + '">' + rendered + '</div>';
+    return '<div class="' + cls + '"' + window.PressOrder.index(n) + '>' + rendered + '</div>';
   }
 
   // `halign` and `valign` align what a block holds, as they do for a column or the
@@ -442,7 +344,7 @@
         throw new Error('chart block requires core/drawing-kit/charts/charts.js');
       }
       var chart = window.Charts.render(block);
-      return sizedDrawing(chart.svg, block, chart);
+      return sizedDrawing(stepChart(chart.svg, block, opts), block, chart);
     }
     // A bulleted list. Items stay separate strings rather than one markup blob
     // so each line carries its own edit path and stays editable on its own.
@@ -483,23 +385,9 @@
       }
       return window.FigureImport.render(block, opts);
     }
-    // A project app in the column: `module` names a loaded global whose
-    // render(block) returns its markup. The app drives itself from then on.
-    if (type === 'app') {
-      var app = window[block.module];
-      if (!app || !app.render) {
-        throw new Error('app block requires the app ' + (block.module || '(none named)') + ' to be loaded');
-      }
-      // `play: "press"` adds two presses of its own after the one that shows the app,
-      // one to start and one to stop: the app reads the start marker and runs only
-      // while it is the current press. The wrapper takes no box of its own and keeps
-      // a touch drag on the app (a slider, say) from also swiping to the next slide.
-      return '<div class="deck-app" data-prevent-swipe>'
-        + app.render(block)
-        + (block.play === 'press' ? '<span class="fragment deck-fragment-marker deck-app-start" aria-hidden="true"></span>'
-          + '<span class="fragment deck-fragment-marker deck-app-stop" aria-hidden="true"></span>' : '')
-        + '</div>';
-    }
+    // A project app in the column: `module` names its global. With `play: "press"` it waits for
+    // one press to start and another to stop.
+    if (type === 'app') return window.AppBlock.render(block, opts);
     // One picture or a set of them — photos, illustrations, logos, icons. The
     // block renderer (core/deck-kit/image.js) owns every option.
     if (type === 'image') {
@@ -523,8 +411,7 @@
         + (block.start ? ' data-start="' + block.start + '"' : ' loop')
         + (press ? ' data-press preload="metadata"' : ' data-autoplay')
         + ' playsinline></video>'
-        + (press ? '<span class="fragment deck-fragment-marker deck-video-start" aria-hidden="true"></span>'
-          + '<span class="fragment deck-fragment-marker deck-video-stop" aria-hidden="true"></span>' : '')
+        + window.PressOrder.startStop(block, 'deck-video', opts)
         + window.Deck.caption(block, opts.path)
         + '</div>';
     }
@@ -541,13 +428,28 @@
       return grid(cols, block, 'deck-block-columns', function (c, j) {
         return {
           id: (opts.id || 'deck-block') + '-' + j,
-          path: opts.path ? opts.path + '/columns/' + j : '',
-          fragment: opts.fragment,
-          nested: true
+          path: opts.path + '/columns/' + j,
+          order: opts.order
         };
       });
     }
     throw new Error('block ' + opts.path + ' has unknown type "' + type + '"');
+  }
+
+  // Puts the series and dated marks of a chart that are tied to a group on their presses.
+  function stepChart(svg, block, opts) {
+    var stepped = window.PressOrder.chartParts(block, opts.path)
+      .filter(function (part) { return opts.order.at(part.key).length; });
+    if (!stepped.length) return svg;
+    var root = document.createElement('div');
+    root.innerHTML = svg;
+    stepped.forEach(function (part) {
+      root.querySelectorAll(part.selector).forEach(function (el) {
+        el.classList.add('fragment');
+        el.setAttribute('data-fragment-index', opts.order.at(part.key)[0]);
+      });
+    });
+    return root.innerHTML;
   }
 
   // Caps a raw drawing SVG string (a chart) to a slide's title-to-footer

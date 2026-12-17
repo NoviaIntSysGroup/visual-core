@@ -1,8 +1,7 @@
 /* Hopfield network, a project app: a live modern Hopfield network on a wash. It settles into one
    of its stored shapes. Moving the cursor or a finger erases units, holding Shift draws them, and
    entering the scramble box scrambles it once.
-   Exposes window.HopfieldNetwork.render(slide), placed as a hero `background`, and starts one loop;
-   a slide's `work` (lines) and `question` are written by hand top left. */
+   Exposes window.HopfieldNetwork.render(), placed as a hero `background`. */
 (function () {
   var COLS = 35;
   var SIZE = COLS * COLS;
@@ -14,9 +13,6 @@
   var DISSOLVE_STEPS = 70;        /* about a second */
   var TILT = { start: 0.3, fade: 0.9982 };
   var CURSOR = { radius: COLS * 0.2, fullSpeed: 0.7, rate: 0.6, held: 0.7 };   /* radius and speed in cells */
-
-  var STILL = location.search.indexOf('print-pdf') !== -1
-    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* The shapes the network remembers, each drawn white on black in a -0.5 to 0.5 box. */
   var SHAPES = [
@@ -138,7 +134,7 @@
   /* Modern Hopfield network (Ramsauer et al. 2020), per unit: E = -(1/SHARPNESS) lse(SHARPNESS m) + |x|²/2N,
      where m = Xᵀx/N is the state's overlap with each stored shape. Each step moves the state a fraction RATE
      towards the paper's update X softmax(SHARPNESS m), which descends E, plus noise. */
-  function createNet(el) {
+  function start(el, still) {
     var canvas = el.querySelector('.hopfield-grid');
     var status = el.querySelector('.hopfield-status');
     var box = el.querySelector('.hopfield-scramble');
@@ -153,7 +149,6 @@
     var field = new Float32Array(SIZE);
     var winner = -1, energy = 0;
     var speckle = null, target = 0, tilt = 0, dissolving = 0;
-    var drawnSize = 0;
 
     /* Dissolves into the noise, then settles; a fading energy tilt steers it to a different shape. */
     function scramble(instant) {
@@ -238,20 +233,19 @@
     /* Sizes the canvas to its real size on screen, which follows Reveal's scaling; skipped while hidden. */
     function draw() {
       var width = Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1));
-      if (width === 0 || (STILL && width === drawnSize)) return;
+      if (width === 0) return;
       if (canvas.width !== width) {
         canvas.width = width;
         canvas.height = width;
       }
-      drawnSize = width;
       drawCells(width / COLS, Math.max(1, (width / COLS) * 0.12));
       var settled = dissolving === 0 && winner >= 0 && share[winner] > SETTLED.share && overlap[winner] > SETTLED.overlap;
-      status.textContent = STILL
+      status.textContent = still
         ? 'Steady state: ' + SHAPES[0].name
         : (settled ? 'Steady state: ' + SHAPES[winner].name : 'Settling') + ' · energy ' + energy.toFixed(2);
     }
 
-    if (STILL) {
+    if (still) {
       state.set(stored[0]);
     } else {
       scramble(true);
@@ -261,49 +255,20 @@
         requestAnimationFrame(function () { box.classList.remove('is-hit'); });
       });
     }
-    return { el: el, step: step, draw: draw };
-  }
-
-  var nets = [];
-  var cursor = { x: 0, y: 0, dx: 0, dy: 0, drawing: false };
-  var last = 0, carry = 0;
-
-  function netFor(el) {
-    for (var i = 0; i < nets.length; i++) {
-      if (nets[i].el === el) return nets[i];
-    }
-    var net = createNet(el);
-    nets.push(net);
-    return net;
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    carry += Math.min((now - last) / 1000, 0.05);
-    last = now;
-    var steps = Math.floor(carry / STEP);
-    carry -= steps * STEP;
-    document.querySelectorAll('.hopfield-network').forEach(function (el) {
-      var net = netFor(el);
-      if (!STILL && !el.closest('section.present')) return;
-      for (var s = 0; !STILL && s < steps; s++) {
-        net.step(cursor);
+    var carry = 0;
+    return function frame(seconds) {
+      for (carry += seconds; carry >= STEP; carry -= STEP) {
+        step(cursor);
         cursor.dx = 0;
         cursor.dy = 0;
       }
-      net.draw();
-    });
+      draw();
+    };
   }
 
-  function note(slide) {
-    if (!slide.work && !slide.question) return '';
-    return '<div class="hero-note">'
-      + (slide.work || []).map(function (line) { return '<p>' + line + '</p>'; }).join('')
-      + (slide.question ? '<p class="hero-note-question">' + slide.question + '</p>' : '')
-      + '</div>';
-  }
+  var cursor = { x: 0, y: 0, dx: 0, dy: 0, drawing: false };
 
-  function render(slide) {
+  function render() {
     return ''
       + '<div class="hero-backdrop hopfield-network">'
       +   window.Wash.render({ seed: 'hopfield-networks' })
@@ -313,7 +278,6 @@
       +     '<p class="hopfield-status"></p>'
       +     '<p class="hopfield-scramble">Move the cursor here to scramble</p>'
       +   '</div>'
-      +   note(slide)
       + '</div>';
   }
 
@@ -332,7 +296,6 @@
     cursor.x = e.clientX;
     cursor.y = e.clientY;
   });
-  requestAnimationFrame(frame);
 
-  window.HopfieldNetwork = { render: render };
+  window.HopfieldNetwork = { render: render, start: start };
 })();

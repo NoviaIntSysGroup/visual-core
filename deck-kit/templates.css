@@ -35,7 +35,7 @@
 
 /* The cover's subtitle takes the h2 size while staying a `p` — it is supporting
    prose, not a section heading, on the only slide read with nothing else
-   competing for attention (the slide-decks skill). */
+   competing for attention. */
 .hero-content p {
   margin-top: var(--s4);
   max-width: calc(var(--s12) * 12);
@@ -255,8 +255,8 @@
   width: calc(100% + 2 * var(--s3));
 }
 
-/* An app block's wrapper only carries `data-prevent-swipe`; the app lays out as if
-   it were not there. */
+/* The wrapper app.js puts an app in names its module; the app lays out as if it were
+   not there. */
 .deck-app { display: contents; }
 
 /* The label under a visual, inside the wrapper its block renders: centred, smaller
@@ -663,12 +663,4 @@
 .reveal .deck-reference b {
   font-weight: var(--w-semibold);
   color: var(--text);
-}
-
-/* The source title keeps the entry's quiet colour; a thin underline marks it as clickable. */
-.reveal .deck-reference a {
-  color: inherit;
-  text-decoration: underline;
-  text-decoration-color: var(--border);
-  text-underline-offset: 0.15em;
 }

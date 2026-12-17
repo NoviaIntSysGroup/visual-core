@@ -1,21 +1,14 @@
 # Charts
 
-
-`core/drawing-kit/charts/charts.js` (`window.Charts`) draws data charts. Unlike a diagram, a
-chart's marks are placed by **scales from data**, not by named nodes, so it does not use
-`Diagram.create`. It follows the same diagram conventions otherwise: classic IIFE, geometry in
-JS, appearance in `core/drawing-kit/charts/charts.css`, a `role="img"` + `aria-label` root
-(written from the data unless `spec.ariaLabel` is given), an intrinsic viewBox that only scales
-down, and `--viewbox-width` for the deck's import rule.
-
-`Charts.render(spec)` dispatches on `spec.kind` and returns `{ svg, width, height }` in points.
-A slide places it with one `chart` block (`core/skills/slide-decks/blocks.md`); a figure with
-`fig.place(Charts.render(spec).svg, { x, y, w })`. Adding a kind is an entry in the kit's
-`KINDS` table and its builder — no template change.
+The chart kit, `window.Charts` (`core/drawing-kit/charts/`), draws charts from data.
+`Charts.render(spec)` returns `{ svg, width, height }` in points. A slide shows a chart
+directly with a `chart` block (`core/docs/reference/slide-blocks.md`); a figure places it with
+`fig.place(Charts.render(spec).svg, { x, y, w })`, and its page then also loads `charts.css`
+and `charts.js`.
 
 | `kind` | Fields |
 |---|---|
-| `scatter` | `x: { title, from, to, ticks }` (points at `"YYYY-MM"` or `"YYYY-MM-DD"`; ticks every quarter, `ticks: "year"` for a tick at each new year with the year centred over its span, or `"year-start"` with the year under its tick; `marks: [{ x, label, labelPos }]` draws dated events as thin rules, named in a row above the plot, right of the rule or `labelPos: "left"`), `y: { title, unit, min, max, ticks }` (`ticks` lists the values to mark, e.g. `[0, 1]`; default four even steps; `grid: false` drops the gridlines; `axis: false` hides the axis, ticks, title and gridlines, leaving the baseline, and the title only names the axis in the aria label), `series: [{ label, hue, muted, marker, points: [{ label, labelPos, x, y, size }] }]`, `size: { max }`, `labels` (`false` keeps point labels off the plot, in the aria label only), `legend` (`false` to leave it to a shared `legend`, `"side"` to stack it right of the plot), `width`, `height` |
+| `scatter` | `x: { title, from, to, ticks }` (points at `"YYYY-MM"` or `"YYYY-MM-DD"`; ticks every quarter, `ticks: "year"` for a tick at each new year with the year centred over its span, or `"year-start"` with the year under its tick; `marks: [{ x, label, labelPos, hue }]` draws dated events as thin rules, named in a row above the plot, right of the rule or `labelPos: "left"`; a `hue`, by name as on a series, colours the name and the rule, which is then dotted, for an event that belongs to that series), `y: { title, unit, min, max, ticks }` (`ticks` lists the values to mark, e.g. `[0, 1]`; default four even steps; `grid: false` drops the gridlines; `axis: false` hides the axis, ticks, title and gridlines, leaving the baseline, and the title only names the axis in the aria label), `series: [{ label, hue, muted, marker, points: [{ label, labelPos, x, y, size }] }]`, `size: { max }`, `labels` (`false` keeps point labels off the plot, in the aria label only), `legend` (`false` to leave it to a shared `legend`, `"side"` to stack it right of the plot), `width`, `height` |
 | `line` | `x` and `y` as on `scatter`, `series: [{ label, hue, variantOf, values }]`, `values` one per month from `x.from`, clipped at `y.max`, so a low max zooms in on when each line starts; `legend`, `width`, `height` |
 | `legend` | `items: [label \| { label, hue, muted, marker }]` — a row of series keys, for charts that share it |
 
@@ -47,5 +40,8 @@ Rules:
 - **Labels never collide by luck.** A scatter label sits right of its dot by default;
   `labelPos` (`left`, `above`, `below`) moves one that would overlap. The plot narrows itself
   so every mark and every right-hand label stays on the canvas.
-- Each line and legend entry carries `data-series`, its series' index, so a deck can step it.
-- Label size is `Config.figure.type.slideBody` (10.6 pt, 15.9 pt on a slide).
+- On a slide, a series or mark can appear on a press of its own, with `group` and `step`
+  (`core/docs/reference/slide-steps.md`).
+- A chart is 400 × 220 pt unless `width` and `height` say otherwise. A slide shows it 1.5 times
+  larger, or as large as its column allows. Label size is `Config.figure.type.slideBody` (10.6
+  pt, 15.9 pt on a slide).

@@ -8,6 +8,7 @@
   /* ---- Imports ----------------------------------------------------------- */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
+  var D    = window.Diagram;
 
   /* ---- Canvas + placement spacings --------------------------------------- */
   /* A two-column slide's column fits 10.1 cm at the deck's 1.5× import (431.5 pt); 3.2 cm is the
@@ -26,15 +27,16 @@
 
   /* ---- Layout knobs ------------------------------------------------------- */
   var LINE  = { edge: 'var(--line-width)', active: 'var(--line-width-strong)', node: 'var(--line-width-strong)' };
-  var HEAD  = { length: cm(0.2), half: cm(0.08) };
+  var HEAD  = { length: cm(0.2), width: cm(0.16) };
   var PHOTO = { x: cm(0.2), y: cm(0.15), size: cm(1.7), pad: cm(0.15) };  /* the framed photo; the car's inset from its sides */
-  var FLAT  = { from: cm(2.05), to: cm(2.5) };                          /* the arrow that flattens the photo into x */
-  /* Each layer: its column's x, node centres, where its ⋮ sits, node radius. */
+  var FLAT  = { before: cm(0.15), after: cm(0.22) };   /* clearance of the arrow that flattens the photo into x: past the photo, short of x */
+  /* Each layer: its column's distance from the one before (x's from the photo), its node centres and its ⋮ from the row
+     through the photo's centre, node radius. */
   var LAYER = {
-    x:  { x: cm(2.8), ys: [cm(0.25), cm(0.6), cm(0.95), cm(1.55), cm(1.9)], dots: cm(1.25), r: cm(0.08) },
-    h1: { x: cm(4.6), ys: [cm(0.3), cm(0.75), cm(1.2), cm(1.85)],            dots: cm(1.55), r: cm(0.15) },
-    h2: { x: cm(6.4), ys: [cm(0.4), cm(0.9), cm(1.75)],                      dots: cm(1.35), r: cm(0.15) },
-    y:  { x: cm(8.1), ys: [cm(0.3), cm(0.75), cm(1.2)],                      dots: cm(1.6),  r: cm(0.13) }
+    x:  { dx: cm(0.9), dys: [cm(-0.75), cm(-0.4), cm(-0.05), cm(0.55), cm(0.9)], dots: cm(0.25), r: cm(0.08) },
+    h1: { dx: cm(1.8), dys: [cm(-0.7), cm(-0.25), cm(0.2), cm(0.85)],            dots: cm(0.55), r: cm(0.15) },
+    h2: { dx: cm(1.8), dys: [cm(-0.6), cm(-0.1), cm(0.75)],                      dots: cm(0.35), r: cm(0.15) },
+    y:  { dx: cm(1.7), dys: [cm(-0.7), cm(-0.25), cm(0.2)],                      dots: cm(0.6),  r: cm(0.13) }
   };
   var CLASSES = { gap: cm(0.2) };                                       /* output node to its class name */
   var BAND    = { pad: cm(0.3), top: cm(0.0), bottom: cm(2.2), radius: cm(0.15) };   /* the band round h₁; where the funnel leaves it */
@@ -78,11 +80,6 @@
   function r(n) { return Math.round(n * 100) / 100; }
   function xy(p) { return r(p[0]) + ' ' + r(p[1]); }
 
-  function ring(c, rr) {
-    return 'M' + xy([c[0] - rr, c[1]]) + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] + rr, c[1]])
-      + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] - rr, c[1]]);
-  }
-
   /* A point in car units, in figure coordinates. */
   function car(p) { var c = GEO().car; return [c.x + p[0] * c.unit, c.y + p[1] * c.unit]; }
 
@@ -91,13 +88,28 @@
     return d.replace(/(-?[\d.]+) (-?[\d.]+)/g, function (_, x, y) { return xy(car([+x, +y])); });
   }
 
-  function arrow(fig, from, to) {
-    var dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy);
-    var ux = dx / len, uy = dy / len;
-    var bx = to[0] - ux * HEAD.length, by = to[1] - uy * HEAD.length;
-    fig.rule(from[0], from[1], bx, by, { stroke: COLOR.edge, width: LINE.node });
-    fig.path('M' + xy(to) + ' L' + xy([bx - uy * HEAD.half, by + ux * HEAD.half])
-      + ' L' + xy([bx + uy * HEAD.half, by - ux * HEAD.half]) + ' Z', { fill: COLOR.edge });
+  /* The photo's frame and the layers as a diagram. Each column is a point level with the photo, named for its layer, and
+     its nodes are the name and an index. The edges into h₁ are lit with it. */
+  function network(lit) {
+    var d = D.create(PAGE.w, PAGE.h, { arrow: HEAD }), keys = Object.keys(LAYER);
+    d.node('photo', { x: PHOTO.x, y: PHOTO.y, w: PHOTO.size, h: PHOTO.size, frame: true, radius: 0, appearance: { stroke: COLOR.edge, strokeWidth: LINE.edge } });
+    keys.forEach(function (key, k) {
+      var L = LAYER[key];
+      d.point(key, [k ? keys[k - 1] : 'photo.e', { dx: L.dx }]);
+      L.dys.forEach(function (dy, i) {
+        var p = d.cross([key, { dx: -L.r }], [key, { dy: dy - L.r }]), picked = key === 'y' && i === COPY.pick;
+        d.node(key + i, { x: p.x, y: p.y, w: 2 * L.r, h: 2 * L.r, shape: 'circle', frame: true,
+          appearance: key === 'x' ? { fill: COLOR.input, stroke: 'none' } : { stroke: picked ? COLOR.pick : COLOR.edge, strokeWidth: LINE.node } });
+      });
+    });
+    d.edge(['photo.e', { dx: FLAT.before }], [d.cross('x0.w', 'x'), { dx: -FLAT.after }], { arrow: true, gap: 0, appearance: { width: LINE.node } });
+    keys.slice(1).forEach(function (key, k) {
+      var look = lit && key === 'h1' ? { color: COLOR.active, width: LINE.active } : { width: LINE.edge };
+      LAYER[key].dys.forEach(function (_, j) {
+        LAYER[keys[k]].dys.forEach(function (_, i) { d.edge(keys[k] + i, key + j, { gap: 0, appearance: look }); });
+      });
+    });
+    return d;
   }
 
   function dots(fig, x, y) {
@@ -106,41 +118,33 @@
 
   /* ---- Draw --------------------------------------------------------------- */
   function draw(fig, step) {
-    var g = GEO(), X = LAYER.x, H1 = LAYER.h1, s = g.strip, lit = STEP[step].fields;
+    var s = GEO().strip, lit = STEP[step].fields, d = network(lit), h1 = d.between('h1', 'h1');
 
     /* h₁'s band, running on as a funnel onto its receptive fields, behind everything. */
-    if (lit) fig.rect(H1.x - BAND.pad, BAND.top, 2 * BAND.pad, BAND.bottom - BAND.top, { fill: COLOR.band, radius: BAND.radius });
-    if (lit) fig.path('M' + xy([H1.x - BAND.pad, BAND.bottom - BAND.radius]) + ' L' + xy([H1.x + BAND.pad, BAND.bottom - BAND.radius])
+    if (lit) fig.rect(h1.x - BAND.pad, BAND.top, 2 * BAND.pad, BAND.bottom - BAND.top, { fill: COLOR.band, radius: BAND.radius });
+    if (lit) fig.path('M' + xy([h1.x - BAND.pad, BAND.bottom - BAND.radius]) + ' L' + xy([h1.x + BAND.pad, BAND.bottom - BAND.radius])
       + ' L' + xy([s.x + s.w, s.y]) + ' L' + xy([s.x, s.y]) + ' Z', { fill: COLOR.band });
 
-    /* The photo, flattened into x. */
-    fig.rect(PHOTO.x, PHOTO.y, PHOTO.size, PHOTO.size, { fill: COLOR.node, stroke: COLOR.edge, width: LINE.edge });
+    fig.place(d.render('learned-fields-' + step), { x: 0, y: 0, w: PAGE.w });
+
+    /* The car in its photo. */
     fig.path(carPath(COPY.car), { fill: COLOR.input, stroke: COLOR.edge, width: LINE.node });
     fig.path(carPath(COPY.windows), { fill: COLOR.window });
     COPY.wheels.forEach(function (w) {
-      fig.path(ring(car(w), COPY.wheel * GEO().car.unit), { fill: COLOR.ink });
-      fig.path(ring(car(w), COPY.wheel * GEO().car.unit * 0.4), { fill: COLOR.node });
+      var c = car(w), rim = COPY.wheel * GEO().car.unit;
+      fig.circle(c[0], c[1], rim, { fill: COLOR.ink });
+      fig.circle(c[0], c[1], rim * 0.4, { fill: COLOR.node });
     });
-    arrow(fig, [FLAT.from, PHOTO.y + PHOTO.size / 2], [FLAT.to, PHOTO.y + PHOTO.size / 2]);
 
-    /* The network, every layer fully connected to the next; the edges into h₁ lit with it. */
-    [['x', 'h1'], ['h1', 'h2'], ['h2', 'y']].forEach(function (p) {
-      var a = LAYER[p[0]], b = LAYER[p[1]], paint = lit && p[1] === 'h1' ? { stroke: COLOR.active, width: LINE.active } : { stroke: COLOR.edge, width: LINE.edge };
-      b.ys.forEach(function (yb) { a.ys.forEach(function (ya) { fig.rule(a.x, ya, b.x, yb, paint); }); });
+    Object.keys(LAYER).forEach(function (key) {
+      var p = d.cross(key, [key, { dy: LAYER[key].dots }]);
+      dots(fig, p.x, p.y);
     });
-    X.ys.forEach(function (y) { fig.path(ring([X.x, y], X.r), { fill: COLOR.input }); });
-    ['h1', 'h2', 'y'].forEach(function (key) {
-      LAYER[key].ys.forEach(function (y) {
-        fig.path(ring([LAYER[key].x, y], LAYER[key].r), { fill: COLOR.node, stroke: COLOR.edge, width: LINE.node });
-      });
-    });
-    Object.keys(LAYER).forEach(function (key) { dots(fig, LAYER[key].x, LAYER[key].dots); });
 
-    /* The classes; the prediction ringed and named in the pick colour. */
-    LAYER.y.ys.forEach(function (y, k) {
-      var picked = k === COPY.pick;
-      if (picked) fig.path(ring([LAYER.y.x, y], LAYER.y.r), { fill: 'none', stroke: COLOR.pick, width: LINE.node });
-      fig.text([COPY.classes[k]], { x: LAYER.y.x + LAYER.y.r + CLASSES.gap, y: y + TEXT.label * 0.3, role: 'slideBody', align: 'start', cls: picked ? 'learned-fields-pick' : '' });
+    /* The classes; the prediction named in the pick colour, as it is ringed. */
+    COPY.classes.forEach(function (name, k) {
+      var p = d.cross(['y' + k + '.e', { dx: CLASSES.gap }], 'y' + k);
+      fig.text([name], { x: p.x, y: p.y + TEXT.label * 0.3, role: 'slideBody', align: 'start', cls: k === COPY.pick ? 'learned-fields-pick' : '' });
     });
 
     /* h₁'s receptive fields: one row of AlexNet's first layer. */

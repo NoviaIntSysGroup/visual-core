@@ -1,16 +1,14 @@
----
-name: page-check
-description: >-
-  Look at a deck, figure, or landing page headlessly: screenshot it, or take a figure's SVG
-  export, with Bun's WebView driving Chromium. Use when the user asks you to look at a page or
-  to export a figure, or to look at source art and frames while drawing a figure (AGENTS.md
-  rule 8); otherwise the user checks in their own browser.
----
+# Check A Page Headlessly
 
-# Checking Pages Headlessly
+How to screenshot a deck, figure or landing page, or take a figure's SVG export, without
+opening a browser window. Do this only when the user asks, or to look at source art and frames
+while drawing a figure (rule 8 in `core/AGENTS.md`); otherwise the user checks in their own
+browser. To find errors and slides that do not fit, run `bun run core/tools/check.js`, which
+needs no asking.
 
 The browser is Bun's `Bun.WebView`, driving Chromium: `BUN_CHROME_PATH`, or the one under
-`/opt/ms-playwright` (*Installing Chromium*).
+`/opt/ms-playwright`. If it is missing, ask the user to install it (*Requirements* in
+`core/README.md`).
 
 - Each sandboxed command has its own network: the user's server on 8099, or one left running in
   the background, is out of reach. Start a server on port 8100 in the same command that loads
@@ -26,13 +24,14 @@ The browser is Bun's `Bun.WebView`, driving Chromium: `BUN_CHROME_PATH`, or the 
   the strings out as `<img>`s in one grid page, written to `tmp/<task>/grid.html` and opened
   through the server for one screenshot (a `data:` URL fails to load).
 - One slide: only the current slide is laid out, so others measure 0. Go to it with
-  `Reveal.slide(h, v, 99)` (every step shown), `until` `Reveal.getIndices().h` is `h`,
-  then wait about 1.5 s for steps and figures to settle; a fixed sleep alone can capture the
-  previous slide. Then screenshot or measure; `getBoundingClientRect()` ÷ `Reveal.getScale()` is points.
-  The deck's own fit report is `#slide-overflow-status`'s `title`, absent while every slide fits.
+  `Reveal.slide(h, v, 99)` (every step shown), `until` `Reveal.getIndices().h` is `h`, and wait
+  about 1.5 s for figures to settle. The first screenshot can still show the previous slide:
+  take one, wait 200 ms, and keep the second. To measure, `getBoundingClientRect()` ÷
+  `Reveal.getScale()` is points. The deck's own fit report is `#slide-overflow-status`'s
+  `title`, absent while every slide fits.
 - Presses: outside fullscreen the deck turns Reveal's fragments off, so every step shows. To
-  step through them, `Reveal.configure({ fragments: true })` first; the press order is the
-  slide's `.fragment` elements in DOM order.
+  step through them, `Reveal.configure({ fragments: true })` first. A press shows the
+  `.fragment` elements that share the next `data-fragment-index`, which Reveal sets on all.
 - Headless Chromium falls back to a wider face than the user's system font, so text wraps
   sooner and a slide can run up to ~40 pt taller there; an overflow that small is a near-fit,
   the user's to judge in their browser.
@@ -55,13 +54,3 @@ await view.close(); server.kill();
 
 Working on the core alone, run the script from the core folder with `tools/serve.js`; pages are
 then under `/example/`.
-
-## Installing Chromium
-
-Chromium has to be readable by the sandbox, so not under the home folder. If it is missing, ask
-the user to install it once, with the libraries it needs:
-
-```bash
-sudo env PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright "$(command -v bun)" x playwright install chromium
-sudo apt install libnss3 libnspr4 libasound2t64
-```

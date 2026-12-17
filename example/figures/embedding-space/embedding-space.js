@@ -20,6 +20,7 @@
   /* ---- Imports ----------------------------------------------------------- */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
+  var D    = window.Diagram;
 
   /* ---- Canvas + placement spacings --------------------------------------- */
   /* A one-column slide fits 592 pt at the deck's 1.5× import (888 pt), so 20.8 cm; 7.4 cm stays under its 330 pt budget. */
@@ -46,8 +47,9 @@
   var CELL = { x: cm(0.2), side: cm(1.5), gap: cm(0.4), inset: 0.1, radius: cm(0.1) };
   var FEED = { from: cm(3.75), to: cm(4.3) };   /* the arrow from the inputs into the model */
   var BARS = { count: 11, fill: 0.55 };        /* a sound's bars, and the share of each bar's slot it fills */
-  /* The model: each layer's x and node count, the distance between its nodes, their radius, and the name's baseline. */
-  var NET  = { xs: [cm(4.6), cm(5.8), cm(7.0), cm(8.2)], counts: [5, 4, 3, 2], pitch: cm(0.75), r: cm(0.18), nameY: cm(6.5) };
+  /* The model: the first layer's x, the distance to each next layer, the node counts, the distance between a layer's nodes,
+     their radius, and the name's baseline. */
+  var NET  = { x: cm(4.6), gap: cm(1.2), counts: [5, 4, 3, 2], pitch: cm(0.75), r: cm(0.18), nameY: cm(6.5) };
   var READOUT = { x: cm(8.7) };                 /* where e's readout starts */
   var LAND = { gap: cm(0.3) };                  /* the arrow from e into the plane keeps this clear at both ends */
   /* The plane: its origin's x (its y is MID), half its side, the length of one unit, and a tick's half-length. */
@@ -280,10 +282,6 @@
     if (_geo) return _geo;
     var pitch = CELL.side + CELL.gap, rows = 3;
     var top = MID - (rows * CELL.side + (rows - 1) * CELL.gap) / 2;
-    var layers = NET.xs.map(function (x, k) {
-      var n = NET.counts[k];
-      return { x: x, ys: Array.apply(null, Array(n)).map(function (_, i) { return MID + (i - (n - 1) / 2) * NET.pitch; }) };
-    });
     var phases = PHASES.map(function (ph) {
       return {
         cells: ph.inputs.map(function (inp) { return { x: CELL.x + inp.col * pitch, y: top + inp.row * pitch }; }),
@@ -293,7 +291,7 @@
     var all = [].concat.apply([COPY.blank], phases.map(function (p) { return p.readouts; }));
     var widest = Math.max.apply(null, all.map(function (tex) { return measure(tex).w; }));
     return (_geo = {
-      layers: layers, phases: phases,
+      phases: phases,
       land: { from: READOUT.x + widest + LAND.gap, to: PLANE.x - PLANE.half - LAND.gap }
     });
   }
@@ -379,11 +377,6 @@
   }
   function measure(tex) { return window.Tex.render(tex, { unitsPerEm: TEXT.label }); }
 
-  function ring(c, rr) {
-    return 'M' + xy([c[0] - rr, c[1]]) + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] + rr, c[1]])
-      + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] - rr, c[1]]);
-  }
-
   /* A point of plane P (PLANE or SPLANE), from coordinates in units or from an angle in degrees and a length in units. */
   function plane(P, v) { return [P.x + v[0] * P.unit, MID - v[1] * P.unit]; }
   function polar(P, deg, len) { var a = deg * Math.PI / 180; return plane(P, [len * Math.cos(a), len * Math.sin(a)]); }
@@ -408,10 +401,9 @@
       hub: { fill: COLOR.node }, ink: { fill: COLOR.ink }, line: { fill: 'none', stroke: COLOR.ink, width: LINE.thin }
     };
     pic.parts.forEach(function (part) {
-      var d = part.d
-        ? part.d.replace(/(-?[\d.]+) (-?[\d.]+)/g, function (_, x, y) { return xy(at([+x, +y])); })
-        : ring(at(part.at), part.r * unit);
-      fig.path(d, paint[part.as]);
+      if (part.d) return fig.path(part.d.replace(/(-?[\d.]+) (-?[\d.]+)/g, function (_, x, y) { return xy(at([+x, +y])); }), paint[part.as]);
+      var c = at(part.at);
+      fig.circle(c[0], c[1], part.r * unit, paint[part.as]);
     });
   }
 
@@ -436,19 +428,23 @@
     else bars(fig, COPY.loudness[inp.thing], c, side, hue);
   }
 
-  /* The model: every edge between neighbouring layers, lit in the input's hue while it is fed in; then the nodes, the output pair filled. */
-  function model(fig, layers, hue) {
-    var paint = hue ? { stroke: hue, width: LINE.strong } : { stroke: COLOR.edge, width: LINE.thin };
-    for (var k = 1; k < layers.length; k++) {
-      layers[k].ys.forEach(function (yb) { layers[k - 1].ys.forEach(function (ya) { fig.rule(layers[k - 1].x, ya, layers[k].x, yb, paint); }); });
-    }
-    layers.forEach(function (L, k) {
-      L.ys.forEach(function (y) {
-        var out = hue && k === layers.length - 1;
-        fig.path(ring([L.x, y], NET.r), { fill: out ? hue : COLOR.node, stroke: COLOR.edge, width: LINE.strong });
-      });
+  /* The model as a diagram: each layer a point on the middle row with its nodes centred on it, the output pair filled while
+     an input is fed in; every edge between neighbouring layers, lit in that input's hue. */
+  function model(fig, hue, id) {
+    var d = D.create(PAGE.w, PAGE.h), last = NET.counts.length - 1;
+    NET.counts.forEach(function (n, k) {
+      d.point('l' + k, k ? ['l' + (k - 1), { dx: NET.gap }] : { x: NET.x, y: MID });
+      for (var i = 0; i < n; i++) {
+        var p = d.cross(['l' + k, { dx: -NET.r }], ['l' + k, { dy: (i - (n - 1) / 2) * NET.pitch - NET.r }]);
+        d.node('l' + k + '-' + i, { x: p.x, y: p.y, w: 2 * NET.r, h: 2 * NET.r, shape: 'circle', frame: true,
+          appearance: { fill: hue && k === last ? hue : COLOR.node, stroke: COLOR.edge, strokeWidth: LINE.strong } });
+        for (var j = 0; k && j < NET.counts[k - 1]; j++) {
+          d.edge('l' + (k - 1) + '-' + j, 'l' + k + '-' + i, { gap: 0, appearance: hue ? { color: hue, width: LINE.strong } : { width: LINE.thin } });
+        }
+      }
     });
-    fig.text(COPY.model, { x: (NET.xs[0] + NET.xs[NET.xs.length - 1]) / 2, y: NET.nameY, role: 'slideBody' });
+    fig.place(d.render(id), { x: 0, y: 0, w: PAGE.w });
+    fig.text(COPY.model, { x: d.between('l0', 'l' + last).x, y: NET.nameY, role: 'slideBody' });
   }
 
   /* The plane of e: two axes through the origin, a tick at ±1 on each, and their names. */
@@ -481,7 +477,7 @@
     /* This phase's inputs, the model, and the embedding the current input comes out as. */
     ph.inputs.forEach(function (inp, i) { cell(fig, inp, pg.cells[i], CELL.side, i === s.input); });
     arrow(fig, [FEED.from, MID], [FEED.to, MID], COLOR.edge, LINE.strong);
-    model(fig, g.layers, hue);
+    model(fig, hue, 'embedding-space-' + step);
     fig.math(feeding ? pg.readouts[s.input] : COPY.blank, { x: READOUT.x, y: MID + TEXT.label * 0.3, size: TEXT.label, align: 'start' });
     arrow(fig, [g.land.from, MID], [g.land.to, MID], COLOR.edge, LINE.strong);
 
@@ -526,7 +522,7 @@
     /* The plane with its unit circle, every key as an arrow ending on it in its group's hue, and q in ink. */
     axes(fig, P);
     var o = plane(P, [0, 0]);
-    fig.path(ring(o, P.unit), { fill: 'none', stroke: COLOR.edge, width: LINE.thin });
+    fig.circle(o[0], o[1], P.unit, { fill: 'none', stroke: COLOR.edge, width: LINE.thin });
     SEARCH.keys.forEach(function (k, i) {
       arrow(fig, o, plane(P, g.keys[i]), COLOR.group[k.col], LINE.vector);
       var p = polar(P, k.deg, TIP);
@@ -560,7 +556,7 @@
   }
 
   /* A dot in a group's hue. */
-  function dot(fig, p, hue, radius) { fig.path(ring(p, radius), { fill: hue, stroke: COLOR.edge, width: LINE.thin }); }
+  function dot(fig, p, hue, radius) { fig.circle(p[0], p[1], radius, { fill: hue, stroke: COLOR.edge, width: LINE.thin }); }
 
   /* A new, unlabelled picture: a neutral cell outlined in ink, holding its picture, or for `both` the cat in its
      upper left and the car in its lower right. */
@@ -731,7 +727,7 @@
 
   function drawSearchThumb(fig) {
     var at = thumbPlane(fig), g = SEARCH_GEO(), q = SEARCH.queries[0], o = at([0, 0]);
-    fig.path(ring(o, TPLANE.unit), { fill: 'none', stroke: COLOR.edge, width: LINE.thin });
+    fig.circle(o[0], o[1], TPLANE.unit, { fill: 'none', stroke: COLOR.edge, width: LINE.thin });
     SEARCH.keys.forEach(function (k, i) { arrow(fig, o, at(g.keys[i]), COLOR.group[k.col], LINE.vector); });
     arrow(fig, o, at(g.queries[0].e), COLOR.ink, LINE.vector);
     var a = q.deg * Math.PI / 180, t = at([1.3 * Math.cos(a), 1.3 * Math.sin(a)]);

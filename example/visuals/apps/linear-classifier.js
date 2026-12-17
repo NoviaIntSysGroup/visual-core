@@ -126,17 +126,9 @@
   /* How far along its track the slider sits, which its track paints in w's hue. */
   function fill(deg) { return '--linear-classifier-fill:' + r(deg / 360 * 100) + '%'; }
 
-  /* The markup with each $…$ drawn by MathJax, as the slide's own formulas are. */
-  function typeset(html) {
-    var el = document.createElement('div');
-    el.innerHTML = html;
-    if (window.Tex) Tex.typeset(el);
-    return el.innerHTML;
-  }
-
   function render() {
     var f = fit(START.angle);
-    return typeset(''
+    return ''
       + '<div class="linear-classifier">'
       +   '<svg class="linear-classifier-plot" width="' + PLANE.w + '" height="' + HEIGHT + '" viewBox="0 0 ' + PLANE.w + ' ' + HEIGHT + '" role="img"'
       +     ' aria-label="Two classes of points in a plane, projected onto a direction w, with each class\'s density of scores s = w dot x below">' + drawing(f) + '</svg>'
@@ -149,7 +141,7 @@
       +       '<input type="range" min="0" max="360" step="1" value="' + START.angle + '" style="' + fill(START.angle) + '" aria-label="Angle of w">'
       +     '</div>'
       +   '</div>'
-      + '</div>');
+      + '</div>';
   }
 
   document.addEventListener('input', function (e) {

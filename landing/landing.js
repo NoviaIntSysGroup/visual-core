@@ -76,7 +76,7 @@
     figure: function (m) {
       var kind = m.seconds ? 'Animation · ' + m.seconds + ' s'
         : m.steps ? 'Stepped figure · ' + m.steps + ' steps'
-        : 'Publication figure';
+        : 'Figure';
       return kind + ' · ' + m.sizeLabel + (m.parts ? ' · ' + m.parts + ' parts' : '');
     }
   };

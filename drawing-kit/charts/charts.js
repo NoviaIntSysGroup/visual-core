@@ -93,6 +93,12 @@
     return Number(p[0]) * 12 + Number(p[1]) - 1 + (p[2] ? (Number(p[2]) - 1) / 31 : 0);
   }
 
+  function hueIndex(hue, kind) {
+    var i = HUES.indexOf(hue);
+    if (i < 0) throw new Error('Charts.' + kind + ': unknown hue "' + hue + '" (' + HUES.join(', ') + ')');
+    return i;
+  }
+
   /* The class each series is drawn in: its named `hue`, or else the next category
      hue in order that no series names, skipping `muted` series, which are drawn in
      the quiet neutral as context. A series with `variantOf` takes the hue of the
@@ -102,9 +108,8 @@
     list.forEach(function (s) {
       if (s.variantOf) return;
       if (s.muted) { byLabel[s.label] = 'chart-series-muted'; return; }
-      if (s.hue && HUES.indexOf(s.hue) < 0) throw new Error('Charts.' + kind + ': unknown hue "' + s.hue + '" (' + HUES.join(', ') + ')');
       while (!s.hue && named.indexOf(HUES[next]) >= 0) next++;
-      byLabel[s.label] = 'chart-series-' + (s.hue ? HUES.indexOf(s.hue) : next++);
+      byLabel[s.label] = 'chart-series-' + (s.hue ? hueIndex(s.hue, kind) : next++);
       hue++;
     });
     var cls = list.map(function (s) {
@@ -180,11 +185,13 @@
     }).join('') + (yAxis ? line(left, top, left, bottom, 'chart-axis') : '');
 
     // Dated events: a rule across the plot, named in a row of their own above
-    // it, right of the rule unless `labelPos: 'left'`. Each carries `data-mark`, its index.
+    // it, right of the rule unless `labelPos: 'left'`. A `hue` colours both and dots the rule.
+    // Each carries `data-mark`, its index.
     var events = marks.map(function (mk, k) {
       var x = px(month(mk.x)), toLeft = mk.labelPos === 'left';
       var y = top - DEFAULTS.gap - row;
-      return '<g data-mark="' + k + '">' + line(x, y, x, bottom, 'chart-mark')
+      var cls = mk.hue ? ' class="chart-event-' + hueIndex(mk.hue, spec.kind) + '"' : '';
+      return '<g data-mark="' + k + '"' + cls + '>' + line(x, y, x, bottom, 'chart-mark')
         + text(x + (toLeft ? -DEFAULTS.gap : DEFAULTS.gap), y + row / 2, mk.label, '', toLeft ? 'end' : 'start', t) + '</g>';
     }).join('');
 

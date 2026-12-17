@@ -8,6 +8,7 @@
   /* ---- Imports ----------------------------------------------------------- */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
+  var D    = window.Diagram;
 
   /* ---- Canvas + placement spacings --------------------------------------- */
   /* A two-column slide's column fits 10.1 cm at the deck's 1.5× import (431.5 pt); its figure budget is 7.7 cm tall (330 pt). */
@@ -25,9 +26,10 @@
   /* ---- Layout knobs ------------------------------------------------------- */
   /* Theme line widths: thin for unlit edges, strong for the lit ones, rings, and arrows. */
   var LINE   = { edge: 'var(--line-width)', active: 'var(--line-width-strong)', node: 'var(--line-width-strong)' };
-  var HEAD   = { length: cm(0.2), half: cm(0.08) };
-  var INPUT  = { x: cm(2.6), r: cm(0.13), label: cm(0.3), ys: [cm(0.7), cm(1.5), cm(2.8)], dots: cm(2.1) };
-  var NEURON = { x: cm(5.9), r: cm(0.32), ys: [cm(0.6), cm(1.5), cm(2.9)], dots: cm(2.2) };
+  var HEAD   = { length: cm(0.2), width: cm(0.16) };
+  /* Two columns on one row, each node's centre and the ⋮ measured from it; a name's distance from its input's centre. */
+  var INPUT  = { x: cm(2.6), y: cm(1.75), dys: [cm(-1.05), cm(-0.25), cm(1.05)], dots: cm(0.35), r: cm(0.13), label: cm(0.3) };
+  var NEURON = { dx: cm(3.3), dys: [cm(-1.15), cm(-0.25), cm(1.15)], dots: cm(0.45), r: cm(0.32) };   /* dx: from the inputs' column */
   var OUT    = { arrow: cm(0.75), gap: cm(0.15) };   /* output arrow length; its label's gap */
   var EQ     = { gap: cm(0.3), note: cm(0.3) };   /* space above, between, below; matrix to its note */
 
@@ -63,7 +65,7 @@
   var _geo;
   function GEO() {
     if (_geo) return _geo;
-    var bottom = NEURON.ys[NEURON.ys.length - 1] + NEURON.r;   /* the network's lowest edge */
+    var bottom = INPUT.y + NEURON.dys[NEURON.dys.length - 1] + NEURON.r;   /* the network's lowest edge */
     /* Each equation's parts measured, then stacked: baseline = top + the taller part's rise. */
     var rows = COPY.rows.map(function (row) {
       var a = measure(row[0]), b = measure(row[1]);
@@ -82,24 +84,6 @@
   /* ---- Helpers ------------------------------------------------------------ */
   function measure(tex, size) { return window.Tex.render(tex, { unitsPerEm: size || TEXT.math }); }
 
-  function r(n) { return Math.round(n * 100) / 100; }
-  function xy(p) { return r(p[0]) + ' ' + r(p[1]); }
-
-  function ring(c, rr) {
-    return 'M' + xy([c[0] - rr, c[1]]) + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] + rr, c[1]])
-      + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] - rr, c[1]]);
-  }
-
-  /* An arrow from `from` to `to` in `color`: a shaft stopping where the filled head starts. */
-  function arrow(fig, from, to, color, width) {
-    var dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy);
-    var ux = dx / len, uy = dy / len;
-    var bx = to[0] - ux * HEAD.length, by = to[1] - uy * HEAD.length;
-    fig.rule(from[0], from[1], bx, by, { stroke: color, width: width });
-    fig.path('M' + xy(to) + ' L' + xy([bx - uy * HEAD.half, by + ux * HEAD.half])
-      + ' L' + xy([bx + uy * HEAD.half, by - ux * HEAD.half]) + ' Z', { fill: color });
-  }
-
   /* A label centred on (x, y), or with its start or end there. */
   function label(fig, tex, x, y, align, cls) {
     fig.math(tex, { x: x, y: y + TEXT.label * 0.3, size: TEXT.label, align: align || 'middle', cls: cls || '' });
@@ -107,34 +91,47 @@
 
   /* ---- Draw --------------------------------------------------------------- */
   function draw(fig, step) {
-    var s = STEP[step], g = GEO();
+    var s = STEP[step], g = GEO(), d = D.create(PAGE.w, g.h, { arrow: HEAD });
+    d.point('inputs', { x: INPUT.x, y: INPUT.y });
+    d.point('neurons', ['inputs', { dx: NEURON.dx }]);
 
-    /* Every input feeds every neuron, stopping at its circle; the lit neuron's edges are drawn last, on top. */
+    /* The inputs, and the neurons with their output arrows. */
+    INPUT.dys.forEach(function (dy, i) {
+      var p = d.cross(['inputs', { dx: -INPUT.r }], ['inputs', { dy: dy - INPUT.r }]);
+      d.node('x' + i, { x: p.x, y: p.y, w: 2 * INPUT.r, h: 2 * INPUT.r, shape: 'circle', frame: true, appearance: { fill: COLOR.input, stroke: 'none' } });
+    });
+    NEURON.dys.forEach(function (dy, j) {
+      var p = d.cross(['neurons', { dx: -NEURON.r }], ['neurons', { dy: dy - NEURON.r }]);
+      d.node('n' + j, { x: p.x, y: p.y, w: 2 * NEURON.r, h: 2 * NEURON.r, shape: 'circle', frame: true, appearance: { fill: COLOR.node, stroke: COLOR.edge, strokeWidth: LINE.node } });
+      d.point('out' + j, ['n' + j + '.e', { dx: OUT.arrow }]);
+      d.edge('n' + j + '.e', 'out' + j, { arrow: true, gap: 0, appearance: { width: LINE.node } });
+    });
+
+    /* Every input feeds every neuron; the lit neuron's edges are drawn last, on top. */
     [false, true].forEach(function (lit) {
-      NEURON.ys.forEach(function (ny, j) {
+      NEURON.dys.forEach(function (_, j) {
         if ((s.lit === j) !== lit) return;
-        INPUT.ys.forEach(function (y) {
-          var from = [INPUT.x + INPUT.r, y], dx = NEURON.x - from[0], dy = ny - y, len = Math.hypot(dx, dy);
-          arrow(fig, from, [NEURON.x - dx / len * NEURON.r, ny - dy / len * NEURON.r],
-            lit ? COLOR.active : COLOR.edge, lit ? LINE.active : LINE.edge);
+        INPUT.dys.forEach(function (_, i) {
+          d.edge('x' + i + '.e', 'n' + j, { arrow: true, gap: 0, appearance: lit ? { color: COLOR.active, width: LINE.active } : { width: LINE.edge } });
         });
       });
     });
-    INPUT.ys.forEach(function (y, i) {
-      fig.path(ring([INPUT.x, y], INPUT.r), { fill: COLOR.input });
-      label(fig, COPY.inputs[i], INPUT.x - INPUT.label, y, 'end', 'shared-input-x');
-    });
-    label(fig, '\\vdots', INPUT.x, INPUT.dots);
+    fig.place(d.render('shared-input-' + step), { x: 0, y: 0, w: PAGE.w });
 
-    /* Each neuron, numbered, with its output arrow and, once its step has come, its written output. */
-    NEURON.ys.forEach(function (y, j) {
-      var end = NEURON.x + NEURON.r + OUT.arrow;
-      fig.path(ring([NEURON.x, y], NEURON.r), { fill: COLOR.node, stroke: COLOR.edge, width: LINE.node });
-      label(fig, COPY.neurons[j], NEURON.x, y);
-      arrow(fig, [NEURON.x + NEURON.r, y], [end, y], COLOR.edge, LINE.node);
-      if (j < s.outputs) label(fig, COPY.out[j], end + OUT.gap, y, 'start');
+    /* The inputs' names, the neurons' numbers, and each output once its step has come. */
+    INPUT.dys.forEach(function (_, i) {
+      var p = d.cross(['x' + i, { dx: -INPUT.label }], 'x' + i);
+      label(fig, COPY.inputs[i], p.x, p.y, 'end', 'shared-input-x');
     });
-    label(fig, '\\vdots', NEURON.x, NEURON.dots);
+    NEURON.dys.forEach(function (_, j) {
+      var p = d.between('n' + j, 'n' + j), out = d.cross(['out' + j, { dx: OUT.gap }], 'out' + j);
+      label(fig, COPY.neurons[j], p.x, p.y);
+      if (j < s.outputs) label(fig, COPY.out[j], out.x, out.y, 'start');
+    });
+    [['inputs', INPUT], ['neurons', NEURON]].forEach(function (c) {
+      var p = d.cross(c[0], [c[0], { dy: c[1].dots }]);
+      label(fig, '\\vdots', p.x, p.y);
+    });
 
     /* The equations written so far, each split at its = and aligned on it. */
     COPY.rows.slice(0, s.rows).forEach(function (row, k) {

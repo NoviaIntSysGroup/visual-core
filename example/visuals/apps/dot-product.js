@@ -3,8 +3,7 @@
    between them marked by an arc, and cos θ, the projection's length, and x · w shown live.
    Exposes window.DotProduct.render(spec), placed with an `app` block, and redraws on slider input;
    also its plane drawing, `plane(state, unit)`: a square of side `side(unit)` points, `unit` points
-   per unit length (its own `unit` when left out); strokes, heads, and θ keep their size at any unit;
-   and `typeset(html)`, which draws each $…$ in markup. */
+   per unit length (its own `unit` when left out); strokes, heads, and θ keep their size at any unit. */
 (function () {
   var START = { wLength: 1, wAngle: 0, xLength: 1, xAngle: 90 };
   var SIZE = 240;                 /* plane side, in points */
@@ -146,14 +145,6 @@
   /* How far along its track a slider sits, which its track paints in the vector's hue. */
   function fill(c, v) { return '--dot-product-fill:' + r((v - c.min) / (c.max - c.min) * 100) + '%'; }
 
-  /* The markup with each $…$ drawn by MathJax, as the slide's own formulas are. */
-  function typeset(html) {
-    var el = document.createElement('div');
-    el.innerHTML = html;
-    if (window.Tex) Tex.typeset(el);
-    return el.innerHTML;
-  }
-
   function render() {
     var controls = CONTROLS.map(function (c) {
       return '<div class="dot-product-control is-' + c.vector + '">'
@@ -163,7 +154,7 @@
         + ' aria-label="' + c.label + ' ' + c.vector + '">'
         + '</div>';
     }).join('');
-    return typeset(''
+    return ''
       + '<div class="dot-product">'
       +   '<div class="dot-product-view">'
       +     '<svg class="dot-product-plane" width="' + SIZE + '" height="' + SIZE + '" viewBox="0 0 ' + SIZE + ' ' + SIZE + '" role="img"'
@@ -178,7 +169,7 @@
       +     '</div>'
       +   '</div>'
       +   '<div class="dot-product-controls">' + controls + '</div>'
-      + '</div>');
+      + '</div>';
   }
 
   document.addEventListener('input', function (e) {
@@ -196,5 +187,5 @@
     app.querySelector('.dot-product-plane').innerHTML = plane(s);
   });
 
-  window.DotProduct = { render: render, plane: plane, side: sideAt, typeset: typeset };
+  window.DotProduct = { render: render, plane: plane, side: sideAt };
 })();

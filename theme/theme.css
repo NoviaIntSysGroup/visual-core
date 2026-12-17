@@ -62,7 +62,7 @@
   /* Type scale in points (1 canvas unit = 1pt on the 960×540 page; written in px
      because CSS px == our point), for deck slides and the figures' own CSS. Figure
      native text uses Config.figure.type instead. --t-base (16pt) is the slide floor;
-     --t-sm/--t-xs are for handout-only text. See the slide-decks skill. */
+     --t-sm/--t-xs are for handout-only text. See core/docs/reference/theme.md. */
   --t-xs:   10px;
   --t-sm:   12px;
   --t-base: 16px;

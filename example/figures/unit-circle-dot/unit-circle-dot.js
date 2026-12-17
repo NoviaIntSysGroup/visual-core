@@ -67,12 +67,6 @@
     return [CIRCLE.ox + radii * CIRCLE.r * Math.cos(a), CIRCLE.oy - radii * CIRCLE.r * Math.sin(a)];
   }
 
-  /* A full circle of radius `rr` around `c`, as two half arcs. */
-  function ring(c, rr) {
-    return 'M' + xy([c[0] - rr, c[1]]) + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] + rr, c[1]])
-      + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] - rr, c[1]]);
-  }
-
   /* An arrow from `from` to `to`: a shaft stopping where the filled head starts. */
   function arrow(fig, from, to, color) {
     var dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy);
@@ -114,7 +108,7 @@
     var axis = { stroke: COLOR.axis, width: LINE.axis };
     fig.rule(o[0] - CIRCLE.axisIn * R, o[1], o[0] + CIRCLE.axisOut * R, o[1], axis);
     fig.rule(o[0], o[1] + CIRCLE.axisIn * R, o[0], o[1] - CIRCLE.axisOut * R, axis);
-    fig.path(ring(o, R), { fill: 'none', stroke: COLOR.axis, width: LINE.axis });
+    fig.circle(o[0], o[1], R, { fill: 'none', stroke: COLOR.axis, width: LINE.axis });
 
     /* Each unit vector's coordinates: drops to both axes, labelled. Then the one angle marked. */
     s.vectors.forEach(function (v) {
@@ -131,7 +125,8 @@
     s.vectors.forEach(function (v) {
       if (s.long) {
         arrow(fig, o, polar(LONG[v], ANGLE[v]), COLOR[v]);
-        fig.path(ring(polar(1, ANGLE[v]), LABEL.dot), { fill: 'var(--background)', stroke: COLOR[v], width: LINE.guide });
+        var dot = polar(1, ANGLE[v]);
+        fig.circle(dot[0], dot[1], LABEL.dot, { fill: 'var(--background)', stroke: COLOR[v], width: LINE.guide });
         tipLabel(fig, COPY.full[v], LONG[v], ANGLE[v]);
       } else {
         arrow(fig, o, polar(1, ANGLE[v]), COLOR[v]);

@@ -5,16 +5,15 @@
   "permissions": {
     "blockReadsOutsideWorkingDirectories": true,
     "blockWritesOutsideWorkingDirectories": true,
-    "deny": ["Edit(**/.claude/**)"]
+    "deny": [
+      "Edit(**/.claude/**)"
+    ]
   },
   "sandbox": {
     "enabled": true,
     "failIfUnavailable": true,
     "autoAllowBashIfSandboxed": true,
     "allowUnsandboxedCommands": false
-  },
-  "enabledPlugins": {
-    "working-notes@working-notes": true
   },
   "hooks": {
     "SessionStart": [

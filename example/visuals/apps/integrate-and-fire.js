@@ -3,9 +3,8 @@
    its axon and adds a weighted, decaying current; the membrane potential sums these and leaks back
    to rest, and crossing the threshold fires a spike down the neuron's own axon. A pipette on the
    soma records the potential, its wire writing the trace below. Inputs fire at random, until the
-   cursor is over the app: then only a clicked input fires. It runs while its slide is present and,
-   when it steps in, only while its own step is the current one.
-   Exposes window.IntegrateAndFire.render(spec), placed with an `app` block, and starts one loop. */
+   cursor is over the app: then only a clicked input fires.
+   Exposes window.IntegrateAndFire.render(spec), placed with an `app` block. */
 (function () {
   var VIEW = { w: 400, h: 196 };
   var STEP = 1 / 240;             /* seconds per simulation step */
@@ -42,8 +41,6 @@
   var PIPETTE = { tip: [154, 83], back: [190, 126], tipHalf: 0.8, backHalf: 5, wireY: 136 };
   var LABELS = { soma: [164, 48], axon: [257, 58], dendrites: [184, 27], electrode: [200, 114] };
 
-  var STILL = location.search.indexOf('print-pdf') !== -1
-    || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var SAMPLES = Math.round(TRACE.seconds / (STEP * TRACE.every));
 
   function r(n) { return Math.round(n * 100) / 100; }
@@ -260,39 +257,17 @@
       + circle([TRACE.right, head], 2.5, 'integrate-and-fire-pen');
   }
 
-  var neurons = [];
-  var last = 0, carry = 0;
-
-  function neuronFor(el) {
-    for (var i = 0; i < neurons.length; i++) if (neurons[i].el === el) return neurons[i];
-    var s = createNeuron(el);
-    neurons.push(s);
-    draw(s);
-    return s;
-  }
-
-  /* Running: its slide is present and, when fragments step, its press is the current one: the
-     block's start press when placed with `play: "press"`, otherwise its group's. */
-  function running(el) {
-    if (!el.closest('section.present')) return false;
-    if (!window.Reveal.getConfig().fragments) return true;
-    var next = el.nextElementSibling;
-    var press = next && next.classList.contains('deck-app-start') ? next : el.closest('.fragment');
-    return !press || press.classList.contains('current-fragment');
-  }
-
-  function frame(now) {
-    requestAnimationFrame(frame);
-    carry += Math.min((now - last) / 1000, 0.05);
-    last = now;
-    var steps = Math.floor(carry / STEP);
-    carry -= steps * STEP;
-    document.querySelectorAll('.integrate-and-fire').forEach(function (el) {
-      var s = neuronFor(el);
-      if (STILL || !running(el)) return;
-      for (var k = 0; k < steps; k++) step(s);
-      draw(s);
+  function start(el, still) {
+    var s = createNeuron(el), carry = 0;
+    /* A click on an input axon fires it, whether or not the inputs also fire at random. */
+    el.addEventListener('click', function (e) {
+      var input = e.target.closest('[data-input]');
+      if (input && !still) s.fire(Number(input.dataset.input));
     });
+    return function frame(seconds) {
+      for (carry += seconds; carry >= STEP; carry -= STEP) step(s);
+      draw(s);
+    };
   }
 
   function render() {
@@ -305,13 +280,5 @@
       + '</div>';
   }
 
-  /* A click on an input axon fires it, whether or not the inputs also fire at random. */
-  document.addEventListener('click', function (e) {
-    var hit = e.target.closest && e.target.closest('.integrate-and-fire [data-input]');
-    if (!hit || STILL) return;
-    neuronFor(hit.closest('.integrate-and-fire')).fire(Number(hit.dataset.input));
-  });
-  requestAnimationFrame(frame);
-
-  window.IntegrateAndFire = { render: render };
+  window.IntegrateAndFire = { render: render, start: start };
 })();

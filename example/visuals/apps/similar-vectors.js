@@ -208,18 +208,10 @@
     }).join('') + '</div>';
   }
 
-  /* The markup with each $…$ drawn by MathJax, as the slide's own formulas are. */
-  function typeset(html) {
-    var el = document.createElement('div');
-    el.innerHTML = html;
-    if (window.Tex) Tex.typeset(el);
-    return el.innerHTML;
-  }
-
   function render() {
     var id = 'similar-vectors-' + (++made);
     var s = apps[id] = generate(START.seed, START.template, START.view, START.centre);
-    return typeset(''
+    return ''
       + '<div class="similar-vectors" data-app="' + id + '">'
       +   '<div class="similar-vectors-panel">'
       +     '<p class="similar-vectors-legend" data-view="' + s.view + '"><span class="similar-vectors-key is-w"></span>$\\mathbf{w}$ and four <span class="similar-vectors-key is-x"></span>$\\mathbf{x}$ from the range</p>'
@@ -235,7 +227,7 @@
       +     '<input class="similar-vectors-slider is-x" type="range" min="' + (-1 + HALF) + '" max="' + (1 - HALF) + '" step="' + BIN + '"'
       +       ' value="' + s.centre + '" style="' + sliderStyle(s.centre) + '" aria-label="Middle of the dot product range">'
       +   '</div>'
-      + '</div>');
+      + '</div>';
   }
 
   function redraw(el, s) {

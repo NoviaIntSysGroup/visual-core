@@ -39,6 +39,14 @@ html {
   line-height: 1.4;
 }
 
+/* A link keeps the colour of its text; a thin underline marks it as clickable. */
+.reveal a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--border);
+  text-underline-offset: 0.15em;
+}
+
 /* Zero block margins so the layout alone spaces blocks; :where() adds no specificity. */
 .reveal :where(p, ul, ol, li) { margin: 0; }
 

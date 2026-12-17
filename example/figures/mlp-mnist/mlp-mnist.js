@@ -10,6 +10,7 @@
   /* ---- Imports ----------------------------------------------------------- */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
+  var D    = window.Diagram;
 
   /* ---- Canvas + placement spacings --------------------------------------- */
   /* A two-column slide's column fits 10.1 cm at the deck's 1.5× import (431.5 pt); its figure budget is 7.7 cm tall (330 pt). */
@@ -27,16 +28,17 @@
   /* ---- Layout knobs ------------------------------------------------------- */
   /* Theme line widths: the thin one for the many unlit edges and the frame, the strong one for the rest. */
   var LINE  = { edge: 'var(--line-width)', active: 'var(--line-width-strong)', node: 'var(--line-width-strong)', pick: 'var(--line-width-strong)' };
-  var HEAD  = { length: cm(0.2), half: cm(0.08) };
+  var HEAD  = { length: cm(0.2), width: cm(0.16) };
   /* The digit: MNIST's 28-pixel grid, its box, and each pen stroke's half-width and soft edge, in pixels. */
   var DIGIT = { px: 28, x: cm(0.2), y: cm(1.0), size: cm(2.0), pen: 1.3, soft: 1.0 };
-  var FLAT  = { from: cm(2.45), to: cm(2.95) };   /* the arrow that flattens the image into x */
-  /* Each layer: its column's x, node centres, where its ⋮ sits (null: none), node radius. */
+  var FLAT  = { before: cm(0.25), after: cm(0.2) };   /* clearance of the arrow that flattens the image into x: past the digit, short of x */
+  /* Each layer: its column's distance from the one before (x's from the digit), its node centres and its ⋮ (null: none)
+     from the row through the digit's centre, node radius. */
   var LAYER = {
-    x:  { x: cm(3.25), ys: [cm(0.6), cm(1.1), cm(1.6), cm(2.9), cm(3.4)], dots: cm(2.25), r: cm(0.1) },
-    h1: { x: cm(5.05), ys: [cm(0.75), cm(1.35), cm(1.95), cm(3.25)],      dots: cm(2.6),  r: cm(0.2) },
-    h2: { x: cm(6.85), ys: [cm(1.0), cm(1.6), cm(3.0)],                   dots: cm(2.3),  r: cm(0.2) },
-    y:  { x: cm(8.65), ys: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (d) { return cm(0.3 + d * 0.378); }), dots: null, r: cm(0.13) }
+    x:  { dx: cm(1.05), dys: [cm(-1.4), cm(-0.9), cm(-0.4), cm(0.9), cm(1.4)], dots: cm(0.25), r: cm(0.1) },
+    h1: { dx: cm(1.8),  dys: [cm(-1.25), cm(-0.65), cm(-0.05), cm(1.25)],      dots: cm(0.6),  r: cm(0.2) },
+    h2: { dx: cm(1.8),  dys: [cm(-1.0), cm(-0.4), cm(1.0)],                    dots: cm(0.3),  r: cm(0.2) },
+    y:  { dx: cm(1.8),  dys: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(function (k) { return cm((k - 4.5) * 0.378); }), dots: null, r: cm(0.13) }
   };
   var DIGITS = { gap: cm(0.2) };                     /* output node to its digit label */
   var BAND   = { pad: cm(0.35), top: cm(0.05), bottom: cm(3.95), radius: cm(0.15) };   /* the lit layer pair */
@@ -103,14 +105,6 @@
   }
 
   /* ---- Helpers ------------------------------------------------------------ */
-  function r(n) { return Math.round(n * 100) / 100; }
-  function xy(p) { return r(p[0]) + ' ' + r(p[1]); }
-
-  function ring(c, rr) {
-    return 'M' + xy([c[0] - rr, c[1]]) + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] + rr, c[1]])
-      + ' A' + r(rr) + ' ' + r(rr) + ' 0 1 0 ' + xy([c[0] - rr, c[1]]);
-  }
-
   /* Distance from point p to the nearest segment of any pen stroke, in pixels. */
   function nearest(p) {
     var best = Infinity;
@@ -124,15 +118,6 @@
     return best;
   }
 
-  function arrow(fig, from, to) {
-    var dx = to[0] - from[0], dy = to[1] - from[1], len = Math.hypot(dx, dy);
-    var ux = dx / len, uy = dy / len;
-    var bx = to[0] - ux * HEAD.length, by = to[1] - uy * HEAD.length;
-    fig.rule(from[0], from[1], bx, by, { stroke: COLOR.edge, width: LINE.node });
-    fig.path('M' + xy(to) + ' L' + xy([bx - uy * HEAD.half, by + ux * HEAD.half])
-      + ' L' + xy([bx + uy * HEAD.half, by - ux * HEAD.half]) + ' Z', { fill: COLOR.edge });
-  }
-
   /* A label centred on (x, y), or with its start or end there. */
   function label(fig, tex, x, y, align, cls) {
     fig.math(tex, { x: x, y: y + TEXT.label * 0.3, size: TEXT.label, align: align || 'middle', cls: cls || '' });
@@ -140,56 +125,65 @@
 
   function measure(tex, size) { return window.Tex.render(tex, { unitsPerEm: size || TEXT.math }); }
 
-  /* Every edge from layer a to layer b, centre to centre; the nodes drawn after cover the ends. */
-  function edges(fig, a, b, lit) {
-    var paint = lit ? { stroke: COLOR.active, width: LINE.active } : { stroke: COLOR.edge, width: LINE.edge };
-    b.ys.forEach(function (yb) { a.ys.forEach(function (ya) { fig.rule(a.x, ya, b.x, yb, paint); }); });
-  }
-
-  /* A layer's nodes: empty until computed, then filled in the active hue as strong as each activation. */
-  function nodes(fig, L, act) {
-    L.ys.forEach(function (y, i) {
-      fig.path(ring([L.x, y], L.r), { fill: COLOR.node, stroke: COLOR.edge, width: LINE.node });
-      if (act) fig.path(ring([L.x, y], L.r), { fill: COLOR.active, opacity: act[i] });
+  /* The digit's frame and the layers as a diagram. Each column is a point level with the digit, named for its layer, and
+     its nodes are the name and an index. A computed layer's nodes are filled in the active hue, as strong as each activation. */
+  function network(s) {
+    var d = D.create(PAGE.w, GEO().h, { arrow: HEAD }), keys = Object.keys(LAYER);
+    d.node('digit', { x: DIGIT.x, y: DIGIT.y, w: DIGIT.size, h: DIGIT.size, frame: true, radius: 0, appearance: { stroke: COLOR.edge, strokeWidth: LINE.edge } });
+    keys.forEach(function (key, k) {
+      var L = LAYER[key], act = k && k <= s.done ? COPY.act[key] : null;
+      d.point(key, [k ? keys[k - 1] : 'digit.e', { dx: L.dx }]);
+      L.dys.forEach(function (dy, i) {
+        var p = d.cross([key, { dx: -L.r }], [key, { dy: dy - L.r }]);
+        function circle(name, look) { d.node(name, { x: p.x, y: p.y, w: 2 * L.r, h: 2 * L.r, shape: 'circle', frame: true, appearance: look }); }
+        if (key === 'x') return circle(key + i, { fill: COLOR.input, stroke: 'none' });
+        circle(key + i, { stroke: s.pick && key === 'y' && i === COPY.pick ? COLOR.pick : COLOR.edge, strokeWidth: LINE.node });
+        if (act) circle(key + i + '-act', { fill: COLOR.active, stroke: 'none', opacity: act[i] });
+      });
     });
-    if (L.dots != null) label(fig, '\\vdots', L.x, L.dots);
+    d.edge(['digit.e', { dx: FLAT.before }], [d.cross('x0.w', 'x'), { dx: -FLAT.after }], { arrow: true, gap: 0, appearance: { width: LINE.node } });
+    PAIRS.forEach(function (p, k) {
+      var look = s.pair === k ? { color: COLOR.active, width: LINE.active } : { width: LINE.edge };
+      LAYER[p[1]].dys.forEach(function (_, j) {
+        LAYER[p[0]].dys.forEach(function (_, i) { d.edge(p[0] + i, p[1] + j, { gap: 0, appearance: look }); });
+      });
+    });
+    return d;
   }
 
   /* ---- Draw --------------------------------------------------------------- */
   function draw(fig, step) {
-    var s = STEP[step], g = GEO();
+    var s = STEP[step], g = GEO(), d = network(s);
 
     /* The lit layer pair's band, behind everything. */
     if (s.pair != null) {
-      var a = LAYER[PAIRS[s.pair][0]], b = LAYER[PAIRS[s.pair][1]];
+      var a = d.between(PAIRS[s.pair][0], PAIRS[s.pair][0]), b = d.between(PAIRS[s.pair][1], PAIRS[s.pair][1]);
       fig.rect(a.x - BAND.pad, BAND.top, b.x - a.x + 2 * BAND.pad, BAND.bottom - BAND.top, { fill: COLOR.band, radius: BAND.radius });
     }
+    fig.place(d.render('mlp-mnist-' + step), { x: 0, y: 0, w: PAGE.w });
 
-    /* The digit: a framed 28 × 28 grid, each inked pixel as dark as its ink. Then flattened into x. */
-    fig.rect(DIGIT.x, DIGIT.y, DIGIT.size, DIGIT.size, { fill: COLOR.node, stroke: COLOR.edge, width: LINE.edge });
+    /* The digit in its frame: each inked pixel of the 28 × 28 grid as dark as its ink. */
     g.ink.forEach(function (p) {
       fig.rect(DIGIT.x + p.col * g.pixel, DIGIT.y + p.row * g.pixel, g.pixel, g.pixel, { fill: COLOR.ink, opacity: p.v });
     });
-    arrow(fig, [FLAT.from, DIGIT.y + DIGIT.size / 2], [FLAT.to, DIGIT.y + DIGIT.size / 2]);
+    Object.keys(LAYER).forEach(function (key) {
+      if (LAYER[key].dots == null) return;
+      var p = d.cross(key, [key, { dy: LAYER[key].dots }]);
+      label(fig, '\\vdots', p.x, p.y);
+    });
 
-    PAIRS.forEach(function (p, k) { edges(fig, LAYER[p[0]], LAYER[p[1]], s.pair === k); });
-    LAYER.x.ys.forEach(function (y) { fig.path(ring([LAYER.x.x, y], LAYER.x.r), { fill: COLOR.input }); });
-    label(fig, '\\vdots', LAYER.x.x, LAYER.x.dots);
-    ['h1', 'h2', 'y'].forEach(function (key, k) { nodes(fig, LAYER[key], k < s.done ? COPY.act[key] : null); });
-
-    /* The output's digit labels; the prediction ringed and named in the pick colour on the last step. */
-    LAYER.y.ys.forEach(function (y, d) {
-      var picked = s.pick && d === COPY.pick;
-      if (picked) fig.path(ring([LAYER.y.x, y], LAYER.y.r), { fill: 'none', stroke: COLOR.pick, width: LINE.pick });
-      label(fig, String(d), LAYER.y.x + LAYER.y.r + DIGITS.gap, y, 'start', picked ? 'mlp-mnist-pick' : '');
+    /* The output's digit labels; the prediction's in the pick colour on the last step, as its ring is. */
+    LAYER.y.dys.forEach(function (_, k) {
+      var p = d.cross(['y' + k + '.e', { dx: DIGITS.gap }], 'y' + k);
+      label(fig, String(k), p.x, p.y, 'start', s.pick && k === COPY.pick ? 'mlp-mnist-pick' : '');
     });
 
     /* The row naming the image, each layer, and the weights between them, all there from the start. */
-    label(fig, COPY.image, DIGIT.x + DIGIT.size / 2, NAMES.y);
+    label(fig, COPY.image, d.between('digit', 'digit').x, NAMES.y);
     PAIRS.forEach(function (p, k) {
-      label(fig, COPY.weights[k], (LAYER[p[0]].x + LAYER[p[1]].x) / 2, NAMES.y);
+      label(fig, COPY.weights[k], d.between(p[0], p[1]).x, NAMES.y);
     });
-    Object.keys(COPY.layers).forEach(function (key) { label(fig, COPY.layers[key], LAYER[key].x, NAMES.y); });
+    Object.keys(COPY.layers).forEach(function (key) { label(fig, COPY.layers[key], d.between(key, key).x, NAMES.y); });
 
     /* One equation per computed layer pair, aligned on =; the lit one banded. */
     COPY.rows.slice(0, s.done).forEach(function (row, k) {
