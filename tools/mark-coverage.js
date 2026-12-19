@@ -53,11 +53,9 @@ function decode(file) {
   return { ihdr, ch, px: out, stride };
 }
 
-// Coverage weighted by alpha, so a soft-edged mark isn't over- or under-counted
-// the way a hard >threshold test would make it.
 function coverage(file) {
   const { ihdr, ch, px, stride } = decode(file);
-  if (ihdr.color !== 6 && ihdr.color !== 4) return 1;   // no alpha channel: fully covered
+  if (ihdr.color !== 6 && ihdr.color !== 4) return 1;   // only PNG colour types 4 and 6 have alpha
   let sum = 0;
   for (let y = 0; y < ihdr.h; y++) {
     for (let x = 0; x < ihdr.w; x++) sum += px[y * stride + x * ch + (ch - 1)] / 255;

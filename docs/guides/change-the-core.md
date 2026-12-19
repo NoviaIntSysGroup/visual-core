@@ -3,7 +3,9 @@
 How to change the deck, diagram, chart or figure kit, the theme, or the docs. Every project
 uses them, so agree the change with the user first. After changing a kit or the theme, run
 `bun run core/tools/check.js`, and for the deck kit also `bun test core/deck-kit`. Once they
-find no problems, look at the example decks and figures that use what you changed.
+find no problems, look at the example decks and figures that use what you changed. For a change
+meant to leave figures as they look, add `--frames tmp/<task>/frames.json` to the check before
+and after it: the second run names each figure whose steps differ, with a picture of the first.
 
 ## Does It Need To Be New?
 
@@ -34,9 +36,24 @@ Each option is documented once, in `core/docs/reference/`: update it in the same
 
 ## The Docs
 
-A guide in `core/docs/guides/` says how to do one kind of work. A file in
-`core/docs/reference/` lists what a guide's reader looks up. A record in `core/docs/adr/` says
-why a choice was made that is hard to undo.
+An agent reads down a task's levels, and stops at the first that lets it act. Each level
+answers one question and names the next (`core/docs/adr/0006-docs-disclose-in-levels.md`):
+
+1. `AGENTS.md`, always loaded: the hard rules, and which guide governs the task. Every session
+   reads every word of it, so it holds nothing else.
+2. A guide, in `core/docs/guides/`: how one kind of work is done, in order, and what is decided
+   where.
+3. The reference files the guide names, in `core/docs/reference/`: the fields, calls and
+   options a reader writes.
+4. A catalogue: what exists to reuse, found with one search, such as the figures' catalogue
+   lines.
+5. An example the guide names: a finished one of the same kind, for how the pieces combine.
+6. The code: only to change a kit, to debug, or when a doc and the code disagree.
+
+A fact goes in the first level whose readers all need it: a decision in a guide, an interface
+in a reference, a fact about one item beside that item. Making a deck or figure never needs
+the code; a task that does shows a doc that fell short. A record in `core/docs/adr/` says why a
+choice was made that is hard to undo.
 
 - **Replace, don't append.** Rewrite the sentence that was wrong. State the general rule, with
   one example, rather than a list of cases.
@@ -44,6 +61,9 @@ why a choice was made that is hard to undo.
 - **Say what is**, not how it came to be, and leave out what the code or a file name shows.
 - **Use the words in `core/GLOSSARY.md`.** A new term goes there first.
 - **Check every claim against the code**: names, paths, defaults and units.
+- **A code comment states an outside fact behind odd code**, in one line:
+  `// SVG collapses a run of spaces`. A design choice goes in an ADR, history in git.
+- **Tables, code, HTML** and a line holding one long code span or URL may run past 95 columns.
 
 ## The Deck Kit
 
@@ -67,6 +87,21 @@ other:
 - A layout keeps the slide's outline: one `h1` for the headline, `h2` for each column or card,
   `h3` for a part inside one, and `p` for everything else, a subtitle included.
 - Inside a column, an accent that means nothing in itself is `var(--column-accent)`.
+
+## Sizes On Each Surface
+
+Reveal scales the slide canvas to the window, so the point-valued type and spacing tokens are
+the right size only in a deck. The landing page, the toolbars in `chrome.css` and the figure
+page in `figure.css` size with literal screen px, and share only the colour tokens. Each
+surface sets its own heading sizes: the landing page in `core/landing/landing.css`, a deck in
+`.reveal h1`…`p` in `core/deck-kit/deck.css`, a figure page in `.figure-chrome h1`.
+
+## Dev Server Only
+
+The dev server's injected script sets `window.DEV_SERVER`; only code that checks it may
+`fetch`. The editor's **Done** sends the page back with a `PUT`, which overwrites the deck's
+`index.html` without asking, and figure export fetches image bytes. Without the server,
+**Edit** and exporting a figure with images show disabled, with a note on hover.
 
 ## Icons
 

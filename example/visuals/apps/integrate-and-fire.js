@@ -3,21 +3,18 @@
    its axon and adds a weighted, decaying current; the membrane potential sums these and leaks back
    to rest, and crossing the threshold fires a spike down the neuron's own axon. A pipette on the
    soma records the potential, its wire writing the trace below. Inputs fire at random, until the
-   cursor is over the app: then only a clicked input fires.
-   Exposes window.IntegrateAndFire.render(spec), placed with an `app` block. */
+   cursor is over the app: then only a clicked input fires. */
 (function () {
   var VIEW = { w: 400, h: 196 };
-  var STEP = 1 / 240;             /* seconds per simulation step */
-  /* Membrane potentials in mV, times in s; slowed far below a real neuron, so it can be watched. */
+  var STEP = 1 / 240;
+  /* mV and s, slowed far below a real neuron's. */
   var MEMBRANE = { rest: -70, threshold: -55, reset: -75, tau: 1.5, refractory: 0.3 };
-  var SYNAPSE = { tau: 0.15, kick: 80 };   /* current decay time; drive per unit weight, 4–8.5 mV at the peak */
-  var RATE = 0.3;                 /* random spikes per second, per input */
-  var SPEED = 130;                /* how fast a spike runs along an axon, in points per second */
-  var FLASH = 0.6;                /* seconds a synapse or terminal flashes when a spike arrives */
+  var SYNAPSE = { tau: 0.15, kick: 80 };
+  var RATE = 0.3;
+  var SPEED = 130;
+  var FLASH = 0.6;
   var TRACE = { seconds: 10, every: 4, left: 84, right: 386, top: 152, bottom: 192, low: -78, high: -48 };
 
-  /* The neuron: soma, dendritic tree (each branch to a point, its own branches after it, and the
-     input whose synapse sits at its tip), and a myelinated axon ending in terminals. */
   var SOMA = { x: 146, y: 72, r: 16 };
   var TREE = [
     { from: [133, 65], to: [116, 49], kids: [
@@ -29,15 +26,12 @@
       { to: [126, 117] }] },
     { from: [144, 58], to: [150, 38], kids: [{ to: [138, 19] }, { to: [164, 24], kids: [{ to: [176, 14] }] }] }
   ];
-  var WIDTH = [3.5, 2.2, 1.4];    /* a dendrite's stroke, by depth */
+  var WIDTH = [3.5, 2.2, 1.4];
   var AXON = { y: SOMA.y, hillock: 168, first: 174, sheath: 28, gap: 6, sheaths: 5, height: 12, branch: 354 };
   var TERMINALS = [[376, 52], [380, 72], [376, 92]];
-  /* The inputs: each an axon entering from the left edge at height y, myelinated, then a bare
-     stretch to its bouton on a dendrite tip in TREE; the bouton's size is the input's weight. */
   var INPUTS = [{ y: 20, weight: 1.2 }, { y: 52, weight: 0.7 }, { y: 92, weight: 1.0 }, { y: 124, weight: 1.4 }];
   var INPUT = { first: 6, sheath: 20, gap: 5, sheaths: 2, height: 7, hit: 11 };
   var BOUTON = { base: 1.5, perWeight: 2 };
-  /* The recording pipette: its tip in the soma, its back end, and its wire's run to the trace. */
   var PIPETTE = { tip: [154, 83], back: [190, 126], tipHalf: 0.8, backHalf: 5, wireY: 136 };
   var LABELS = { soma: [164, 48], axon: [257, 58], dendrites: [184, 27], electrode: [200, 114] };
 
@@ -47,7 +41,7 @@
   function bouton(input) { return BOUTON.base + BOUTON.perWeight * input.weight; }
   function myelinEnd(a) { return a.first + a.sheaths * (a.sheath + a.gap) - a.gap; }
 
-  /* Seeded random numbers (mulberry32), so every first view starts from the same history. */
+  /* mulberry32 */
   function random(seed) {
     return function () {
       seed = (seed + 0x6D2B79F5) | 0;
@@ -57,7 +51,6 @@
     };
   }
 
-  /* A route a spike runs along: its points, and its length up to each. `at` is the point `d` along it. */
   function route(points) {
     var cum = [0];
     for (var i = 1; i < points.length; i++) {
@@ -72,8 +65,6 @@
     return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   }
 
-  /* Each input's synapse, the tip of its branch in TREE; then its route, from the left edge along
-     the myelinated stretch, then a smooth curve to its bouton. */
   var SYNAPSES = [];
   (function walk(branches) {
     branches.forEach(function (b) { if (b.input != null) SYNAPSES[b.input] = b.to; if (b.kids) walk(b.kids); });
@@ -88,7 +79,6 @@
     }
     return route(points);
   });
-  /* The neuron's own spike runs down the axon and splits into every terminal branch. */
   var MAIN_ROUTES = TERMINALS.map(function (t) { return route([[AXON.hillock, AXON.y], [AXON.branch, AXON.y], t]); });
   var MAIN_TRAVEL = Math.max.apply(null, MAIN_ROUTES.map(function (rt) { return rt.length; })) / SPEED;
 
@@ -110,7 +100,6 @@
     return '<path class="' + cls + '" d="' + points.map(function (p, k) { return (k ? 'L' : 'M') + r(p[0]) + ' ' + r(p[1]); }).join(' ') + '"/>';
   }
 
-  /* An axon's myelin sheaths at height y. */
   function myelin(a, yy) {
     var out = '';
     for (var i = 0; i < a.sheaths; i++) {
@@ -127,8 +116,6 @@
     }).join('');
   }
 
-  /* The pipette: a glass taper from its tip in the soma to its back end, the electrode wire inside,
-     and the wire on to the trace's right edge, where the live part takes it down to the pen. */
   function pipette() {
     var p = PIPETTE, dx = p.back[0] - p.tip[0], dy = p.back[1] - p.tip[1], len = Math.hypot(dx, dy);
     var nx = -dy / len, ny = dx / len;
@@ -140,8 +127,6 @@
       + polyline([p.tip, p.back, [p.back[0], p.wireY], [TRACE.right, p.wireY]], 'integrate-and-fire-wire');
   }
 
-  /* Everything that never moves: the neuron, the inputs, the pipette, labels, and the trace's axis,
-     rest and threshold lines, named left of the axis, clear of the trace. */
   function scenery() {
     var out = '<g class="is-main">' + dendrites(null, TREE, 0) + '</g>';
     INPUTS.forEach(function (input, i) {
@@ -175,7 +160,6 @@
       + text(0, TRACE.top - 9, 'membrane potential (mV)', 'is-start');
   }
 
-  /* One neuron's simulation: membrane potential v, synaptic current, spikes in flight, the trace. */
   function createNeuron(el) {
     var s = {
       el: el,
@@ -218,16 +202,13 @@
     }
   }
 
-  /* A ring widening and fading over FLASH seconds since `since`, or nothing. */
   function flash(s, since, c, rr) {
     var age = s.t - since;
     if (since < 0 || age < 0 || age > FLASH) return '';
     return circle(c, rr + 5 * age / FLASH, 'integrate-and-fire-flash', ' opacity="' + r(1 - age / FLASH) + '"');
   }
 
-  /* Everything that moves: spikes gliding along the axons, flashes, the pen wire, and the trace
-     with each spike drawn to the top. The layer is looked up each time: entering fullscreen, the
-     deck swaps every SVG holding text for a fresh copy. */
+  /* Entering fullscreen, the deck swaps every SVG holding text for a fresh copy. */
   function draw(s) {
     var out = '';
     INPUTS.forEach(function (input, i) {
@@ -259,7 +240,6 @@
 
   function start(el, still) {
     var s = createNeuron(el), carry = 0;
-    /* A click on an input axon fires it, whether or not the inputs also fire at random. */
     el.addEventListener('click', function (e) {
       var input = e.target.closest('[data-input]');
       if (input && !still) s.fire(Number(input.dataset.input));

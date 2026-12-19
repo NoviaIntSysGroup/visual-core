@@ -1,5 +1,4 @@
-/* Ask every era app. A wash with the chat on the right, under the name of the deck section the
-   story is in, as a hero background (`.hero-backdrop`) set wider of the edge. */
+/* Ask every era app: a chat under the name of the deck section, as a hero background. */
 .ask-every-era { padding-right: var(--s10); }
 
 .ask-every-era-stage {
@@ -30,7 +29,6 @@
 }
 .ask-every-era-pips i.is-on { background: var(--accent-strong); }
 
-/* The newest lines sit at the bottom; older ones fade off the top. */
 .ask-every-era-chat {
   width: 100%;
   height: 360px;

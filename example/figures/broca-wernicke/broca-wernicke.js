@@ -1,66 +1,48 @@
-/* Broca and Wernicke — figure composition module.
-   4.0 × 2.37 cm with a 38 pt brain, 3.3 s played on two presses, like Penfield. A brain seen
-   from the side, its name over it throughout. Press 1: a lesion spreads above the front of
-   the lateral sulcus and cracks run out of it, an arrow grows to a bubble of halting dashes,
-   and it fades in with the line of text under the brain (Broca). Press 2: the same below the
-   sulcus's back end, to a bubble of scribble (Wernicke).
-   Lesions and arrows are matter's hue, the speech the mind's. The brain is the shared
+/* Broca and Wernicke — figure module.
+   A brain seen from the side, played like Penfield. Press 1: a lesion above the front of the
+   lateral sulcus (Broca's area) breaks speech into halting dashes. Press 2: one below the
+   sulcus's back end (Wernicke's area) turns it into fluent scribble. The brain is the shared
    `BrainFigure` (figures/brain/), which must load first. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm = window.Units.cm;
   var TYPE = window.Config.figure.type;
   var B = window.BrainFigure;
 
-  /* 2 · Canvas: PAGE follows the brain's size, at the end of 5. */
-
-  /* 3 · Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = { name: TYPE.slideBody.size, label: TYPE.slideDetail.size };
-  var ROW = { line: TEXT.label * 1.25 };   /* from the brain to the line of text */
+  var ROW = { line: TEXT.label * 1.25 };
 
-  /* 4 · Colour ------------------------------------------------------------- */
+  /* 4 · Colour */
   var COLOR = { line: 'var(--text)', crack: 'var(--text)', body: 'var(--graphic-soft)',
                 damage: 'var(--graphic-primary)', speech: 'var(--graphic-secondary)' };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var LINE = { outline: 'var(--line-width-strong)', detail: 'var(--line-width)',
                speech: 'var(--line-width-strong)', link: 'var(--line-width-strong)',
                crack: 'var(--line-width-strong)' };
-  /* Lengths are in points for a brain `markedAt` tall (figures/brain/), sized by `B.scaled`. */
-  var BRAIN = B.scaled({ x: 29.8, y: 6 });   /* where the brain's top-left lands */
-  /* Each region: its landmark, and its size in source units. JAG gives a lesion's ragged
-     edge: one radius factor per point around it. */
+  var BRAIN = B.scaled({ x: 29.8, y: 6 });
   var REGION = {
     broca:    Object.assign({ rx: 48, ry: 30 }, B.landmarks.broca),
     wernicke: Object.assign({ rx: 52, ry: 28 }, B.landmarks.wernicke)
   };
   var JAG = [1, 0.7, 1.15, 0.8, 1.05, 0.65, 1.2, 0.85, 1, 0.7, 1.1];
-  /* The cracks out of a lesion: each one's angle (degrees, 0 = right, clockwise), its reach in
-     region radii, and its kinks as (fraction along, sideways offset in region radii). */
   var CRACK = { angles: [-100, 40, 130], reach: 3,
                 kinks: [[0.35, 0.22], [0.6, -0.2], [0.82, 0.16], [1, 0]] };
-  /* Each bubble's top-left corner; its tail leaves the bottom edge `base` in from a corner,
-     `base.w` wide, and its tip sits `tip` in from the side and `tail` below. A patch the
-     `patch` size hides the bubble's edge where the tail joins it. */
   var BUBBLE = B.scaled({
     w: 23.5, h: 13, radius: 3.6, pad: 3.6, tail: 2.7, tip: 1.45,
     base: { right: 6.6, left: 2.2, w: 4.3 }, patch: { x: 0.45, w: 3.4, h: 1.2 },
     broca: { x: 2.3, y: 6 }, wernicke: { x: 87.5, y: 6 }
   });
-  var SIDE = { broca: 1, wernicke: -1 };   /* the tail's corner: right, towards the brain; left */
-  var ARROW = B.scaled({ head: 2.25, standoff: 1.1 });   /* head length, gap left before the tip */
-  /* Each bubble's rows of speech, as fractions of it; broken into `halting` dashes, or a
-     scribble of `zig` steps `scribble` high. */
+  var SIDE = { broca: 1, wernicke: -1 };
+  var ARROW = B.scaled({ head: 2.25, standoff: 1.1 });
   var SPEECH = { rows: [0.27, 0.5, 0.73], lastRow: 0.6, halting: 3, gap: 0.7 };
   var SCRIBBLE = B.scaled({ scribble: 1.3, zig: 1.3 });
-  /* The name's baseline on top; the drawing hangs below it, moved down as far. The line of
-     text's baseline is under the brain, in the drawing's own coordinates. The page is the
-     drawing's width (the 12 pt line fits well inside it) and ends under the line. */
   var NAME = { y: TEXT.name };
   var CAPTION = { y: BRAIN.y + B.height + ROW.line };
   var PAGE = { w: cm(4.0) * B.scale, h: NAME.y + CAPTION.y + TEXT.label / 3 };
 
-  /* 6 · Content ------------------------------------------------------------ */
+  /* 6 · Content */
   var COPY = {
     name:    'Speech areas',
     caption: [{ t: 'Damage', cls: 'fig-accent-primary' }, { t: ' → speech fails' }],
@@ -69,17 +51,13 @@
       + 'runs from each damaged region to the speech it breaks.'
   };
 
-  /* Seconds. Each region from its `start`: the lesion spreads over `spread`, its cracks run
-     out over `crack`, the arrow grows over `arrow`, and the bubble and text fade in over
-     `fade`. Playback holds at `hold`, after the first. */
   var ACT = { start: { broca: 0.1, wernicke: 1.8 }, spread: 0.5, crack: 0.3, arrow: 0.4,
               fade: 0.3, hold: 1.6, end: 3.3 };
 
-  /* 7 · Steps -------------------------------------------------------------- */
-  /* Two presses: the whole brain plays to Broca's damage and its speech, then Wernicke's. */
+  /* 7 · Steps */
   var PLAY = window.Figure.beats([{}, { dur: ACT.hold }, { dur: ACT.end - ACT.hold }]);
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -97,13 +75,12 @@
     return _geo;
   }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   function r(v) { return Math.round(v * 100) / 100; }
   function polyline(pts, close) {
     return pts.map(function (p, i) { return (i ? 'L ' : 'M ') + r(p.x) + ',' + r(p.y); }).join(' ') + (close ? ' Z' : '');
   }
 
-  /* The first `k` (0 → 1) of a polyline's length. */
   function partial(pts, k) {
     var lens = [0];
     for (var i = 1; i < pts.length; i++) lens.push(lens[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
@@ -114,8 +91,6 @@
     return out;
   }
 
-  /* A lesion `k` (0 → 1) spread from its centre: a ragged blot over the region, its points
-     placed on the brain; then `c` (0 → 1) of its jagged cracks, running out past its edge. */
   function lesion(fig, key, k, c) {
     var q = REGION[key], at = GEO().at;
     if (k > 0) fig.path(polyline(JAG.map(function (j, i) {
@@ -132,16 +107,12 @@
     });
   }
 
-
-  /* One row of speech, from x0 to x1 at y, broken the way that region's damage takes it. */
   function row(fig, key, x0, x1, y) {
     var paint = { fill: 'none', stroke: COLOR.speech, width: LINE.speech };
     if (key === 'broca') {
-      /* Halting: the row splits into short dashes with wide gaps. */
       var n = SPEECH.halting, cell = (x1 - x0) / n, dash = cell * (1 - SPEECH.gap);
       for (var i = 0; i < n; i++) fig.rule(x0 + i * cell, y, x0 + i * cell + dash, y, paint);
     } else {
-      /* Fluent but meaningless: the row runs on as a zigzag scribble. */
       var pts = [], steps = Math.max(1, Math.round((x1 - x0) / SCRIBBLE.zig));
       for (var j = 0; j <= steps; j++) {
         pts.push({ x: x0 + (x1 - x0) * j / steps, y: y + (j % 2 ? 1 : -1) * SCRIBBLE.scribble * (j % 3 ? 1 : 0.5) });
@@ -165,7 +136,6 @@
     });
   }
 
-  /* The arrow from a lesion towards its bubble's tip, `k` (0 → 1) of the way grown. */
   function arrow(fig, key, k) {
     var g = GEO(), a = g.region[key], z = g.bubble[key].tip;
     var dx = z.x - a.x, dy = z.y - a.y, len = Math.hypot(dx, dy), ux = dx / len, uy = dy / len;
@@ -176,11 +146,9 @@
       { x: back.x + uy * h * 0.6, y: back.y - ux * h * 0.6 }], true), { fill: COLOR.damage });
   }
 
-  /* The brain, its lesions and bubbles, and the line of text, in the drawing's coordinates. */
   function scene(fig, step) {
     var t = PLAY.at(step).t, ease = window.Figure.ease;
     fig.nestModule(window.BrainFigure, { x: BRAIN.x, y: BRAIN.y });
-    /* The caption arrives with the first bubble. */
     ['broca', 'wernicke'].forEach(function (key, i) {
       var t0 = ACT.start[key], t1 = t0 + ACT.spread, t2 = t1 + ACT.crack, t3 = t2 + ACT.arrow;
       lesion(fig, key, ease(t, t0, ACT.spread), ease(t, t1, ACT.crack));
@@ -197,6 +165,7 @@
     fig.nest({ x: 0, y: NAME.y }, function (f) { scene(f, step); });
   }
 
+  /* Figure · 4.0 × 2.4 cm · played, 2 presses · two brain regions for speech */
   window.BrocaWernickeFigure = {
     width: PAGE.w, height: PAGE.h,
     title: 'Broca and Wernicke', name: 'broca-wernicke', className: 'broca-wernicke-fig',

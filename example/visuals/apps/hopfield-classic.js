@@ -1,21 +1,20 @@
 /* Hopfield classic, a project app: a live 1982 Hopfield network on a wash, using exactly the deck's
    three equations: ±1 units, Hebbian weights, and asynchronous sign updates. It settles into one
    of its stored shapes, or into a false memory. Moving the cursor or a finger erases units, holding
-   Shift draws them, and entering the scramble box damages a different stored shape once.
-   Exposes window.HopfieldClassic.render(), placed as a hero `background`. */
+   Shift draws them, and entering the scramble box damages a different stored shape once. A hero
+   background. */
 (function () {
   var COLS = 35;
   var SIZE = COLS * COLS;
-  var UPDATES = Math.round(SIZE / 80);   /* units updated per step, so a full sweep takes about 1.3 s */
-  var STEP = 1 / 60;                     /* seconds per simulation step */
-  var DAMAGE = 0.3;                      /* share of a shape's units flipped by a scramble */
-  var DISSOLVE_STEPS = 70;               /* about a second */
-  var RECALLED = 0.9;                    /* overlap with a stored shape that counts as recalling it */
-  var CURSOR = { radius: COLS * 0.2, fullSpeed: 0.7, rate: 0.6, held: 0.7 };   /* radius and speed in cells */
+  var UPDATES = Math.round(SIZE / 80);
+  var STEP = 1 / 60;
+  var DAMAGE = 0.3;
+  var DISSOLVE_STEPS = 70;
+  var RECALLED = 0.9;
+  var CURSOR = { radius: COLS * 0.2, fullSpeed: 0.7, rate: 0.6, held: 0.7 };
 
-  /* The shapes the network remembers, each drawn white on black in a -0.5 to 0.5 box. The classic
-     rule needs shapes about half on that overlap little (here 0.2 at most); pictures that are mostly
-     off blend into a false memory deeper than any of them. */
+  /* The classic rule needs shapes about half on that overlap little; mostly-off pictures blend
+     into a false memory deeper than any of them. */
   var SHAPES = [
     function hourglass(c) {
       polygon(c, [[-0.5, -0.5], [0.5, -0.5], [0, 0], [0.5, 0.5], [-0.5, 0.5], [0, 0]]);
@@ -45,7 +44,6 @@
     c.fill();
   }
 
-  /* A shape on the grid as ξ: +1 where it is drawn, -1 elsewhere. */
   function storedPattern(shape) {
     var sheet = document.createElement('canvas');
     sheet.width = COLS;
@@ -107,13 +105,11 @@
       return -(sum - count * SIZE) / 2;
     }
 
-    /* Settled when no unit would change: every sum agrees with its unit, or is zero. */
     function settled() {
       for (var i = 0; i < SIZE; i++) if (sumAt(i) * state[i] < 0) return false;
       return true;
     }
 
-    /* Another stored shape with DAMAGE of its units flipped, which the state dissolves into. */
     function scramble(instant) {
       var closest = 0;
       for (var m = 1; m < count; m++) if (overlap[m] > overlap[closest]) closest = m;
@@ -127,7 +123,6 @@
       }
     }
 
-    /* Turns the units near the cursor off, or on while Shift is held, each with a chance by distance. */
     function disturb(cursor) {
       var moved = Math.hypot(cursor.dx, cursor.dy);
       var rect = canvas.getBoundingClientRect();
@@ -184,7 +179,7 @@
       return 'Steady state: a false memory';
     }
 
-    /* Sizes the canvas to its real size on screen, which follows Reveal's scaling; skipped while hidden. */
+    /* The canvas's size on screen follows Reveal's scaling. */
     function draw() {
       var width = Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1));
       if (width === 0) return;
@@ -238,7 +233,7 @@
   window.addEventListener('keydown', function (e) { if (e.key === 'Shift') cursor.drawing = true; });
   window.addEventListener('keyup', function (e) { if (e.key === 'Shift') cursor.drawing = false; });
   window.addEventListener('blur', function () { cursor.drawing = false; });
-  /* A finger has no position between touches, so a touch starts from where it lands. */
+  /* A finger has no position between touches. */
   document.addEventListener('pointerdown', function (e) {
     cursor.x = e.clientX;
     cursor.y = e.clientY;

@@ -1,17 +1,14 @@
 /* Dot product, a project app: vectors w and x on the plane, set by four sliders, with the
    projection of x onto w drawn as a dotted right triangle and a faded bar along w, the angle θ
-   between them marked by an arc, and cos θ, the projection's length, and x · w shown live.
-   Exposes window.DotProduct.render(spec), placed with an `app` block, and redraws on slider input;
-   also its plane drawing, `plane(state, unit)`: a square of side `side(unit)` points, `unit` points
-   per unit length (its own `unit` when left out); strokes, heads, and θ keep their size at any unit. */
+   between them marked by an arc, and cos θ, the projection's length, and x · w shown live. */
 (function () {
   var START = { wLength: 1, wAngle: 0, xLength: 1, xAngle: 90 };
-  var SIZE = 240;                 /* plane side, in points */
-  var UNIT = 56;                  /* points per unit length; a length-2 vector nearly reaches the edge */
+  var SIZE = 240;
+  var UNIT = 56;
   var HEAD = { length: 10, half: 4.5 };
-  var CORNER = 7;                 /* side of the right-angle marker */
-  var BAR = { offset: 6, slide: 12 };    /* bar's distance beside w's line; how close x comes before it slides across */
-  var ARC = { radius: 24, label: 13, fade: 20 };   /* θ arc radius, label distance past it, degrees from 0° or 180° it fades over */
+  var CORNER = 7;
+  var BAR = { offset: 6, slide: 12 };
+  var ARC = { radius: 24, label: 13, fade: 20 };
 
   var CONTROLS = [
     { key: 'wLength', label: 'Length of', vector: 'w', min: 0, max: 2, step: 0.01 },
@@ -25,11 +22,9 @@
     return { x: length * Math.cos(a), y: length * Math.sin(a) };
   }
 
-  /* The plane's side at `unit` points per unit length, and the geometry every drawing step reads. */
   function sideAt(unit) { return SIZE * unit / UNIT; }
   function geometry(unit) { return { unit: unit, size: sideAt(unit), mid: sideAt(unit) / 2 }; }
 
-  /* Plane coordinates to SVG points: origin in the middle, y up. */
   function pt(g, v) { return [g.mid + v.x * g.unit, g.mid - v.y * g.unit]; }
   function r(n) { return Math.round(n * 100) / 100; }
   function line(a, b, cls) {
@@ -47,7 +42,6 @@
     return out;
   }
 
-  /* An arrow from the origin: a shaft stopping short of the tip, and a filled head. */
   function arrow(g, v, cls) {
     var o = pt(g, { x: 0, y: 0 }), t = pt(g, v);
     var dx = t[0] - o[0], dy = t[1] - o[1], len = Math.hypot(dx, dy);
@@ -61,9 +55,6 @@
       + '</g>';
   }
 
-  /* The right triangle: origin to the foot of x on w's line, the foot up to x, and the corner mark.
-     Beside w's line, on the side away from x, a bar in x's hue spans the projection itself; as x
-     nears the line, the bar slides onto it and across, rather than jumping sides. */
   function projection(g, w, x) {
     var wl = Math.hypot(w.x, w.y);
     if (wl === 0) return '';
@@ -74,7 +65,7 @@
     var out = line(pt(g, { x: 0, y: 0 }), pt(g, foot), 'dot-product-projection')
       + line(pt(g, foot), pt(g, x), 'dot-product-projection');
     if (Math.abs(along) * g.unit >= 1) {
-      var across = u.x * x.y - u.y * x.x;   /* x's signed distance from w's line, counterclockwise positive */
+      var across = u.x * x.y - u.y * x.x;
       var shift = -BAR.offset * Math.max(-1, Math.min(1, across * g.unit / BAR.slide)) / g.unit;
       var o = { x: -u.y * shift, y: u.x * shift };
       out += line(pt(g, o), pt(g, { x: foot.x + o.x, y: foot.y + o.y }), 'dot-product-shadow is-x');
@@ -91,15 +82,12 @@
     return out;
   }
 
-  /* θ in degrees, 0 to 180, and whether it opens counterclockwise from w; null without two vectors. */
   function angle(s) {
     if (s.wLength === 0 || s.xLength === 0) return null;
     var turn = ((s.xAngle - s.wAngle) % 360 + 360) % 360;
     return turn <= 180 ? { deg: turn, ccw: true } : { deg: 360 - turn, ccw: false };
   }
 
-  /* The arc from w to x through θ, inside the shorter vector, with θ written at its middle. It fades
-     out near 0°, where the vectors overlap, and near 180°, where it changes side. */
   function thetaArc(g, s) {
     var t = angle(s);
     var fade = t ? Math.min(1, t.deg / ARC.fade, (180 - t.deg) / ARC.fade) : 0;
@@ -129,7 +117,6 @@
     var t = angle(s);
     return t ? fixed(Math.cos(t.deg * Math.PI / 180)) : '–';
   }
-  /* ‖x‖ cos θ: how far x reaches along w, which has no direction while w has no length. */
   function reach(s) {
     var t = angle(s);
     if (s.wLength === 0) return '–';
@@ -142,7 +129,6 @@
   }
 
   function shown(c, v) { return c.step < 1 ? Number(v).toFixed(2) : v + '°'; }
-  /* How far along its track a slider sits, which its track paints in the vector's hue. */
   function fill(c, v) { return '--dot-product-fill:' + r((v - c.min) / (c.max - c.min) * 100) + '%'; }
 
   function render() {

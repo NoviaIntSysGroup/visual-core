@@ -1,10 +1,7 @@
-/* Shared inline SVG icon geometry. Each icon is drawn in a ~0 0 100 100 box and
-   records `box: [x, y, w, h]`, stroke included (see tools/icon-metrics.js); place()
-   scales its longer side to FIT and centres it. Stroke widths are theme-absolute
-   unless `fixedStroke: false`. flat-icons.js and a project's own extensions extend this registry. */
+/* Icons: the inline SVG icon registry, each icon drawn in a 0 0 100 100 box.
+   Exposes window.Icons: place(name, x, y, size, className, opts), svg(name, label,
+   opts), extend(map), icons, FIT. */
 (function () {
-  /* Span of the longer icon side inside the 100-unit placement box. 84 leaves 8
-     units of clear space on every side, so no icon touches its node frame. */
   var FIT = 84;
 
   var ICONS = {
@@ -17,8 +14,6 @@
         + '</g>'
     },
 
-    /* The box is the full ink, antenna included, so the robot's visual mass sits
-       centred beside other icons. */
     robot: {
       box: [6, -0.5, 88, 80.5],
       svg: ''
@@ -150,10 +145,7 @@
         + '</g>'
     },
 
-    /* A pair: `lock` is fixed, `unlock` swappable. They share body and keyhole, so
-       the shackle is the only difference; the open one breaks off high above the
-       body. Both record `unlock`'s taller box so the shared body renders at one size,
-       which makes `lock` measure DIFF on purpose (see icon-metrics.js). */
+    // Records `unlock`'s box, so icon-metrics.js reports DIFF for it on purpose
     lock: {
       box: [19, 15, 62, 70],
       svg: ''
@@ -174,11 +166,6 @@
         + '</g>'
     },
 
-    /* Artificial neural network: a 2 → 3 → 2 MLP, fully connected. The
-       "learned, not coded" counterpart to the `code` icon. Wires stop at each
-       node's ring (shortened by its radius) instead of running center-to-
-       center, so an open node reads as a clean ring rather than a line
-       drawn straight through it. */
     ann: {
       box: [8, 15, 84, 70],
       svg: ''
@@ -203,11 +190,6 @@
         + '</g>'
     },
 
-    /* Toolbox: a carry handle over a latched case — denotes resources. The
-       case is an outline, not a filled card: a tint that recolours the
-       stroke but not the fill (the image block's flat white-on-wash icons) would
-       otherwise paint the latch the same white as the case body and erase
-       it. */
     toolbox: {
       box: [7, 10, 86, 78],
       svg: ''
@@ -230,9 +212,6 @@
         + '</g>'
     },
 
-    /* Chip: a hollow package outline (not a filled card — see toolbox's
-       comment on why) plus 8 pins — the contour and legs are enough to read
-       as a chip on their own. */
     chip: {
       box: [15, 15, 70, 70],
       svg: ''
@@ -247,9 +226,7 @@
         + '</g>'
     },
 
-    /* Horseshoe magnet: a solid band traced as one path (outer and inner arcs wound
-       opposite ways, so the nonzero rule cuts the channel), with outline-only pole
-       caps. The bend is a true semicircle. The opening faces left. */
+    // Outer and inner arcs wound opposite ways, so the nonzero fill rule cuts the channel
     magnet: {
       box: [17, 23, 71, 54],
       svg: ''
@@ -262,9 +239,6 @@
         + '</g>'
     },
 
-    /* Compass: the needle sits ~60 deg off north, baked in. Its halves share one
-       stroked diamond with a fill over the north half, so both halves are the same
-       size. The "N" sits inside the ring, clear of its inner edge. */
     compass: {
       box: [7, 7, 86, 86],
       svg: ''
@@ -281,9 +255,6 @@
         + '<circle class="icon-fill" cx="50" cy="50" r="4"/>'
     },
 
-    /* Ship in side view: a solid hull under a two-tier superstructure and a
-       funnel, riding on one wave line. The hull is filled so the mark keeps its
-       weight at small placement sizes. */
     ship: {
       box: [2.5, 24, 95, 69],
       svg: ''
@@ -296,8 +267,6 @@
         + '</g>'
     },
 
-    /* A struck-through picture frame: the stand-in for a picture or clip that could
-       not load. Placed alone at any size, so its stroke scales with it. */
     'media-missing': {
       box: [9, 11, 82, 78],
       fixedStroke: false,
@@ -310,8 +279,6 @@
         + '</g>'
     },
 
-    /* The mental abilities, one each, for a row of them: moving, sensing,
-       remembering, learning, reasoning and being aware. Conversing is `chat`. */
     moving: {
       box: [15, 8, 56, 83],
       svg: ''
@@ -334,7 +301,6 @@
         + '<circle class="icon-fill" cx="50" cy="50" r="6"/>'
     },
 
-    /* A clock face with an arrow turning back: going back in time. */
     remembering: {
       box: [15, 17, 70, 70],
       svg: ''
@@ -346,7 +312,6 @@
         + '</g>'
     },
 
-    /* A mortarboard: a graduate's cap with its tassel. */
     learning: {
       box: [7, 19, 86, 57.5],
       svg: ''
@@ -357,7 +322,6 @@
         + '</g>'
     },
 
-    /* A light bulb: an idea worked out. */
     reasoning: {
       box: [21, 11, 58, 83],
       svg: ''
@@ -368,7 +332,6 @@
         + '</g>'
     },
 
-    /* A head in profile with a dot inside: a self that knows it is there. */
     'being-aware': {
       box: [17, 9, 72, 84],
       svg: ''
@@ -379,10 +342,6 @@
     }
   };
 
-  /* '-flat' variants: same geometry, proportional stroke instead of pinned —
-     for a large standalone placement (an image slot) rather than a member
-     of a diagram's sized-for-hierarchy icon set. Derived so the two can never
-     drift apart. */
   ['ann', 'chip', 'key', 'toolbox', 'compass', 'magnet'].forEach(function (name) {
     ICONS[name + '-flat'] = Object.assign({}, ICONS[name], { fixedStroke: false });
   });
@@ -408,9 +367,6 @@
     return String(v).replace(/"/g, '&quot;');
   }
 
-  /* Colour overrides, plus, when `fixedStroke` (default true), the theme's absolute
-     stroke widths divided by the placement scale. `fixedStroke: false` leaves the
-     icons.css fallback, so the stroke scales with the icon. */
   function styleAttr(scale, appearance, fixedStroke) {
     var parts = fixedStroke === false ? [] : STROKE_VARS.map(function (v) {
       return v[0] + ':calc(var(' + v[1] + ', ' + v[2] + ') / ' + n(scale) + ')';
@@ -423,8 +379,6 @@
     return ' style="' + parts.join(';') + '"';
   }
 
-  /* Draw `name` into the size x size box at (x, y), fitted and centred by its
-     recorded box. Sizes are in the caller's coordinate space. */
   function place(name, x, y, size, className, opts) {
     if (className && typeof className === 'object') {
       opts = className;
@@ -433,9 +387,7 @@
     opts = opts || {};
     var icon = ICONS[name];
     if (!icon) return '';
-    /* A brand mark records a viewBox where a house icon records an ink box; the fit
-       is the same, so a logo lands at the same optical size. It gets no --icon-*
-       vars, since a trademark is never recoloured, so `appearance` is a no-op on it. */
+    // A trademark is never recoloured, so a brand mark gets no --icon-* vars
     var brand = !!icon.viewBox;
     var b = brand ? icon.viewBox : icon.box;
     var scale = (size / 100) * (FIT / Math.max(b[2], b[3]));
@@ -450,16 +402,8 @@
       + '</g>';
   }
 
-  /* Span of the longer icon side inside the standalone svg()'s own 100-unit
-     frame. Unlike FIT above, this reserves no clear space: place() embeds an
-     icon inside a parent shape (a diagram node) that needs room around it,
-     while svg() is the whole element — its caller (the image block) already
-     puts the padding and border on the cell, so the icon may fill it. */
   var SVG_FIT = 100;
 
-  /* A standalone `<svg viewBox="0 0 100 100">`, fitted like place(), for HTML
-     contexts such as the image block. `label` names it for assistive tech; without
-     one it is hidden as decoration. */
   function svg(name, label, opts) {
     opts = opts || {};
     var icon = ICONS[name];
@@ -479,10 +423,6 @@
       + '</g></svg>';
   }
 
-  /* Registers an extension's icons into this registry — what flat-icons.js
-     and a project's own extensions do with their own map of entries after this
-     file has loaded, so e.g. `icon: 'my-mark'` or `icon: 'domain-knowledge'` works
-     exactly like a hand-authored house icon above, with no other code change. */
   function extend(map) {
     Object.keys(map).forEach(function (name) { ICONS[name] = map[name]; });
   }

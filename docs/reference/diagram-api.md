@@ -26,6 +26,7 @@ Every call below that takes a point accepts any of these:
 | `['a.e', { dx: GAP, dy: 0 }]` | an anchor, moved |
 | `{ x: 10, y: 20 }` | a coordinate |
 
+- `d.at(p)` gives the point as `{ x, y }`.
 - `d.cross(p, q)` gives the x of `p` and the y of `q`: TikZ's `(p |- q)`.
 - `d.between(p, q, t)` gives the point `t` of the way from `p` to `q`, halfway without `t`.
 - `d.point(name, p)` names a point, as TikZ's `\coordinate` does.
@@ -36,23 +37,20 @@ one.
 
 ## Placing One Node From Another
 
-`node` takes the top-left corner, so a relative position is a `cross` of two anchors:
+`at` places a node by a point instead of `x`, `y`: its centre goes there, or the anchor that
+`anchor` names:
 
 ```js
-// right of a, tops level
-var p = d.cross(['a.e', { dx: GAP }], 'a.n');
-// right of a, centres level, for a node of height H
-var p = d.cross(['a.e', { dx: GAP }], ['a.e', { dy: -H / 2 }]);
+// right of a, centres level
+d.node('b', { at: ['a.e', { dx: GAP }], anchor: 'w', w: W, h: H, frame: true });
 // below a, left sides level
-var p = d.cross('a.w', ['a.s', { dy: GAP }]);
+d.node('b', { at: ['a.sw', { dy: GAP }], anchor: 'nw', w: W, h: H });
 // level with the top of a, and with the left side of b
-var p = d.cross('b.w', 'a.n');
-
-d.node('b', { x: p.x, y: p.y, w: W, h: H, frame: true });
+d.node('c', { at: d.cross('b.w', 'a.n'), anchor: 'nw', w: W, h: H });
 ```
 
 For a chain, loop over the content and place each node from the one before. For a column of `n`
-nodes centred on `a`, move the second anchor by `dy: (i - (n - 1) / 2) * PITCH - H / 2`.
+nodes centred on `a`, use `at: ['a', { dy: (i - (n - 1) / 2) * PITCH }]`.
 
 ## Nodes
 
@@ -61,6 +59,7 @@ nodes centred on `a`, move the second anchor by `dy: (i - (n - 1) / 2) * PITCH -
 | Field | Meaning |
 |---|---|
 | `x`, `y`, `w`, `h` | top-left corner and size |
+| `at`, `anchor` | instead of `x`, `y`: the point where the node's centre, or the named anchor, goes |
 | `shape` | `'rect'` (default), `'circle'` or `'ellipse'` |
 | `frame` | `true` draws the border and fill |
 | `radius` | corner radius of the frame |

@@ -1,40 +1,40 @@
-/* README figures — figure composition modules, all 17.2 cm wide so they show at one scale.
-   ReadmeHeroDrawingFigure: 3 × 2 cm, a small three-node diagram: the drawing every figure reuses.
-   ReadmeSlideFigure: 5.6 × 3.15 cm, that drawing on a 16:9 slide.
+/* README figures — figure modules, all one width so they show at one scale.
+   ReadmeHeroDrawingFigure: a small three-node diagram: the drawing every figure reuses.
+   ReadmeSlideFigure: that drawing on a 16:9 slide.
    ReadmeHeroFigure: the drawing framed as a web page, a slide, and a printed page, the core's name
    below; on the slide, a human's and an agent's cursor work on it together.
    ReadmeHowFigure: what decks and figures share, the two kits, and the decks and figures they make.
    ReadmeReuseFigure: one figure module, used on a slide, inside another figure, and as a file.
    ReadmeProjectsFigure: the core repo, and two project repos that hold it as a subtree. */
 (function () {
-  /* 1 · Imports ----------------------------------------------------------- */
+  /* 1 · Imports */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
 
-  /* 2 · Canvas ------------------------------------------------------------ */
+  /* 2 · Canvas */
   var PAGE = {
     w:        cm(17.2),
-    margin:   cm(0.8),   /* page edge -> outermost content */
-    radius:   cm(0.35),  /* the page's rounded corners, so each README image reads as a card */
-    labelGap: cm(0.65),  /* hero: frame bottom -> label baseline */
-    nameGap:  cm(1.45)   /* hero: label baseline -> name baseline */
+    margin:   cm(0.8),
+    radius:   cm(0.35),
+    labelGap: cm(0.65),
+    nameGap:  cm(1.45)
   };
-  var DRAWING = { w: cm(3), h: cm(2), scale: 0.8 };   /* scale: the same in every hero frame, so it reads as one drawing */
+  var DRAWING = { w: cm(3), h: cm(2), scale: 0.8 };
 
-  /* 3 · Type -------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = {
     label: TYPE.title.size * 1.3, name: TYPE.title.size * 2.8, tag: TYPE.title.size * 1.3,
     title: TYPE.title.size * 1.1, detail: TYPE.label.size * 0.9
   };
   var ROW = {
-    tagDrop: TEXT.tag * 0.35,      /* tag's vertical centre -> its text baseline */
-    rowDrop: TEXT.detail * 0.35,   /* a list row's vertical centre -> its text baseline */
-    detail:  TEXT.detail * 1.4,    /* baseline to baseline: title -> detail, detail -> detail */
-    ascent:  0.75,                 /* a line's top -> its baseline, in font sizes */
-    descent: 0.25                  /* a line's baseline -> its bottom, in font sizes */
+    tagDrop: TEXT.tag * 0.35,
+    rowDrop: TEXT.detail * 0.35,
+    detail:  TEXT.detail * 1.4,
+    ascent:  0.75,
+    descent: 0.25
   };
 
-  /* 4 · Colour ------------------------------------------------------------ */
+  /* 4 · Colour */
   var COLOR = {
     frame: 'var(--text)', ink: 'var(--text)', bar: 'var(--graphic-neutral)',
     sheet: 'var(--graphic-soft)', edge: 'var(--text)', quiet: 'var(--edges)',
@@ -42,7 +42,6 @@
     human: 'var(--accent-strong)', agent: 'var(--text)', outline: 'var(--background-plain)',
     pull: 'var(--graphic-primary)', push: 'var(--graphic-tertiary)'
   };
-  /* A box's hue: its stroke, and its fill. */
   var HUE = {
     loads:   { stroke: 'var(--graphic-tertiary)',  fill: 'var(--graphic-tertiary-tint)' },
     kit:     { stroke: 'var(--graphic-primary)',   fill: 'var(--graphic-primary-tint)' },
@@ -51,58 +50,53 @@
     core:    { stroke: 'var(--graphic-primary)',   fill: 'var(--graphic-primary-tint)' }
   };
 
-  /* 5 · Layout knobs ------------------------------------------------------ */
+  /* 5 · Layout */
   var LINE  = { frame: 'var(--line-width-very-strong)', thin: 'var(--line-width)', strong: 'var(--line-width-strong)' };
   var NODE  = { r: cm(0.36) };
-  /* The three nodes' centres inside the drawing, as fractions of its width and height. */
   var SPOTS = [[0.2, 0.5], [0.8, 0.22], [0.8, 0.78]];
-  /* The hero's frames, bottom-aligned, one gap apart. */
   var FRAME = {
     web:   { w: cm(4.6), h: cm(3.6) },
     slide: { w: cm(5.6), h: cm(3.15) },
     paper: { w: cm(3.0), h: cm(4.2) },
     radius: cm(0.12),
-    inset:  cm(0.3)    /* frame edge -> its content */
+    inset:  cm(0.3)
   };
   var WEB   = { bar: cm(0.55), dot: cm(0.07), dotPitch: cm(0.22), address: cm(0.24) };
   var SLIDE = { title: { w: cm(2.2), h: cm(0.24) }, progress: cm(0.09) };
   var PAPER = { line: cm(0.09), pitch: cm(0.2), above: 3, below: 5, caption: 0.6, drawGap: cm(0.15) };
-  /* A pointer of height h, its tip at (0, 0), as fractions of h. */
   var POINTER = [[0, 0], [0, 0.78], [0.21, 0.6], [0.34, 0.9], [0.45, 0.85], [0.32, 0.56], [0.58, 0.56]];
   var CURSOR = {
     h:    cm(0.8),
-    tag:  { dx: cm(0.36), dy: cm(0.5), h: cm(0.62), pad: cm(0.18) },   /* tag's top-left, from the tip */
-    /* Where each tip rests, in the drawing's fractions: on the lower-right rim of the blue node
-       (human) and of the green one (agent), so neither pointer hides a node. */
+    tag:  { dx: cm(0.36), dy: cm(0.5), h: cm(0.62), pad: cm(0.18) },
     human: [0.304, 0.59], agent: [0.885, 0.35],
-    shift: cm(0.45)   /* the hero slide's drawing, moved left so the agent's tag stays inside the frame */
+    shift: cm(0.45)
   };
-  var BOX = { padX: cm(0.3), padY: cm(0.25), radius: cm(0.12) };   /* every titled box */
+  var BOX = { padX: cm(0.3), padY: cm(0.25), radius: cm(0.12) };
   var HOW = {
-    bandPad: cm(0.3),   /* band edge -> its heading and boxes */
-    headGap: cm(0.2),   /* band heading bottom -> boxes top */
-    colGap:  cm(0.5),   /* between the three columns */
-    rowGap:  cm(0.9)    /* band -> kits -> outputs */
+    bandPad: cm(0.3),
+    headGap: cm(0.2),
+    colGap:  cm(0.5),
+    rowGap:  cm(0.9)
   };
   var REUSE = {
     cardW:    cm(4.4),
-    trunk:    cm(1.8),    /* card right -> target frames left */
+    trunk:    cm(1.8),
     frameW:   cm(3.6),
     rowGap:   cm(0.45),
-    textGap:  cm(0.4),    /* target frame right -> its text */
-    drawGap:  cm(0.2),    /* card's text bottom -> its drawing */
-    nested:   0.4,        /* the drawing's scale inside the other figure */
+    textGap:  cm(0.4),
+    drawGap:  cm(0.2),
+    nested:   0.4,
     chip:     { w: cm(0.95), h: cm(1.2), gap: cm(0.35), fold: cm(0.25) },
     other:    { h: cm(2.0) }
   };
   var PROJ = {
     coreW: cm(4.6), projW: cm(6.4),
-    rowH:  cm(0.55),    /* one folder row in a project */
-    gap:   cm(0.6),     /* between the two projects */
-    split: cm(0.12)     /* a project's pull and push arrows: each this far off its core/ row's centre */
+    rowH:  cm(0.55),
+    gap:   cm(0.6),
+    split: cm(0.12)
   };
 
-  /* 6 · Content ----------------------------------------------------------- */
+  /* 6 · Content */
   var COPY = {
     frames: [
       { id: 'web',   label: 'Web' },
@@ -171,8 +165,7 @@
     }
   };
 
-  /* 8 · Derived ----------------------------------------------------------- */
-  /* A titled box's height, for a title and n detail lines. */
+  /* 8 · Derived */
   function boxH(n) {
     return 2 * BOX.padY + ROW.ascent * TEXT.title + n * ROW.detail + ROW.descent * TEXT.detail;
   }
@@ -231,7 +224,6 @@
     var repos = COPY.projects.repos.map(function (r, i) {
       return { x: x, y: PAGE.margin + i * (projH + PROJ.gap), w: PROJ.projW, h: projH };
     });
-    /* The core box reaches just past the last project's core/ row, so every arrow runs straight. */
     var lastRow = repos[repos.length - 1].y + boxH(1) + PROJ.rowH;
     var core = { x: PAGE.margin, y: PAGE.margin, w: PROJ.coreW,
       h: Math.max(boxH(COPY.projects.core.detail.length + 1 + COPY.projects.core.folders.length), lastRow + BOX.padY - PAGE.margin) };
@@ -240,9 +232,7 @@
     return _proj;
   }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
-
-  /* ---- The shared drawing, and the frames it is shown in ---- */
+  /* 9 · Helpers, draw, export */
   function drawDrawing(fig) {
     var d = window.Diagram.create(DRAWING.w, DRAWING.h, { className: 'readme-hero-drawing', ariaLabel: COPY.aria.drawing });
     SPOTS.forEach(function (p, i) {
@@ -256,7 +246,6 @@
     fig.place(d.render('readme-hero-drawing'), { x: 0, y: 0, w: DRAWING.w });
   }
 
-  /* The shared drawing at scale s, centred in the area. Returns a function from the drawing's fractions to the page. */
   function nestDrawing(fig, area, s) {
     s = s || DRAWING.scale;
     var x = area.x + (area.w - DRAWING.w * s) / 2, y = area.y + (area.h - DRAWING.h * s) / 2;
@@ -271,7 +260,6 @@
     return _ctx.measureText(t).width;
   }
 
-  /* A collaboration cursor: a pointer with its tip at `tip`, and a tag naming who holds it. */
   function cursor(fig, tip, who) {
     var d = POINTER.map(function (p, i) {
       return (i ? 'L' : 'M') + (tip[0] + p[0] * CURSOR.h) + ' ' + (tip[1] + p[1] * CURSOR.h);
@@ -296,7 +284,6 @@
       + ' a' + r + ' ' + r + ' 0 1 0 ' + -2 * r + ' 0 Z', { fill: fill });
   }
 
-  /* A browser window: a top bar with three dots and an address field, the drawing below. */
   function web(fig, b) {
     sheet(fig, b);
     fig.rule(b.x, b.y + WEB.bar, b.x + b.w, b.y + WEB.bar, { stroke: COLOR.frame, width: LINE.thin });
@@ -308,8 +295,6 @@
       w: b.w - 2 * FRAME.inset, h: b.h - WEB.bar - 2 * FRAME.inset });
   }
 
-  /* A 16:9 slide: a title, the drawing (moved left by shift), a progress bar along the bottom edge.
-     Returns the drawing's `at`. */
   function slide(fig, b, shift) {
     sheet(fig, b);
     var top = b.y + FRAME.inset;
@@ -320,7 +305,6 @@
     return nestDrawing(fig, { x: b.x + FRAME.inset - (shift || 0), y: areaY, w: b.w - 2 * FRAME.inset, h: progressY - FRAME.inset - areaY });
   }
 
-  /* A printed page: text lines, the drawing as a figure with a caption line, more text lines. */
   function paper(fig, b) {
     sheet(fig, b);
     var x = b.x + FRAME.inset, w = b.w - 2 * FRAME.inset, y = b.y + FRAME.inset;
@@ -336,14 +320,11 @@
     nestDrawing(fig, { x: x, y: aboveEnd + PAPER.drawGap, w: w, h: captionY - PAPER.drawGap - aboveEnd - PAPER.drawGap });
   }
 
-  /* ---- Titled boxes, for the README's explanatory figures ---- */
-  /* A framed box in the diagram, for arrows to reach by its id. */
   function boxNode(d, id, b, hue) {
     d.node(id, { x: b.x, y: b.y, w: b.w, h: b.h, frame: !!hue, radius: BOX.radius,
       appearance: hue ? { stroke: hue.stroke, fill: hue.fill } : null });
   }
 
-  /* A bold title and detail lines, from the box's top-left. */
   function titled(fig, b, title, detail) {
     var x = b.x + BOX.padX, y = b.y + BOX.padY + ROW.ascent * TEXT.title;
     fig.text(title, { x: x, y: y, align: 'start', role: 'title', size: TEXT.title });
@@ -356,7 +337,6 @@
     fig.text(text, { x: x, y: y, role: 'subtitle', size: TEXT.detail });
   }
 
-  /* ---- Hero ---- */
   function drawHero(fig) {
     var g = HERO();
     web(fig, g.box.web);
@@ -371,14 +351,12 @@
     fig.text(COPY.name, { x: PAGE.w / 2, y: g.nameY, role: 'title', size: TEXT.name });
   }
 
-  /* ---- How it works: a band of what every page loads, the two kits, the two outputs ---- */
   function drawHow(fig) {
     var g = HOWGEO(), c = COPY.how;
     var d = window.Diagram.create(PAGE.w, g.h, { className: 'readme-how', ariaLabel: COPY.aria.how });
     boxNode(d, 'band', g.band, HUE.plain);
     var boxes = [];
     c.loads.forEach(function (it, i) { boxes.push([it, { x: g.colX[i], y: g.loadsY, w: g.colW, h: boxH(1) }, HUE.loads]); });
-    /* Decks sit under the first column, figures under the last; the middle column carries the import. */
     [0, 2].forEach(function (col, i) {
       boxes.push([c.kits[i], { x: g.colX[col], y: g.kitsY, w: g.colW, h: boxH(1) }, HUE.kit]);
       boxes.push([c.outputs[i], { x: g.colX[col], y: g.outY, w: g.colW, h: boxH(2) }, HUE.output]);
@@ -400,8 +378,6 @@
     arrowLabel(fig, c.imported, PAGE.w / 2, g.outY + boxH(2) / 2 - ROW.detail / 2);
   }
 
-  /* ---- Reuse: one module card, arrows to a slide, another figure, and files ---- */
-  /* Another figure: panel a holds the drawing, panel b a few bars. */
   function otherFigure(fig, b) {
     sheet(fig, b);
     var half = b.w / 2;
@@ -419,7 +395,6 @@
     fig.rule(b.x + half + FRAME.inset, base, b.x + b.w - FRAME.inset, base, { stroke: COLOR.frame, width: LINE.thin });
   }
 
-  /* Three files, each a page with a folded corner and its format. */
   function files(fig, x, y) {
     var c = REUSE.chip;
     COPY.reuse.files.forEach(function (name, i) {
@@ -455,14 +430,13 @@
     });
   }
 
-  /* ---- Projects: the core repo, two project repos holding it as core/, subtree arrows ---- */
   function drawProjects(fig) {
     var g = PROJGEO(), c = COPY.projects;
     var d = window.Diagram.create(PAGE.w, g.h, { className: 'readme-projects', ariaLabel: COPY.aria.projects });
     boxNode(d, 'core', g.core, HUE.core);
     g.repos.forEach(function (b, i) { boxNode(d, 'repo' + i, b, HUE.plain); });
     var coreRight = g.core.x + g.core.w;
-    var rowCy = function (b) { return b.y + boxH(1) + PROJ.rowH / 2; };   /* the core/ row, the first */
+    var rowCy = function (b) { return b.y + boxH(1) + PROJ.rowH / 2; };
     var line = function (color) { return { arrow: true, appearance: { color: color, width: LINE.frame } }; };
     g.repos.forEach(function (b) {
       var cy = rowCy(b);
@@ -487,6 +461,7 @@
     });
   }
 
+  /* Figure · 3.0 × 2.0 cm · still · a small three-node diagram */
   window.ReadmeHeroDrawingFigure = {
     width: DRAWING.w, height: DRAWING.h,
     title: 'README Hero Drawing', name: 'readme-hero-drawing', className: 'readme-hero-drawing-fig',
@@ -494,6 +469,7 @@
     draw: drawDrawing
   };
 
+  /* Figure · 5.6 × 3.1 cm · still · the small diagram on a 16:9 slide */
   window.ReadmeSlideFigure = {
     width: FRAME.slide.w, height: FRAME.slide.h,
     title: 'README Slide', name: 'readme-slide', className: 'readme-slide-fig',
@@ -501,36 +477,40 @@
     draw: function (fig) { slide(fig, { x: 0, y: 0, w: FRAME.slide.w, h: FRAME.slide.h }); }
   };
 
+  /* Figure · 17.2 × 7.9 cm · still · one drawing as a web page, a slide and a print */
   window.ReadmeHeroFigure = {
     width: PAGE.w,
-    get height() { return HERO().h; },   /* derived from the frames */
+    get height() { return HERO().h; },
     radius: PAGE.radius,
     title: 'README Hero', name: 'readme-hero', className: 'readme-hero-fig',
     ariaLabel: COPY.aria.hero,
     draw: drawHero
   };
 
+  /* Figure · 17.2 × 8.9 cm · still · the two kits and the decks and figures they make */
   window.ReadmeHowFigure = {
     width: PAGE.w,
-    get height() { return HOWGEO().h; },   /* derived from the rows */
+    get height() { return HOWGEO().h; },
     radius: PAGE.radius,
     title: 'README How It Works', name: 'readme-how-it-works', className: 'readme-how-fig',
     ariaLabel: COPY.aria.how,
     draw: drawHow
   };
 
+  /* Figure · 17.2 × 7.7 cm · still · one figure module used three ways */
   window.ReadmeReuseFigure = {
     width: PAGE.w,
-    get height() { return REUSEGEO().h; },   /* derived from the target rows */
+    get height() { return REUSEGEO().h; },
     radius: PAGE.radius,
     title: 'README Figure Reuse', name: 'readme-reuse', className: 'readme-reuse-fig',
     ariaLabel: COPY.aria.reuse,
     draw: drawReuse
   };
 
+  /* Figure · 17.2 × 10.8 cm · still · the core repo held by two projects */
   window.ReadmeProjectsFigure = {
     width: PAGE.w,
-    get height() { return PROJGEO().h; },   /* derived from the two projects */
+    get height() { return PROJGEO().h; },
     radius: PAGE.radius,
     title: 'README Projects', name: 'readme-projects', className: 'readme-projects-fig',
     ariaLabel: COPY.aria.projects,

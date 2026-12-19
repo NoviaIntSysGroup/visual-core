@@ -1,6 +1,4 @@
-/* Wash — the coloured backdrop layer: which four hues are in play and how much each
-   carries. Position, size and rounding belong to the host. The hues are the graphic
-   tokens blended into the canvas at a --wash-strength* from theme.css. */
+/* Wash — the coloured backdrop layer (wash.js) and the host it sits in. */
 .deck-wash {
   --deck-wash-strength: var(--wash-strength);
   --deck-wash-primary:   color-mix(in srgb, var(--graphic-primary)   var(--deck-wash-strength), var(--background));
@@ -17,11 +15,7 @@
 .deck-wash-strong      { --deck-wash-strength: var(--wash-strength-strong); }
 .deck-wash-very-strong { --deck-wash-strength: var(--wash-strength-very-strong); }
 
-/* The host positions the layer, sets the rounding both take, and clips to it. Padding
-   is the grid's own gap, so the wash frames its content; radius is that padding plus
-   the cell radius, so the curves stay concentric. `align-self` spans the column so a
-   `stretch` grid has a width to fill: a collapsed grid of viewBox-only icons renders
-   differently across browsers. */
+/* Browsers differ on a collapsed grid of viewBox-only icons, so give it a width. */
 .deck-wash-host {
   position: relative;
   align-self: stretch;
@@ -30,16 +24,11 @@
   overflow: hidden;
 }
 
-/* Content sits above the layer. A new stacking position, not a z-index: the
-   wash is first in DOM order, so being positioned at all is enough. */
+/* Positioned and later in DOM order, the content paints over the wash with no z-index. */
 .deck-wash-host > *:not(.deck-wash) {
   position: relative;
 }
 
-/* A host whose content states its own size shrinks to it, rather than stretching
-   the wash across the full column while the grid inside stays 100pt wide.
-   `align-self` back to the column's own `align-items`, so a centred column
-   centres it. */
 .deck-wash-host-shrink {
   align-self: auto;
   width: fit-content;

@@ -84,11 +84,12 @@ typed on the slides but not saved with **Done**: ask before editing a deck they 
 }
 ```
 
-**To find an existing figure**, look through the cards on the project's `index.html`, then open
-`figures/<name>/<name>.js`: its header says what it shows, its list of steps what each press
-does, and the last lines give its global name. Check that its width fits the column, by the
-table in `core/docs/guides/figures.md` under *Size It For Its Slot*: one that is too wide is
-shrunk, its text with it, so choose another or agree a new one.
+**To find an existing figure**, list every figure's catalogue line with
+`grep -rn -A1 '/\* Figure ·' figures/`: its size, how many presses it takes and what it shows,
+then its global name on the next line. Check that its width fits the column, by the table under
+`figure` in `core/docs/reference/slide-blocks.md`: one that is too wide is shrunk, its text
+with it, so choose another or agree a new one. Open the module only to see what each
+press shows.
 
 A column is a stack of blocks: text, a figure, a picture, a chart, a table and others. Read
 `core/docs/reference/slide-blocks.md` before writing a slide: it lists the fields of every

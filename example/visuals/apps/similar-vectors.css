@@ -1,7 +1,5 @@
 /* Similar vectors app: the vectors and the histogram side by side, each under its caption; the
-   template and view buttons under the vectors, the slider under the histogram, its track on the histogram's axis.
-   Shown at its own size, never scaled: each panel is as wide as its plot, whose size the script sets.
-   The panels share the grid's rows, so the two plots line up under captions of different heights. */
+   template and view buttons under the vectors, the slider under the histogram. */
 .similar-vectors {
   display: grid;
   grid-template-columns: repeat(2, min-content);
@@ -13,7 +11,6 @@
 .reveal .similar-vectors p { margin: 0; }
 .similar-vectors-panel { display: contents; }
 .similar-vectors-legend { align-self: end; }
-/* The count on a line of its own, its digits one width, so moving the range never rewraps the caption. */
 .similar-vectors [data-shows="count"] { display: block; font-variant-numeric: tabular-nums; }
 .similar-vectors-plot { display: block; }
 .similar-vectors-key {
@@ -26,10 +23,8 @@
   background: var(--similar-vectors-hue);
 }
 .similar-vectors-key.is-x { margin-left: var(--s1); }
-/* With the vectors as images, each key is a pixel. */
 .similar-vectors-legend[data-view="image"] .similar-vectors-key { width: var(--s3); height: var(--s3); border-radius: 0; }
 
-/* One hue per vector, the dot-product app's: w's line and image, x's lines, images, bars, and the slider. */
 .similar-vectors .is-w { --similar-vectors-hue: var(--graphic-primary); }
 .similar-vectors .is-x { --similar-vectors-hue: var(--graphic-tertiary); }
 
@@ -65,10 +60,8 @@
   display: flex;
   gap: var(--s1);
 }
-/* The view buttons sit at the far right, apart from the template buttons. */
 .similar-vectors-choices + .similar-vectors-choices { margin-left: auto; }
 
-/* The template and view buttons: quiet framed boxes, the current choice filled. */
 .similar-vectors button {
   padding: var(--s1) var(--s3);
   border: var(--line-width-strong) solid var(--border);
@@ -85,8 +78,7 @@
   color: var(--background-plain);
 }
 
-/* A thin neutral track, x's hue only over the picked range (its ends set inline as fractions of
-   the thumb's travel), and a thumb in x's hue. The script sets its width and left edge. */
+/* A range thumb's centre travels from half its width in to half its width short of the track's end. */
 .similar-vectors-slider {
   --similar-vectors-range: linear-gradient(to right,
     var(--graphic-neutral) calc(var(--s4) / 2 + var(--similar-vectors-from) * (100% - var(--s4))),

@@ -1,5 +1,5 @@
 /* Linear classifier app: the plane over its density plot on the left, the legend, the overlap, and
-   w's slider beside them. Shown at its own size, never scaled: the script sets the drawing's size. */
+   w's slider beside them. */
 .linear-classifier {
   display: grid;
   grid-template-columns: auto auto;
@@ -28,7 +28,6 @@
   background: var(--linear-classifier-hue);
 }
 .linear-classifier-key.is-w { width: var(--s5); height: 3px; border-radius: 2px; }
-/* The overlap and the angle keep one width, so the column never shifts while the slider moves. */
 .linear-classifier [data-shows] {
   display: inline-block;
   min-width: 4ch;
@@ -37,7 +36,6 @@
 }
 .linear-classifier-control { margin-top: var(--s3); }
 
-/* One hue per class, the embedding figures' cats and cars; w in the deck's colour for weights. */
 .linear-classifier .is-0 { --linear-classifier-hue: var(--graphic-tertiary); --linear-classifier-tint: var(--graphic-tertiary-tint); }
 .linear-classifier .is-1 { --linear-classifier-hue: var(--graphic-secondary); --linear-classifier-tint: var(--graphic-secondary-tint); }
 .linear-classifier .is-w { --linear-classifier-hue: var(--graphic-primary); }
@@ -64,7 +62,6 @@
 .linear-classifier-text.is-start { text-anchor: start; }
 .linear-classifier-text.is-end { text-anchor: end; }
 
-/* A thin track, w's hue up to the thumb and the quiet neutral after it. */
 .linear-classifier-control input {
   --linear-classifier-hue: var(--graphic-primary);
   -webkit-appearance: none;

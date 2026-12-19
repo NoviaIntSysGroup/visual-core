@@ -1,53 +1,37 @@
-/* Program Steps — figure composition module.
-   4.0 × 2.37 cm, 3.9 s played on two presses, laid out like Broca and Wernicke: the name on
-   top throughout, the line of text under the drawing. A program as a recipe card the machine
-   follows: the card on the left, three numbered steps, feeding a 1940s computer on the right,
-   a row of tall cabinets covered in lamps, with a person beside it for scale. Press 1: the
-   steps are written in one by one. Press 2: the machine works through the steps alone, each
-   one lit while it runs and ticked when done, its lamps flickering, and stops on its answer;
-   the line of text fades in. The last frame is that summary. */
+/* Program Steps — figure module.
+   A program as a recipe card the machine follows: a card of three numbered steps feeding a
+   1940s computer, a row of tall cabinets covered in lamps, with a person beside it for scale.
+   Press 1: the steps are written in. Press 2: the machine works through them alone, ticking
+   each off, and stops on its answer. Laid out like Broca and Wernicke, so the timeline's
+   figures match. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm = window.Units.cm;
   var TYPE = window.Config.figure.type;
 
-  /* 2 · Canvas: PAGE follows the lines of text, at the end of 5. */
-
-  /* 3 · Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = { name: TYPE.slideBody.size, label: TYPE.slideDetail.size };
-  var ROW = { line: TEXT.label * 1.25 };   /* from the drawing's floor to the line of text */
-  /* 4 · Colour ------------------------------------------------------------- */
-  /* Primary marks the machine at work: the step that runs, its tick, the lit lamps. */
+  var ROW = { line: TEXT.label * 1.25 };
+  /* 4 · Colour */
   var COLOR = { line: 'var(--text)', body: 'var(--graphic-soft)', paper: 'var(--background)',
                 writing: 'var(--edges)', live: 'var(--graphic-primary)' };
   var TINT = { live: 'var(--graphic-primary-tint)' };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var LINE = { outline: 'var(--line-width-strong)', tick: 'var(--line-width-very-strong)' };
-  /* The card on the left and the machine on the right, both `top` to `top + h`, with an arrow
-     across the `gap` between them. On the card, a step every `pitch` from `first`: its number
-     `num` in, its writing a bar from `barIn` to `barOut` from the right edge, its tick `tick`
-     from the right edge, and the step running on a band `band` in from the card's edge. */
   var BLOCK = { top: 4, h: 40, margin: 6, gap: 12 };
   var CARD = { w: 32, radius: 1.5, first: 10, pitch: 11, num: 5.5, bar: 2.4, barIn: 10,
                barOut: 9.5, tick: 5.5, mark: 2.2, band: 1.5 };
-  var ARROW = { head: 2.6, clear: 2 };   /* clear: from the card and the machine */
-  /* The machine: `n` cabinets side by side, each with a grid of lamps from `top` down, and a
-     person `gap` to the right of them, standing on the same floor. */
+  var ARROW = { clear: 2 };
   var CABINET = { n: 3, w: 12, radius: 1 };
-  var LAMP = { cols: 2, rows: 6, pitch: 5, r: 1.3, top: 6, lit: 0.45 };   /* lit: share lit */
+  var LAMP = { cols: 2, rows: 6, pitch: 5, r: 1.3, top: 6, lit: 0.45 };
   var PERSON = { size: 14, gap: 1 };
-  /* The name's baseline on top; the drawing hangs below it, moved down as far, to its `floor`
-     (where the brain ends in Broca and Wernicke); then the line of text. The page is the size
-     of Broca and Wernicke, so the timeline's figures match, and ends under the line. */
   var NAME = { y: TEXT.name };
-  var FLOOR = 44;
+  var FLOOR = 44;   /* where the brain ends in Broca and Wernicke */
   var CAPTION = { y: NAME.y + FLOOR + ROW.line };
   var PAGE = { w: cm(4.0), h: CAPTION.y + TEXT.label / 3 };
 
-  /* 6 · Content ------------------------------------------------------------ */
-  /* Seconds. The steps are written in over `write`, one after another; playback holds at
-     `hold`; the machine then spends `step` on each. Each line fades in as its act starts. */
+  /* 6 · Content */
   var ACT = { write: { start: 0.1, dur: 1.2 }, hold: 1.5, run: { start: 1.6, step: 0.7 },
               fade: 0.3, end: 3.9 };
   var COPY = {
@@ -60,11 +44,10 @@
       + 'with its answer lit.'
   };
 
-  /* 7 · Steps -------------------------------------------------------------- */
-  /* Two presses: a blank card plays to the written card, then on to the end. */
+  /* 7 · Steps */
   var PLAY = window.Figure.beats([{}, { dur: ACT.hold }, { dur: ACT.end - ACT.hold }]);
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -92,14 +75,11 @@
     return _geo;
   }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   function r(v) { return Math.round(v * 100) / 100; }
   function clamp(v) { return Math.max(0, Math.min(1, v)); }
-  /* A fixed pseudo-random number in [0, 1) for each integer pair: which lamps are lit. */
   function hash(a, b) { var s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); }
 
-  /* Where the story is at t: how far each step is written (0 → 1), and the step the machine
-     is on (-1 before it starts, the step count once done). */
   function state(t) {
     var n = COPY.steps.length, each = ACT.write.dur / n;
     var written = COPY.steps.map(function (s, i) { return clamp((t - ACT.write.start - i * each) / each); });
@@ -107,8 +87,6 @@
     return { written: written, at: q < 0 ? -1 : Math.min(n, Math.floor(q)) };
   }
 
-  /* The card: each step its number and a bar of writing, drawn in as it is written; the
-     step running lit, and each step done ticked. */
   function card(fig, g, s) {
     fig.rect(g.card.x, g.card.y, g.card.w, g.card.h,
       { radius: CARD.radius, fill: COLOR.paper, stroke: COLOR.line, width: LINE.outline });
@@ -132,17 +110,6 @@
     });
   }
 
-  /* The arrow from the card into the machine. */
-  function arrow(fig, g) {
-    var a = g.arrow, h = ARROW.head;
-    fig.rule(a.x0, a.y, a.x1 - h, a.y, { stroke: COLOR.line, width: LINE.outline });
-    fig.path('M ' + r(a.x1) + ',' + r(a.y) + ' L ' + r(a.x1 - h * 1.4) + ',' + r(a.y - h)
-      + ' L ' + r(a.x1 - h * 1.4) + ',' + r(a.y + h) + ' Z', { fill: COLOR.line });
-  }
-
-  /* The machine: its cabinets, their lamps flickering from frame to frame while it runs and
-     showing its answer once done, and the person beside it, an icon on a diagram the page's
-     size. */
   function machine(fig, g, s, frame) {
     var done = s.at >= COPY.steps.length, running = s.at >= 0 && !done;
     g.cabinets.forEach(function (x) {
@@ -156,6 +123,8 @@
     var d = window.Diagram.create(PAGE.w, PAGE.h, { className: 'program-steps-icons' });
     d.node('person', { x: g.person.x, y: g.person.y, w: PERSON.size, h: PERSON.size, icon: 'person',
       appearance: window.Diagram.iconApp(COLOR.line, { person: true }) });
+    d.edge({ x: g.arrow.x0, y: g.arrow.y }, { x: g.arrow.x1, y: g.arrow.y },
+      { arrow: true, appearance: { color: COLOR.line, width: LINE.outline } });
     fig.place(d.render('program-steps-icons-' + frame), { x: 0, y: 0, w: PAGE.w });
   }
 
@@ -164,7 +133,6 @@
     fig.text([COPY.name], { x: PAGE.w / 2, y: NAME.y, role: 'slideBody' });
     fig.nest({ x: 0, y: NAME.y }, function (fig) {
       card(fig, g, s);
-      arrow(fig, g);
       machine(fig, g, s, step);
     });
     var k = clamp((t - ACT.run.start) / ACT.fade);
@@ -175,6 +143,7 @@
     }
   }
 
+  /* Figure · 4.0 × 2.4 cm · played, 2 presses · a program as a recipe card */
   window.ProgramStepsFigure = {
     width: PAGE.w, height: PAGE.h,
     title: 'Program Steps', name: 'program-steps', className: 'program-steps-fig',

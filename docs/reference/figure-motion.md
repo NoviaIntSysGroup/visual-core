@@ -45,6 +45,9 @@ window.MyFigure = { …, steps: PLAY.steps, autoplay: PLAY.autoplay, holds: PLAY
 ```
 
 - Each beat after the first is one press. It plays to its end, then waits.
+- Beats play at 60 frames a second, on the clock: a frame not drawn in time is skipped. When a
+  figure skips many, the deck's and figure page's toolbars say it drops frames: draw less in
+  each frame.
 - `PLAY.at(step)` gives `t`, seconds since the start; `i`, the beat playing; `u`, seconds into
   it; and `from` and `to`, the beats' records on either side.
 - While waiting, the figure is at the start of the next beat, with `u` at 0. Something that

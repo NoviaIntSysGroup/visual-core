@@ -36,15 +36,9 @@ Keep its `<p data-figure-meta>Figure</p>` as it is: the page fills it in.
 
 Geometry is in points; write sizes in cm through `Units.cm()`.
 
-**A slide figure** is enlarged 1.5 times when imported, or less if it does not fit. Make it
-fit, so that its text keeps its size and figures side by side match:
-
-| Columns on the slide | Width at most |
-|---|---|
-| 1 | `cm(20.8)` |
-| 2 | `cm(10.1)` |
-| 3 | `cm(6.5)` |
-| 4 | `cm(4.7)` |
+**A slide figure** is enlarged 1.5 times when imported, or less if it does not fit. Keep it
+within the widths under `figure` in `core/docs/reference/slide-blocks.md`, so that its text
+keeps its size and figures side by side match.
 
 Its height is at most the `figure` block's `maxHeight` ÷ 1.5: `cm(7.7)` for the usual 330, less
 when text stands above it in the column. If it is too tall, tighten the drawing; do not raise
@@ -66,7 +60,7 @@ never rename or reorder them.
 
 ```js
 /* <Title> — figure module.
-   <W> × <H> cm[, N steps]. <What it shows, and why it is built this way.> */
+   <What it shows, and why it is built this way.> */
 (function () {
   /* 1 · Imports */
   var cm = window.Units.cm, TYPE = window.Config.figure.type, D = window.Diagram;
@@ -83,9 +77,9 @@ never rename or reorder them.
   var TINT  = { model: 'var(--graphic-secondary-tint)' };
   var LINE  = { idle: 'var(--line-width)', lit: 'var(--line-width-strong)' };   // if needed
 
-  /* 5 · Layout: the numbers someone would tune, commented where not obvious */
+  /* 5 · Layout: the numbers someone would tune, named so they need no comment */
   var BOX  = { w: cm(2.6), h: cm(1.2) };
-  var FLOW = { gap: cm(0.8) };                 /* box to box, for the whole row */
+  var FLOW = { gap: cm(0.8) };
 
   /* 6 · Content: every string, and counts such as the circles in a layer */
   var COPY = { input: 'Text', model: 'Model', ariaLabel: 'Text goes into a model.' };
@@ -106,13 +100,13 @@ never rename or reorder them.
     var g = GEO();
     var d = D.create(PAGE.w, PAGE.h, { fontSize: TEXT.label, lineHeight: ROW.label });
     d.node('input', { x: g.left, y: g.top, w: BOX.w, h: BOX.h, frame: true, label: COPY.input });
-    var p = d.cross(['input.e', { dx: FLOW.gap }], 'input.n');   // right of input, tops level
-    d.node('model', { x: p.x, y: p.y, w: BOX.w, h: BOX.h, frame: true, label: COPY.model,
+    d.node('model', { at: ['input.e', { dx: FLOW.gap }], anchor: 'w', w: BOX.w, h: BOX.h, frame: true, label: COPY.model,
       appearance: { stroke: COLOR.model, fill: TINT.model } });
     d.edge('input', 'model', { arrow: true });
     fig.place(d.render('my-figure'), { x: 0, y: 0, w: PAGE.w });
   }
 
+  /* Figure · 10.1 × 4.0 cm · still · text goes into a model */
   window.MyFigure = {
     width: PAGE.w, height: PAGE.h,
     title: 'My Figure', name: 'my-figure', className: 'my-figure-fig',
@@ -128,11 +122,26 @@ never rename or reorder them.
 - **A height that follows from the content** is computed in section 8 and exported as
   `get height() { return GEO().h; }`, so the file loads before its measurements are needed.
 - **`ariaLabel` is required**: it says in words what the figure shows.
+- **Every export has its catalogue line** right above it, which slide authors find figures by:
+  `/* Figure · <W> × <H> cm · <how it moves> · <what it shows> */`, where how it moves is
+  `still`, `stepped, N presses` or `played, N presses`. The check compares the size and presses
+  with the module, and prints the line to write when it is missing or wrong.
 - **Several figures in one file** when they share sizes and are meant to be seen together:
   export one module each, plus a composite figure listing them as `parts` if they appear as
-  one. `core/example/figures/general-purpose/` does this.
+  one.
 
 ## 5. Draw It
+
+**Read the example nearest to what you draw**, in `core/example/figures/`, before the API:
+
+| Drawing | Example |
+|---|---|
+| Boxes and arrows, lit one step at a time | `example-steps/` |
+| A neural network: layers of circles, many links | `mlp-mnist/` |
+| Vectors in a plane, with formulas | `unit-circle-dot/` |
+| A photo inside a drawing | `learned-fields/` |
+| Motion played over time | `hopfield-landscape/` |
+| Several figures shown as one | `general-purpose/` |
 
 **Boxes and the lines between them are always a diagram**: nodes and edges of the diagram kit,
 placed with `fig.place`. That includes small ones, such as two words with an arrow or the
@@ -197,7 +206,7 @@ viewer controls it or it runs without end, it is an app, not a figure
 ## 8. Before You Finish
 
 1. `bun run core/tools/check.js figures/<name>` finds no problems. It checks colours, links,
-   the `ariaLabel` and the landing card, and draws every step.
+   the `ariaLabel`, the catalogue lines and the landing card, and draws every step.
 2. Every box and link is a diagram node or edge.
 3. No position, gap or text is written twice, and section 5 has no arithmetic.
 4. Every line width is a theme token.

@@ -9,7 +9,6 @@
 }
 .reveal .dot-product p { margin: 0; }
 
-/* The plane at its own size, never scaled (the script sets it), the readouts beside it. */
 .dot-product-view {
   display: grid;
   grid-template-columns: auto auto;
@@ -33,7 +32,6 @@
 }
 .dot-product-legend .tex + .dot-product-key { margin-left: var(--s3); }
 .dot-product-key.is-shadow { height: 4px; opacity: var(--opacity-dim); }
-/* Every value keeps one width, sign or not, so the column never shifts while a slider moves. */
 .dot-product-readouts [data-shows] {
   display: inline-block;
   min-width: 5ch;
@@ -57,10 +55,8 @@
   dominant-baseline: central;
 }
 .dot-product-vector line { stroke-width: 2.5; stroke-linecap: round; }
-/* The projection is x's shadow, not a vector: x's hue, faded back. */
 .dot-product-shadow { stroke-width: 4; stroke-linecap: round; opacity: var(--opacity-dim); }
 
-/* One hue per vector: its arrow, its legend key, and its sliders; on the unit circle too. */
 :is(.dot-product, .unit-circle) .is-w { --dot-product-hue: var(--graphic-primary); }
 :is(.dot-product, .unit-circle) .is-x { --dot-product-hue: var(--graphic-tertiary); }
 .dot-product-key { background: var(--dot-product-hue); }
@@ -73,7 +69,6 @@
   gap: var(--s1) var(--s4);
 }
 
-/* A thin track, the vector's hue up to the thumb and the quiet neutral after it. */
 .dot-product-control input {
   -webkit-appearance: none;
   appearance: none;

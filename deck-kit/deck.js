@@ -1,6 +1,6 @@
-/* Deck: shared Reveal renderer, thumbnail/print support, and inline editor. */
+/* Deck: renders SLIDES through Reveal, with the toolbar, thumbnails, PDF export and the inline
+   editor. Exports Deck: mount, editAttr, caption, config. */
 (function () {
-  /* Values a deck maintainer might reasonably tune. */
   const DEFAULTS = {
     reveal: {
       width: 960,
@@ -28,13 +28,10 @@
   };
   window.Deck = Deck;
 
-  // The attribute that makes an element editable at `path`, or nothing without one.
   function editAttr(path) {
     return path ? ' data-edit="' + path + '"' : '';
   }
 
-  // The optional label under a visual: the name of a face, the title of a mark. It
-  // rides on the block, so a label cannot drift from its picture when a row is reordered.
   function caption(block, path) {
     if (block.caption == null) return '';
     return '<p class="deck-caption"' + editAttr(path && path + '/caption') + '>' + block.caption + '</p>';
@@ -44,9 +41,6 @@
     window.open(location.pathname + '?print-pdf');
   }
 
-  // Deck title + slide count for the landing-page card, mirroring
-  // Figure.mount's metadata. Title comes from the first slide that
-  // carries one (the hero), falling back to the document <title>.
   function metadata(ctx) {
     const titled = ctx.slides.find(s => s && s.title);
     const count = ctx.slides.length;
@@ -61,21 +55,14 @@
   function mount(opts) {
     const ctx = createContext(opts || {});
     Deck.config.logo = ctx.logo;
-    // Drives `.logo-corner`'s height (see deck.css). Set only when the deck asks
-    // for it, so the CSS fallback stays the one place the default lives. Runs
-    // after createContext so the inline style never lands in the editor's
-    // `originalHTML` baseline.
     if (ctx.logoHeight) {
       document.documentElement.style.setProperty('--logo-height', ctx.logoHeight + 'px');
     }
     Deck.config.total = ctx.slides.length;
-    // Templates that read across slides rather than only their own — `toc`
-    // dividers inherit the deck's section list from the one slide that carries
-    // it — resolve it through here, the same channel as `logo` and `total`.
     Deck.config.slides = ctx.slides;
-    // Send the landing-page card its title and slide count; postMessage also crosses file:// origins.
+    // postMessage also crosses file:// origins
     if (window.parent !== window) window.parent.postMessage({ landingMeta: metadata(ctx) }, '*');
-    // Formulas can only be drawn once MathJax has started, so rendering waits for it.
+    // MathJax draws formulas only once it has started
     (window.Tex ? Tex.ready : Promise.resolve()).then(() => {
       if (!ctx.isThumb) initChrome();
       if (!ctx.isThumb && window.DEV_SERVER) applyLocalEdits(ctx);
@@ -89,13 +76,12 @@
     });
   }
 
-  // The page for the editor to save: without the tags load.js writes, the font config.js
-  // sets on <html>, or the menu styles MathJax adds to <head> while the page loads.
   function authoredHTML() {
     const page = document.documentElement.cloneNode(true);
     page.style.removeProperty('--f-figure');
     if (!page.getAttribute('style')) page.removeAttribute('style');
     page.querySelectorAll('[data-core]').forEach(tag => tag.remove());
+    // MathJax adds its menu styles to <head> while the page loads
     page.querySelectorAll('head > style').forEach(style => {
       if (style.textContent.startsWith('.CtxtMenu_')) style.remove();
     });
@@ -111,9 +97,9 @@
       slides: opts.slides,
       templates: opts.templates,
       logo: opts.logo,
-      logoHeight: opts.logoHeight || null,   // points; falls back to deck.css's --s8
+      logoHeight: opts.logoHeight || null,
       originalHTML: authoredHTML(),
-      fileSlides: JSON.stringify(opts.slides),   // the file's SLIDES, which a draft was made from
+      fileSlides: JSON.stringify(opts.slides),
       draftKey: 'deck-draft:' + storageKey + ':v1',
       draftRestored: false,
       isPrintPDF: window.location.search.indexOf('print-pdf') !== -1,
@@ -121,9 +107,7 @@
     };
   }
 
-  // Swaps a slide's picture or clip that fails to load for a stand-in. Media `error`
-  // events do not bubble, so this listens in the capture phase. The corner logo is
-  // decorative and is left alone.
+  // Media error events do not bubble, so listen in the capture phase
   function initMediaFallback() {
     document.addEventListener('error', event => {
       if (event.target.matches?.('.reveal video, .reveal img:not(.logo-corner)')) {
@@ -132,7 +116,6 @@
     }, true);
   }
 
-  // The stand-in keeps the failed element's classes and style, so its size rules apply.
   function showMissingMedia(media) {
     const label = media.getAttribute('alt') || media.getAttribute('aria-label') || '';
     const missing = document.createElement('div');
@@ -150,8 +133,7 @@
     media.replaceWith(missing);
   }
 
-  /* Each slide is a section. A slide with `below: true` goes under the one before it: both
-     move into a stack section, which Reveal shows as a column reached with the down arrow. */
+  // Reveal shows a section of sections as a column reached with the down arrow
   function renderSlides(ctx) {
     const root = document.getElementById('slides-root');
     ctx.slides.forEach((slide, i) => {
@@ -183,7 +165,7 @@
       center: false,
       transitionSpeed: 'default',
       pdfSeparateFragments: false,
-      // Reveal otherwise turns a screen 435 px wide or less, a phone held upright, into a scrolling page.
+      // Reveal otherwise turns a screen 435 px wide or less into a scrolling page
       scrollActivationWidth: null,
     }, DEFAULTS.reveal);
     const thumbOverrides = ctx.isThumb
@@ -204,17 +186,11 @@
     document.getElementById('export-btn').addEventListener('click', exportPDF);
   }
 
-  /* Overflow check. Each slide shown is measured once it settles: in-flow content past the
-     slide's edge is clipped; content in the padding is visible and fine. A line of text or a
-     picture that overlaps the logo or slide number covers it. Text wider than the element
-     holding it runs out of its box. The toolbar counts the slides seen to do any of these,
-     with how on hover, as FigureImport counts scaled-down figures. */
   function initOverflowCheck() {
     const over = {};
     function check() {
       const slide = Reveal.getCurrentSlide().querySelector('.slide');
       if (!slide) return;
-      // A hidden fragment is measured where it will show, without its entrance offset.
       const hidden = [...slide.querySelectorAll('.fragment:not(.visible)')];
       hidden.forEach(el => { el.style.transition = 'none'; el.style.transform = 'none'; });
       measure(slide);
@@ -234,7 +210,6 @@
       const n = Reveal.getSlides().indexOf(Reveal.getCurrentSlide()) + 1, past = [];
       if (above > 0.5) past.push(Math.round(above) + ' pt clipped at the top');
       if (below > 0.5) past.push(Math.round(below) + ' pt clipped at the bottom');
-      // The ink: each line box of text, and each picture's box.
       const ink = [];
       for (const child of flow) {
         const walk = document.createTreeWalker(child, NodeFilter.SHOW_TEXT);
@@ -285,10 +260,7 @@
   function initPresentationMode() {
     injectLaserPointer();
 
-    // Fullscreen can promote Reveal's scaled slide layer before SVG text is
-    // repainted at the final size. Re-layout, force cheap text measurements,
-    // and repaint static SVG text so stale glyph rasters don't survive until
-    // the cursor moves.
+    // Fullscreen can keep SVG text rastered at the old scale until it is repainted
     let fullscreenRefreshId = 0;
     const refreshFullscreenLayout = () => {
       const refreshId = ++fullscreenRefreshId;
@@ -312,14 +284,11 @@
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
     };
 
-    // Reveal starts a clip once any fragment around it shows, and re-enabling
-    // fragments hides them without pausing a clip already playing. Hold a clip
-    // until every fragment around it shows; Reveal then plays it from 0.
+    // Reveal starts a clip once any fragment around it shows, and plays it from 0
     const holdHidden = video => {
       if (video.closest('.fragment:not(.visible)')) video.pause();
     };
-    // A clip with a `start` shows that frame, plays from there rather than Reveal's 0,
-    // and loops back to it. Media events don't bubble, so these listen in the capture phase.
+    // Media events do not bubble, so listen in the capture phase
     const startAt = video => {
       const start = Number(video.dataset.start);
       if (start && video.currentTime < start) video.currentTime = start;
@@ -331,14 +300,12 @@
       e.target.currentTime = Number(e.target.dataset.start);
       if (!e.target.hasAttribute('data-press') || isTurn(e.target)) play(e.target);
     }, true);
-    // A clip the browser refuses to start with sound, outside a tap, plays muted instead.
+    // Browsers refuse to start a clip with sound outside a tap
     const play = video => video.play().catch(error => {
       if (error.name !== 'NotAllowedError' || video.muted) return;
       video.muted = true;
       video.play();
     });
-    // A `play: "press"` clip, or one in an `enter: "none"` group, plays only on its turn, and
-    // never when not presenting. Reveal starts the second kind, from 0; the first starts here.
     const isTurn = video => PressOrder.stepping() && PressOrder.isTurn(video);
     const pausePassedClips = () => {
       document.querySelectorAll('.reveal video[data-press], .reveal .deck-block-group-enter-none video').forEach(video => {
@@ -348,9 +315,7 @@
     };
     Reveal.addEventListener('fragmentshown', pausePassedClips);
     Reveal.addEventListener('fragmenthidden', pausePassedClips);
-    // Safari on iPhone and iPad starts a clip with sound only from a tap, and a swipe is not
-    // one. A clip started during the page's first tap may be started by code from then on,
-    // so that tap unmutes every one, starts it, keeps those that should play, pauses the rest.
+    // iOS Safari lets code start a clip with sound only once a tap has started it
     let soundUnlocked = false;
     const unlockSound = () => {
       if (soundUnlocked) return;
@@ -365,7 +330,6 @@
     };
     ['touchend', 'click', 'keydown'].forEach(type => document.addEventListener(type, unlockSound, true));
 
-    // Presenting turns fragments on and restarts the current slide's; figure imports redraw on the event.
     const syncFragments = () => {
       const presenting = isPresenting();
       Reveal.configure({ fragments: presenting });
@@ -377,8 +341,7 @@
       document.dispatchEvent(new Event('presentingchange'));
       refreshFullscreenLayout();
     };
-    // The same element Reveal's F key takes fullscreen; the button is for touch devices without a keyboard.
-    // Where a page can't go fullscreen (Safari on iPhone), it presents in the tab instead.
+    // Safari on iPhone cannot take a page fullscreen
     const page = document.documentElement, button = document.getElementById('fullscreen-btn');
     const enter = page.requestFullscreen || page.webkitRequestFullscreen;
     button.addEventListener('click', () => {
@@ -444,7 +407,6 @@
       if (!raw) return;
       const draft = JSON.parse(raw);
       if (!draft || !Array.isArray(draft.slides)) return;
-      // A draft made from other file SLIDES would land on the wrong slides; drop it.
       if (draft.version !== 3 || draft.fileSlides !== ctx.fileSlides) {
         localStorage.removeItem(ctx.draftKey);
         return;
@@ -480,15 +442,13 @@
     let dirty = false;
     const setStatus = msg => { status.textContent = msg; };
 
-    // Saving writes through the dev server, so without it Edit is offered but disabled.
     if (!window.DEV_SERVER) {
       toggle.disabled = true;
       toggle.title = 'Editing needs the dev server — bun run core/tools/serve.js';
       return;
     }
 
-    /* Keeps keys from Reveal. Enter adds a <br>: the browser's own new block would end the
-       paragraph it is in once the slide is drawn again. */
+    // The browser's own Enter starts a new block, which ends the paragraph on the next redraw
     function onKeydown(e) {
       e.stopPropagation();
       if (e.key !== 'Enter' || e.isComposing) return;
@@ -496,7 +456,6 @@
       document.execCommand('insertLineBreak');
     }
 
-    /* Pastes the clipboard's plain text, a <br> between its lines. */
     function onPaste(e) {
       e.preventDefault();
       const text = e.clipboardData.getData('text/plain').replace(/[\r\n]+$/, '');
@@ -516,7 +475,6 @@
     function syncEditable(enabled) {
       const listener = enabled ? 'addEventListener' : 'removeEventListener';
       editableElements().forEach(el => {
-        // Editing shows each formula's $source$; leaving edit mode draws it again.
         if (window.Tex) { if (enabled) Tex.untypeset(el); else Tex.typeset(el); }
         if (enabled) el.setAttribute('contenteditable', 'true');
         else el.removeAttribute('contenteditable');

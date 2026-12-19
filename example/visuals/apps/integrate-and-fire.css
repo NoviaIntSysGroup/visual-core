@@ -1,13 +1,9 @@
-/* Integrate and fire app: the neuron and its recording pipette over the membrane potential trace.
-   The input axons take x's hue and the neuron w's, as in the dot-product apps; every spike the accent. */
-/* Shown at its own size, never scaled: the script sets the plot's width and height from its viewBox.
-   Clicking the inputs fast must not select the labels. */
+/* Integrate and fire app: the neuron and its recording pipette over the membrane potential trace. */
 .integrate-and-fire-plot { display: block; user-select: none; }
 
 .integrate-and-fire .is-input { --integrate-and-fire-hue: var(--graphic-tertiary); }
 .integrate-and-fire .is-main { --integrate-and-fire-hue: var(--graphic-primary); }
 
-/* A dendrite's stroke width is set per branch by the script, thinning with depth. */
 .integrate-and-fire-body { fill: var(--integrate-and-fire-hue); }
 .integrate-and-fire-dendrite { stroke: var(--integrate-and-fire-hue); stroke-linecap: round; }
 .integrate-and-fire-axon { fill: none; stroke: var(--integrate-and-fire-hue); stroke-width: 1.6; stroke-linecap: round; }

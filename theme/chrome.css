@@ -1,7 +1,6 @@
 /* ═══════════════════════════════════════════════════════════
    CHROME · the one toolbar look, on deck and figure pages
    Renders outside Reveal's scale transform, so sizes are literal screen px.
-   Where the toolbar sits is the surface's own: deck.css and figure.css.
 ═══════════════════════════════════════════════════════════ */
 .chrome {
   display: flex;
@@ -40,7 +39,6 @@
   transform: translateY(1px);
 }
 
-/* After hover and active, so a disabled button does not react to them. */
 .chrome button[disabled] {
   cursor: not-allowed;
   color: var(--text-soft);

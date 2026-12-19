@@ -1,71 +1,62 @@
-/* Hopfield Heart Equations — figure composition modules.
-   Three played 6.5 × 3.3 cm figures, one per equation: one heart, the links of one neuron
-   (green where it shares a value with the stored heart, yellow where it differs) and a key
-   beside it. Each press goes from the heart and its key alone through one colour of link at a
-   time, its links flying out from the neuron (in to it, from the voting pixels, in the update
-   figure, whose neuron reads ? until it turns), the other faded, counting as they land; the key
-   stays, its rows of the other colour faded. HopfieldHeartEquationsFigure sets the three side
-   by side. */
+/* Hopfield Heart Equations — figure modules.
+   Three played figures, one per equation (weight, energy, update): a heart, the links of one
+   neuron (green where it shares a value with the stored heart, yellow where it differs) and a
+   key beside it. Each press brings in one colour of link, counting as they land, with the
+   other faded. HopfieldHeartEquationsFigure sets the three side by side. */
 (function () {
-  /* ---- Imports ----------------------------------------------------------- */
+  /* 1 · Imports */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
 
-  /* ---- Canvas + placement spacings --------------------------------------- */
+  /* 2 · Canvas */
   /* A three-column slide's column fits 6.5 cm at the deck's 1.5× import (279.5 pt). */
   var PAGE = {
     w: cm(6.5),
     h: cm(3.3),
-    gap: cm(0.6)   /* between the three in the side-by-side figure */
+    gap: cm(0.6)
   };
 
-  /* ---- Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = { label: TYPE.slideBody.size };
 
-  /* ---- Colour ------------------------------------------------------------- */
+  /* 4 · Colour */
   var COLOR = {
     on: 'var(--accent-strong)', onText: 'var(--background-plain)', off: 'var(--graphic-soft)', line: 'var(--edges)', hub: 'var(--text)',
     same: 'var(--graphic-secondary)', differ: 'var(--graphic-tertiary)'
   };
-  var FADE = 35;   /* percent of its colour a faded link keeps; the key's faded text in the figure's CSS keeps the same */
+  var FADE = 35;   /* the figure's CSS fades the key's text to the same 35% */
 
-  /* ---- Layout knobs ------------------------------------------------------- */
-  var LINE   = { link: 'var(--line-width-very-strong)', hub: 'var(--line-width-very-strong)', keyHub: 'var(--line-width-strong)' };   /* hub, keyHub: the focus neuron's outline in the grid and in the key */
+  /* 5 · Layout */
+  var LINE   = { link: 'var(--line-width-very-strong)', hub: 'var(--line-width-very-strong)', keyHub: 'var(--line-width-strong)' };
   var GRID   = { x: cm(0.175), pitch: cm(0.55), pixel: cm(0.45), top: cm(0.15), radius: cm(0.04) };
-  var LINK   = { bow: cm(0.2) };   /* bow: curve on a link that would run through a pixel */
-  /* The count under the grid, written piece by piece because SVG collapses a run of spaces: pieces `gap` apart, then the conclusion. */
-  var CAPTION = { y: cm(3.15), gap: cm(1.1), conclusion: cm(2.3), numberGap: cm(0.1), verdictWord: cm(2.4) };   /* verdictWord: room for `neuron turns` before its box */
-  /* The key, to the right of the grid: four rows `y`, green first, boxes `cell`, then per figure what follows the first box. */
+  var LINK   = { bow: cm(0.2) };
+  /* SVG collapses a run of spaces, so the count is written piece by piece, `gap` apart. */
+  var CAPTION = { y: cm(3.15), gap: cm(1.1), conclusion: cm(2.3), numberGap: cm(0.1), verdictWord: cm(2.4) };
   var KEY = {
     x: cm(3.5), y: [cm(0.75), cm(1.25), cm(1.75), cm(2.25)], cell: cm(0.3),
     link: cm(0.25), pairGap: cm(0.2), gap: cm(0.15), word: cm(0.95), equals: cm(0.4)
   };
   var PAIR_W = 2 * KEY.cell + KEY.link;
-  var KEY_TEXT_X = KEY.x + 2 * PAIR_W + KEY.pairGap + KEY.gap;   /* where text after the two pairs starts */
+  var KEY_TEXT_X = KEY.x + 2 * PAIR_W + KEY.pairGap + KEY.gap;
 
-  /* ---- Content ------------------------------------------------------------ */
-  /* One string per row; X is on, a dot is off. The heart is the state figure's. */
+  /* 6 · Content */
   var COPY = {
     stored: ['.X.X.', 'XXXXX', 'XXXXX', '.XXX.', '..X..'],
     hub: { row: 1, col: 1 },
-    wrong: [[0, 0], [2, 3], [3, 0], [4, 2]],   /* pixels flipped in the clashing state */
+    wrong: [[0, 0], [2, 3], [3, 0], [4, 2]],
     weight: { title: 'Hopfield Heart Weight', name: 'hopfield-heart-weight', caption: 'one stored image',
-      /* A row is a pair of pixels (1 blue, 0 white) and their link, then the link alone standing for w, then its value. */
       legend: [
         { kind: 'same', pair: '11', text: '= 1' }, { kind: 'same', pair: '00', text: '= 1' },
         { kind: 'differ', pair: '10', text: '= −1' }, { kind: 'differ', pair: '01', text: '= −1' }
       ],
       ariaLabel: 'A heart of five by five pixels with one neuron marked. Its links to the other pixels are shown one colour at a time: green to the pixels that have its value in the stored heart, then yellow to those that have the other value.' },
     energy: { title: 'Hopfield Heart Energy', name: 'hopfield-heart-energy', conclusions: { stored: 'low energy', damaged: 'high energy' },
-      /* A pair is right when its pixels agree with its link: one colour on green, two on yellow. Green rows first;
-         a row shows both ways to be equal, or both ways to differ. */
       key: [
         { kind: 'same',   pairs: ['11', '00'], text: '✓ +1' }, { kind: 'same',   pairs: ['10', '01'], text: '× −1' },
         { kind: 'differ', pairs: ['10', '01'], text: '✓ +1' }, { kind: 'differ', pairs: ['11', '00'], text: '× −1' }
       ],
       ariaLabel: 'The heart and then the same heart with some pixels flipped, with the links of one neuron shown one colour at a time. Each pixel is marked with a tick where it agrees with its link and a cross where it does not; the heart is all ticks, the damaged one mostly crosses.' },
     update: { title: 'Hopfield Heart Update', name: 'hopfield-heart-update', word: 'vote', verdict: 'neuron turns',
-      /* A neighbour and its link give a vote, the neuron (?) being a blue or white box. Green rows first. */
       key: [
         { kind: 'same',   pixel: '1', vote: '1' }, { kind: 'same',   pixel: '0', vote: '0' },
         { kind: 'differ', pixel: '1', vote: '0' }, { kind: 'differ', pixel: '0', vote: '1' }
@@ -73,10 +64,7 @@
       ariaLabel: 'The marked neuron is off in a damaged heart. The votes of its green links and then of its yellow links are shown, most of them for on, and then the neuron is on.' }
   };
 
-  /* ---- Beats --------------------------------------------------------------
-     One record per press: the state shown, and the links drawn: a colour ('same' is green, 'differ'
-     yellow), as 'full' or 'faded' in `looks`. A press that brings a colour in flies its links out from the neuron over `fly`
-     seconds, the longest taking all of it; any other press switches at once, in `cut` (one frame). */
+  /* 7 · Steps */
   var ACT = { fly: 0.5, cut: 0.04 };
   COPY.weight.beats = [
     { looks: {} }, { looks: { same: 'full' } },
@@ -88,15 +76,14 @@
       { state: state, looks: { same: 'faded', differ: 'full' } },
       { state: state, looks: { same: 'faded', differ: 'faded' }, conclude: true }
     ]);
-  }, [{ state: 'stored', looks: {} }]);   /* then the pixels and the key alone, to explain the key first */
+  }, [{ state: 'stored', looks: {} }]);
   COPY.update.beats = [
-    { state: 'damaged', looks: {} },   /* the pixels and the key alone, to explain the voting first */
+    { state: 'damaged', looks: {} },
     { state: 'damaged', looks: { same: 'full' } },
     { state: 'damaged', looks: { same: 'faded', differ: 'full' } },
     { state: 'fixed',   looks: { same: 'faded', differ: 'faded' }, conclude: true }
   ];
 
-  /* Whether the press from beat `a` to `b` brings links of `kind` in. */
   function flies(a, b, kind) {
     return !!(b.looks && b.looks[kind] === 'full' && !(a.looks && a.looks[kind]));
   }
@@ -107,8 +94,7 @@
     m.play = window.Figure.beats(m.beats);
   });
 
-  /* ---- Derived geometry --------------------------------------------------- */
-  /* far: the longest link, from the neuron to the farthest pixel's centre */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -117,10 +103,9 @@
     return (_geo = { size: 4 * GRID.pitch + GRID.pixel, far: far });
   }
 
-  /* ---- Helpers ------------------------------------------------------------ */
+  /* 9 · Helpers, draw, export */
   function isOn(rows, r, c) { return rows[r].charAt(c) === 'X'; }
 
-  /* The stored heart with the given pixels flipped, as rows. */
   function flipped(rows, pixels) {
     return rows.map(function (row, r) {
       return row.split('').map(function (ch, c) {
@@ -130,7 +115,6 @@
     });
   }
 
-  /* The heart of a state: stored, damaged (with the neuron wrong too), or fixed (the neuron right again). */
   function stateRows(state) {
     var hub = [COPY.hub.row, COPY.hub.col];
     if (state === 'stored') return COPY.stored;
@@ -139,12 +123,10 @@
 
   function greatestDivisor(a, b) { return b ? greatestDivisor(b, a % b) : a; }
 
-  /* Whether a pixel agrees with its link: its value matches the neuron's where the link is green, differs where it is yellow. */
   function agrees(rows, r, c) {
     return (isOn(rows, r, c) === isOn(rows, COPY.hub.row, COPY.hub.col)) === (linkKind(r, c) === 'same');
   }
 
-  /* How many pixels agree and how many do not, among those whose link colour is in `looks`. */
   function tally(rows, looks) {
     var right = 0, wrong = 0;
     for (var r = 0; r < 5; r++) {
@@ -156,7 +138,6 @@
     return { right: right, wrong: wrong };
   }
 
-  /* How many neighbours vote on and how many off through the links in `looks`: a green link passes its pixel's value on, a yellow one flips it. */
   function votes(rows, looks) {
     var on = 0, off = 0;
     for (var r = 0; r < 5; r++) {
@@ -168,17 +149,14 @@
     return { on: on, off: off };
   }
 
-  /* A link colour at full strength, or faded into transparency. */
   function linkColor(kind, look) {
     return look === 'faded' ? 'color-mix(in srgb, ' + COLOR[kind] + ' ' + FADE + '%, transparent)' : COLOR[kind];
   }
 
-  /* A pixel's link colour: green when the stored heart gives it and the neuron one value, yellow when two. */
   function linkKind(r, c) {
     return isOn(COPY.stored, r, c) === isOn(COPY.stored, COPY.hub.row, COPY.hub.col) ? 'same' : 'differ';
   }
 
-  /* The middle of a pixel, so a link runs from centre to centre over the pixels. */
   function centre(r, c) {
     return { x: GRID.x + c * GRID.pitch + GRID.pixel / 2, y: GRID.top + r * GRID.pitch + GRID.pixel / 2 };
   }
@@ -188,9 +166,6 @@
     return Math.hypot(b.x - a.x, b.y - a.y);
   }
 
-  /* What frame `step` of module `m` shows: `s`, the beat shown (the next one from the first frame after its press);
-     `landed`, the beat whose counts are shown (the next one once its links are all in); and reach(r, c), how much of a
-     pixel's link is drawn, 0 → 1, as its colour flies out at one pace for every link. */
   function frameOf(m, step) {
     var now = m.play.at(step), s = now.u > 0 ? now.to : now.from;
     return {
@@ -203,8 +178,6 @@
     };
   }
 
-  /* The link from the neuron at `a` to `b`, drawn `k` of its way along the path it ends on: straight, or bowed by `bow`
-     to the left of travel as the kit bows a positive bulge, so a growing arc traces its own final circle. */
   function link(d, a, b, bow, k, look) {
     if (k <= 0) return;
     if (!bow) { d.edge(a, window.Figure.mix(a, b, k), look); return; }
@@ -228,7 +201,6 @@
     });
   }
 
-  /* Pairs of boxes side by side on row `y`, each pair joined by a link of `kind`; `id` keeps the nodes apart. */
   function keyPairs(d, kind, pairs, id, y, faded) {
     pairs.forEach(function (pixels, k) {
       var x = KEY.x + k * (PAIR_W + KEY.pairGap);
@@ -242,7 +214,6 @@
     d.edge({ x: x, y: y }, { x: x + length, y: y }, { gap: 0, appearance: { color: linkColor(kind, faded ? 'faded' : 'full'), width: LINE.link } });
   }
 
-  /* Whether a key row is faded: while a colour of link is shown in full, the rows of the other colour are. */
   function rowFaded(kind, looks) {
     var shown = looks.same === 'full' || looks.differ === 'full';
     return shown && looks[kind] !== 'full';
@@ -252,8 +223,6 @@
     fig.text(text, { x: x, y: y, align: 'start', role: 'slideBody', cls: faded ? 'hopfield-heart-faded' : '' });
   }
 
-  /* One state: the neuron's links as `looks` gives them, each `reach(r, c)` of its way out (or in, from the pixel, with
-     `vote.inward`), then the pixels, each marked when `marked` and its link has reached it; the neuron reads `vote.hubLabel`. */
   function heart(d, rows, looks, marked, reach, vote) {
     var hub = COPY.hub, inward = vote && vote.inward;
     for (var r = 0; r < 5; r++) {
@@ -283,7 +252,6 @@
     fig.text(text, { x: GRID.x + GEO().size / 2, y: CAPTION.y, role: 'slideBody' });
   }
 
-  /* ---- Draw --------------------------------------------------------------- */
   function drawWeight(fig, step) {
     var m = COPY.weight, f = frameOf(m, step), looks = f.s.looks;
     var d = newDiagram(m);
@@ -321,7 +289,6 @@
     });
   }
 
-  /* The key reads: a neighbour box and its edge, `vote`, the neuron ?, `=`, and the vote's box. */
   function drawUpdate(fig, step) {
     var m = COPY.update, f = frameOf(m, step), s = f.s;
     var d = newDiagram(m);
@@ -362,12 +329,15 @@
   }
 
   var PARTS = [
+    /* Figure · 6.5 × 3.3 cm · played, 3 presses · one neuron's weights */
     window.HopfieldHeartWeightFigure = figureModule(COPY.weight, drawWeight),
+    /* Figure · 6.5 × 3.3 cm · played, 7 presses · a neuron's links count the energy */
     window.HopfieldHeartEnergyFigure = figureModule(COPY.energy, drawEnergy),
+    /* Figure · 6.5 × 3.3 cm · played, 3 presses · a damaged pixel's links vote it back */
     window.HopfieldHeartUpdateFigure = figureModule(COPY.update, drawUpdate)
   ];
 
-  /* The three side by side, as on their slide, each on its last frame. */
+  /* Figure · 20.7 × 3.3 cm · still · the three heart equations side by side */
   window.HopfieldHeartEquationsFigure = {
     width: PARTS.length * PAGE.w + (PARTS.length - 1) * PAGE.gap, height: PAGE.h,
     title: 'Hopfield Heart Equations', name: 'hopfield-heart-equations', className: 'hopfield-heart-equations-fig',

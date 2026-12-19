@@ -1,41 +1,31 @@
-/* Boole: Logic as Algebra — figure composition module.
-   4.0 × 2.37 cm, four steps, laid out like Broca and Wernicke: the name on top throughout,
-   the line of text under the drawing. Two statements, "rain" and "cold", joined by "and".
-   Step 1: each becomes a letter and "and" becomes times: x · y. Step 2: true and false become
-   1 and 0, the product gives the answer, 1 · 0 = 0. Step 3: the line of text. Each row sits
-   under the one it translates. */
+/* Boole: Logic as Algebra — figure module.
+   Two statements, "rain" and "cold", joined by "and", become x · y, then 1 · 0 = 0, each row
+   under the one it translates. Laid out and sized like Broca and Wernicke, so the timeline's
+   figures match. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm = window.Units.cm;
   var TYPE = window.Config.figure.type;
 
-  /* 2 · Canvas: PAGE follows the lines of text, at the end of 5. */
-
-  /* 3 · Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = { name: TYPE.slideBody.size, label: TYPE.slideDetail.size };
-  var ROW = { line: TEXT.label * 1.25 };   /* from the drawing's floor to the line of text */
+  var ROW = { line: TEXT.label * 1.25 };
 
-  /* 4 · Colour ------------------------------------------------------------- */
-  /* Secondary marks the statements, and in the text the logic and truth they carry. */
+  /* 4 · Colour */
   var COLOR = { body: 'var(--graphic-soft)', statement: 'var(--graphic-secondary)' };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var LINE = { outline: 'var(--line-width-strong)' };
-  /* The two statement columns, `apart` either side of the centre; a statement's chip; and the
-     baselines of the three rows: words, letters, numbers. */
   var COLUMN = { apart: 28 };
   var CHIP = { w: 23.5, h: 13, radius: 3.6, y: 6 };
   var BASELINE = { words: 15.6, letters: 30.5, numbers: 43 };
-  var RESULT = { gap: 9 };   /* from the second column to the "= 0" */
-  /* The name's baseline on top; the drawing hangs below it, moved down as far, to its `floor`
-     (where the brain ends in Broca and Wernicke); then the line of text. The page is the size
-     of Broca and Wernicke, so the timeline's figures match, and ends under the line. */
+  var RESULT = { gap: 9 };
   var NAME = { y: TEXT.name };
   var FLOOR = 44;
   var CAPTION = { y: NAME.y + FLOOR + ROW.line };
   var PAGE = { w: cm(4.0), h: CAPTION.y + TEXT.label / 3 };
 
-  /* 6 · Content ------------------------------------------------------------ */
+  /* 6 · Content */
   var COPY = {
     words: ['rain', 'and', 'cold'], letters: ['x', '·', 'y'], numbers: ['1', '·', '0'], result: '= 0',
     name:    'Boolean logic',
@@ -45,9 +35,7 @@
       + 'gives 1 times 0, which is 0, false.'
   };
 
-  /* 7 · Steps -------------------------------------------------------------- */
-  /* Which rows are written: the words, then the letters, then the numbers; last the line of
-     text. */
+  /* 7 · Steps */
   var STEP = [
     { letters: false, numbers: false, caption: false },
     { letters: true,  numbers: false, caption: false },
@@ -55,7 +43,7 @@
     { letters: true,  numbers: true,  caption: true }
   ];
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -64,8 +52,7 @@
     return _geo;
   }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
-  /* One row of three: the operands at the columns, the operator between them. */
+  /* 9 · Helpers, draw, export */
   function row(fig, g, words, y, role) {
     words.forEach(function (w, i) { fig.text([w], { x: g.x[i], y: y, role: role }); });
   }
@@ -89,6 +76,7 @@
     if (s.caption) fig.text([COPY.algebra], { x: PAGE.w / 2, y: CAPTION.y, role: 'slideDetail' });
   }
 
+  /* Figure · 4.0 × 2.4 cm · stepped, 3 presses · rain and cold become letters joined by and */
   window.BooleLogicFigure = {
     width: PAGE.w, height: PAGE.h,
     title: 'Boole: Logic as Algebra', name: 'boole-logic', className: 'boole-logic-fig',

@@ -1,24 +1,22 @@
 /* Similar vectors, a project app: a template w of 9 numbers, a 3 × 3 shape (plus, X, T) or random,
    against 50,000 random unit vectors x of 9 numbers. Right, the histogram of every x · w, with a
    0.1-wide range picked by the slider under it or a click on a bar; left, w and four x from that
-   range, drawn as lines over their numbers or as 3 × 3 images, the legend's keys drawn to match.
-   Exposes window.SimilarVectors.render(spec), placed with an `app` block. Redraws on input only. */
+   range, drawn as lines over their numbers or as 3 × 3 images. */
 (function () {
   var COUNT = 50000;
   var SIDE = 3, DIMS = SIDE * SIDE;
-  /* The shape templates, X on (+1) and a dot off (−1), and the buttons that pick them. */
   var SHAPES = { plus: ['.X.', 'XXX', '.X.'], x: ['X.X', '.X.', 'X.X'], t: ['XXX', '.X.', '.X.'] };
   var TEMPLATES = [['plus', 'Plus'], ['x', 'X'], ['t', 'T'], ['random', 'Random']];
   var VIEWS = [['lines', 'Lines'], ['image', 'Images']];
-  var START = { template: 'random', view: 'lines', centre: 0, seed: 1 };   /* a fixed first seed, so print and thumbnails match */
-  var SHOWN = 4;                  /* x vectors drawn beside w, two by two as images */
-  var BIN = 0.05;                 /* histogram bar width */
-  var HALF = 0.05;                /* half the picked range, which is two bars wide */
+  var START = { template: 'random', view: 'lines', centre: 0, seed: 1 };
+  var SHOWN = 4;
+  var BIN = 0.05;
+  var HALF = 0.05;
   var PLOT = { w: 400, h: 210, left: 30, right: 10, top: 10, bottom: 24 };
-  var DOT = 2.5;                  /* radius of a number's dot on its line */
-  var IMAGE = { big: 50, small: 22, gap: 2, row: 14 };   /* w's pixel, an x's pixel, between pixels, between the x */
+  var DOT = 2.5;
+  var IMAGE = { big: 50, small: 22, gap: 2, row: 14 };
 
-  var apps = {};                  /* each placed app's state, by its data-app id */
+  var apps = {};
   var made = 0;
 
   function normalise(v, o, n) {
@@ -36,7 +34,7 @@
     SHAPE_W[name] = normalise(v, 0, DIMS);
   });
 
-  /* Seeded random numbers (mulberry32), so one seed always draws the same vectors. */
+  /* mulberry32 */
   function random(seed) {
     return function () {
       seed = (seed + 0x6D2B79F5) | 0;
@@ -46,11 +44,10 @@
     };
   }
 
-  /* `count` random unit vectors, flat: Gaussian numbers, then normalised, which spreads them evenly
-     over the sphere, where normalising uniform numbers would favour the corners of the box. */
+  /* Normalised Gaussians spread evenly over the sphere; normalised uniforms favour the box's corners. */
   function unitVectors(count, rand) {
     var v = new Float32Array(count * DIMS);
-    for (var i = 0; i < v.length; i += 2) {   /* Box–Muller: two Gaussian numbers per pair of draws */
+    for (var i = 0; i < v.length; i += 2) {   /* Box–Muller */
       var radius = Math.sqrt(-2 * Math.log(1 - rand())), turn = 2 * Math.PI * rand();
       v[i] = radius * Math.cos(turn);
       if (i + 1 < v.length) v[i + 1] = radius * Math.sin(turn);
@@ -59,14 +56,12 @@
     return v;
   }
 
-  /* The random vectors for a seed: every x, and the random template. */
   function generate(seed, template, view, centre) {
     var rand = random(seed);
     var s = { seed: seed, view: view, rand: rand, xs: unitVectors(COUNT, rand), random: unitVectors(1, rand) };
     return score(s, template, centre);
   }
 
-  /* Takes a template as w: every x · w, and the histogram's counts. */
   function score(s, template, centre) {
     var w = template === 'random' ? s.random : SHAPE_W[template];
     var dots = new Float32Array(COUNT), bins = new Int32Array(Math.round(2 / BIN));
@@ -83,7 +78,6 @@
     return pick(s, centre);
   }
 
-  /* Picks the range around `centre`: how many x fall in it, and up to SHOWN of them at random. */
   function pick(s, centre) {
     var inside = [];
     for (var k = 0; k < COUNT; k++) if (Math.abs(s.dots[k] - centre) <= HALF) inside.push(k);
@@ -103,11 +97,8 @@
     return '<text class="similar-vectors-text ' + (cls || '') + '" x="' + r(x) + '" y="' + r(y) + '">' + words + '</text>';
   }
   var INNER = { w: PLOT.w - PLOT.left - PLOT.right, h: PLOT.h - PLOT.top - PLOT.bottom };
-  /* Where a dot product sits across the histogram, in plot points. */
   function across(t) { return PLOT.left + (t + 1) / 2 * INNER.w; }
 
-  /* Left plot, as lines: each vector a line over its numbers, index i across, value up; w thick,
-     the x thin. A unit vector's numbers lie between −1 and 1. */
   function lines(s) {
     function x(i) { return PLOT.left + i / (DIMS - 1) * INNER.w; }
     function y(v) { return PLOT.top + (1 - v) / 2 * INNER.h; }
@@ -128,8 +119,6 @@
     return out + vector(s.w, 0, 'is-w');
   }
 
-  /* One vector as a 3 × 3 image at (x, y): each pixel its hue, at full strength for the vector's
-     largest number and none for its smallest, over a pale backing. */
   function image(flat, offset, x, y, pixel, cls) {
     var low = Infinity, high = -Infinity, i;
     for (i = 0; i < DIMS; i++) { low = Math.min(low, flat[offset + i]); high = Math.max(high, flat[offset + i]); }
@@ -143,7 +132,6 @@
     return out + '</g>';
   }
 
-  /* Left plot, as images: w large on the left, the four x two by two beside it. */
   function images(s) {
     var big = IMAGE.big * SIDE, small = IMAGE.small * SIDE;
     var out = image(s.w, 0, PLOT.left, (PLOT.h - big) / 2, IMAGE.big, 'is-w');
@@ -160,8 +148,6 @@
     return s.picked.length ? out : out + text(PLOT.w / 2, PLOT.top + 6, 'No vectors in this range');
   }
 
-  /* Right plot: how many x have each value of x · w, the bars in the picked range in x's hue.
-     A full-height strip over each bar takes its clicks. */
   function histogram(s) {
     var bottom = PLOT.h - PLOT.bottom, step = INNER.w / s.bins.length, most = 0, k;
     for (k = 0; k < s.bins.length; k++) most = Math.max(most, s.bins[k]);
@@ -186,9 +172,7 @@
     return s.inside.toLocaleString('en-US') + ' of ' + COUNT.toLocaleString('en-US') + ' between ' + fixed(s.centre - HALF) + ' and ' + fixed(s.centre + HALF);
   }
 
-  /* The slider's track spans the histogram's axis from the first to the last centre it can pick,
-     widened by a thumb so the thumb's middle lands on the bars it picks. Only the picked range of
-     the track takes x's hue, as fractions of the thumb's travel. */
+  /* A range thumb's centre travels the track less one thumb width. */
   var TRACK = { left: across(-1 + HALF) / PLOT.w * 100, span: (across(1 - HALF) - across(-1 + HALF)) / PLOT.w * 100 };
   function sliderStyle(centre) {
     var travel = 2 - 2 * HALF;
@@ -201,7 +185,6 @@
     return '<svg class="similar-vectors-plot ' + cls + '" width="' + PLOT.w + '" height="' + PLOT.h + '" viewBox="0 0 ' + PLOT.w + ' ' + PLOT.h + '" role="img" aria-label="' + label + '">' + inner + '</svg>';
   }
 
-  /* A row of buttons, one per [value, label], the current value filled. */
   function choices(key, options, current, label) {
     return '<div class="similar-vectors-choices" role="group" aria-label="' + label + '">' + options.map(function (o) {
       return '<button type="button" data-' + key + '="' + o[0] + '"' + (o[0] === current ? ' class="is-on"' : '') + '>' + o[1] + '</button>';
@@ -252,8 +235,6 @@
     if (el) redraw(el, pick(apps[el.dataset.app], Math.round(Number(e.target.value) * 100) / 100));
   });
 
-  /* A template button scores the same x against that template, a view button redraws them the other
-     way, and a bar moves the range to start at that bar. */
   document.addEventListener('click', function (e) {
     var el = appOf(e.target);
     if (!el) return;

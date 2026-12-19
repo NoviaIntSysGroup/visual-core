@@ -53,6 +53,11 @@ _Avoid_: Version, type
 The code that draws one **Figure**, separate from the page that shows it.
 _Avoid_: Composition module
 
+**Catalogue line**:
+The comment right above a **Figure module**'s export that gives its size, how it moves and
+what it shows, so one search lists every figure.
+_Avoid_: Header (for this line)
+
 **Figure page**:
 The page that shows one **Figure** by itself, for viewing and exporting it.
 _Avoid_: Figure document, shell
@@ -196,3 +201,31 @@ _Avoid_: Theme, skin
 The shared judgment of what a good slide or **Drawing** says and how it looks, in every
 **Project**.
 _Avoid_: Brand, design guide
+
+### The Docs
+
+**Level**:
+One step of the path an agent reads down for a task: what is always loaded, a guide, the
+reference files it names, a **Catalogue**, an example the guide names, then the code.
+_Avoid_: Layer, tier
+
+**Catalogue**:
+A listing of what exists, one line per item, read with a single search, such as the
+**Catalogue lines** of the figures.
+_Avoid_: Index (for this)
+
+### Session Logs
+
+**Exchange**:
+One message to an agent and all it does until it stops and replies.
+_Avoid_: Turn (an **App**'s run time)
+
+**Task**:
+The piece of work one or more **Exchanges** serve, numbered within a session and typed by the
+guide that governs it.
+_Avoid_: Job, request
+
+**Event**:
+One tool call an agent makes, as the session log records it: what it did, to which file, and
+how much it loaded.
+_Avoid_: Read (for events in general), step

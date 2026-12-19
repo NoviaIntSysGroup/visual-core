@@ -1,19 +1,14 @@
-/* Unit circle, a project app: the dot-product app's plane cropped to the unit circle.
-   ŵ lies along the x-axis while x̂ turns around the circle, so the projection along ŵ, cos θ,
-   grows, shrinks, and turns negative as it goes. While the cursor is over the circle, x̂ points
-   at it, and turns on from there once it leaves. Needs DotProduct loaded first, for its plane.
-   Exposes window.UnitCircle.render(spec), placed two ways:
-   - as a hero `background`, on a wash, which takes the slide's own `seed`;
-   - with an `app` block, smaller, its two vectors named a and b, with a · b shown live beside it.
-   Standing still, x̂ keeps one angle. */
+/* Unit circle, a project app: the dot-product app's plane cropped to the unit circle, with x̂
+   turning around it, or pointing at the cursor. A hero background, or an `app` block. Needs
+   DotProduct loaded first. */
 (function () {
-  var PERIOD = 12;      /* seconds per turn of x̂ */
-  var STILL_AT = 60;    /* x̂'s angle in degrees when standing still */
-  var REACH = 1.5;      /* units shown each side of the origin */
-  var BOX = { cover: 250, block: 150 };   /* the circle's square, in points; the plane is drawn to fill it, never scaled */
+  var PERIOD = 12;
+  var STILL_AT = 60;
+  var REACH = 1.5;
+  var BOX = { cover: 250, block: 150 };
 
 
-  var cursor = null;    /* the pointer's client position, or null when it is off the page */
+  var cursor = null;
 
   function unit(box) { return box / (2 * REACH); }
 
@@ -29,7 +24,7 @@
       + ' aria-hidden="true">' + picture(STILL_AT, box) + '</svg>';
   }
 
-  /* Both vectors are unit length and ŵ lies along the x-axis, so their dot product is cos θ. */
+  /* Two unit vectors, ŵ along the x-axis: ŵ · x̂ = cos θ. */
   function dot(degrees) {
     var d = Math.cos(degrees * Math.PI / 180);
     return (Math.abs(d) < 0.005 ? 0 : d).toFixed(2);
@@ -54,8 +49,6 @@
       + '</div>';
   }
 
-  /* x̂'s angle towards the cursor, measured from the plane's centre with y up, or null when the
-     cursor is outside the plane's box. */
   function steer(plane) {
     if (!cursor) return null;
     var box = plane.getBoundingClientRect();

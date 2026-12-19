@@ -1,39 +1,39 @@
-/* Example Steps — figure composition module.
-   18 × 6 cm, 3 steps. Three stages in a row light up one per step, with a
-   caption under the row naming what the current stage does. The core's own
-   worked stepped module: a diagram placed with fig.place, text with fig.text. */
+/* Example Steps — figure module.
+   Three stages in a row light up one per step, with a caption under the row naming what the
+   current stage does. The core's own worked stepped module: a diagram placed with fig.place,
+   text with fig.text. */
 (function () {
-  /* ---- Imports ----------------------------------------------------------- */
+  /* 1 · Imports */
   var cm   = window.Units.cm;
   var TYPE = window.Config.figure.type;
 
-  /* ---- Canvas + placement spacings --------------------------------------- */
+  /* 2 · Canvas */
   var PAGE = {
     w:          cm(18),
     h:          cm(6),
-    captionGap: cm(0.6)   /* row bottom -> caption top */
+    captionGap: cm(0.6)
   };
 
-  /* ---- Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = {
     label:   TYPE.slideBody.size,
     caption: TYPE.slideBody.size
   };
 
-  /* ---- Colour ------------------------------------------------------------- */
+  /* 4 · Colour */
   var COLOR = { active: 'var(--graphic-secondary)', idle: 'var(--edges)', text: 'var(--text)' };
   var TINT  = { active: 'var(--graphic-secondary-tint)', idle: 'var(--graphic-soft)' };
 
-  /* ---- Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var BOX = {
     w:        cm(3.6),
     h:        cm(3.2),
     icon:     cm(1.2),
-    labelGap: cm(0.25),   /* icon bottom -> stage title top */
-    pitch:    cm(5.5)     /* centre-to-centre stage spacing */
+    labelGap: cm(0.25),
+    pitch:    cm(5.5)
   };
 
-  /* ---- Content ------------------------------------------------------------ */
+  /* 6 · Content */
   var COPY = {
     stages: [
       { id: 'draft',   title: 'Draft',   icon: 'doc',    caption: 'Write the first version.' },
@@ -43,15 +43,14 @@
     ariaLabel: 'Three stages in a row, draft, review and publish, linked by arrows; one stage is highlighted at a time.'
   };
 
-  /* ---- Step model ---------------------------------------------------------
-     One record per step: the stage that is lit. */
+  /* 7 · Steps */
   var STEP = [
     { active: 'draft' },
     { active: 'review' },
     { active: 'publish' }
   ];
 
-  /* ---- Derived geometry --------------------------------------------------- */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -71,7 +70,7 @@
     return _geo;
   }
 
-  /* ---- Helpers ------------------------------------------------------------ */
+  /* 9 · Helpers, draw, export */
   function stage(id) {
     return COPY.stages.filter(function (s) { return s.id === id; })[0];
   }
@@ -91,7 +90,6 @@
       { color: on ? COLOR.text : COLOR.idle });
   }
 
-  /* ---- Draw --------------------------------------------------------------- */
   function draw(fig, step) {
     var g = GEO();
     var active = STEP[step].active;
@@ -110,6 +108,7 @@
     fig.text(stage(active).caption, { x: PAGE.w / 2, y: g.captionY, role: 'slideBody' });
   }
 
+  /* Figure · 18.0 × 6.0 cm · stepped, 2 presses · three stages lit in turn */
   window.ExampleStepsFigure = {
     width:     PAGE.w,
     height:    PAGE.h,

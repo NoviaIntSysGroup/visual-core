@@ -1,7 +1,6 @@
 /* Loads the core for a deck, and the project's brand.css: the one core tag a deck page has,
-   in its <head>, before its figures and apps. Tags are written while the page is parsed, so
-   they load in this order, over file:// too. `data-core` marks them: deck.js leaves them out
-   of a saved deck. */
+   in its <head>, before its figures and apps. Tags written while the page is parsed load in
+   order, over file:// too. */
 (function () {
   var CORE = document.currentScript.getAttribute('src').replace(/deck-kit\/load\.js$/, '');
 

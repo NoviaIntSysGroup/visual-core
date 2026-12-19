@@ -11,7 +11,6 @@ beforeEach(() => warn.mockClear());
 const text = { type: "text", text: "Some text" };
 const group = (name) => [{ type: "subhead", text: name }, text];
 const stepped = { type: "figure", module: "Stepped" };
-// Keys without the slide's own path; keys on one press are joined by " + ".
 const order = (slide) => PressOrder.of(slide, "0").presses.map((keys) => keys.map((k) => k.slice(2)).join(" + "));
 
 test("columns, then timeline entries, the closing line and the highlight", () => {

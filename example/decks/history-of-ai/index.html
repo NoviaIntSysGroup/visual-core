@@ -7,7 +7,6 @@
   <!-- The core. A project writes ../../core/deck-kit/load.js: the example sits one level deeper. -->
   <script src="../../../deck-kit/load.js"></script>
 
-  <!-- This deck's figures and apps -->
   <link rel="stylesheet" href="../../figures/typed-sheet/typed-sheet.css">
   <link rel="stylesheet" href="../../visuals/apps/ask-every-era.css">
   <script src="../../figures/brain/brain.js"></script>
@@ -30,18 +29,10 @@
 
 <div class="reveal">
   <div class="slides" id="slides-root">
-    <!-- Slides injected by the deck kit from the SLIDES data below. -->
   </div>
 </div>
 
 <script>
-/* ═══════════════════════════════════════════════════════════════
-   SLIDE DATA — a brief history of AI in three sections: how AI got
-   its name, waiting for compute and data, and one model, many jobs.
-
-   ▸ The inline editor rewrites the array between the SLIDES:START /
-     SLIDES:END markers. Keep the markers intact.
-═══════════════════════════════════════════════════════════════ */
 /* === SLIDES:START (edited by the inline editor — do not remove these markers) === */
 const SLIDES = [
   {
@@ -267,39 +258,14 @@ const SLIDES = [
   {
     "layout": "columns",
     "title": "One Model, Many Tasks",
-    "lead": "The biggest change in the 2020s is not one new skill. It is the move to general-purpose models.",
+    "lead": "Until about 2020, each task needed a model of its own. Since then, one general-purpose model does them all.",
     "columns": [
       {
-        "halign": "center",
+        "fragment": false,
         "blocks": [
           {
-            "type": "title",
-            "text": "Narrow Models"
-          },
-          {
-            "type": "subtitle",
-            "text": "Before 2020"
-          },
-          {
             "type": "figure",
-            "module": "GeneralPurposeBeforeFigure"
-          }
-        ]
-      },
-      {
-        "halign": "center",
-        "blocks": [
-          {
-            "type": "title",
-            "text": "Foundation Models"
-          },
-          {
-            "type": "subtitle",
-            "text": "2020s"
-          },
-          {
-            "type": "figure",
-            "module": "GeneralPurposeAfterFigure"
+            "module": "GeneralPurposeFigure"
           }
         ]
       }
@@ -849,7 +815,6 @@ const SLIDES = [
 ];
 /* === SLIDES:END === */
 
-/* Render this deck. storageKey namespaces the editor draft. */
 Deck.mount({
   slides:     SLIDES,
   storageKey: 'history-of-ai',

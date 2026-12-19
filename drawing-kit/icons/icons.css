@@ -1,6 +1,5 @@
-/* Shared appearance defaults for inline SVG icons from core/drawing-kit/icons/icons.js.
-   Icon geometry lives in JS; this file maps icon parts to semantic theme tokens.
-   Components and diagrams override the --icon-* variables in their own scope. */
+/* Icon appearance for icons.js: maps icon parts to theme tokens through the --icon-*
+   variables, which components and diagrams override in their own scope. */
 
 .icon {
   --icon-primary: var(--graphic-primary);
@@ -9,9 +8,6 @@
   --icon-detail: var(--text);
   --icon-person: var(--text);
   --icon-person-opacity: 0.4;
-  /* Fallbacks in authoring units (the 0 0 100 100 box), for geometry used
-     without Icons.place(). place() overrides these inline with the theme's
-     absolute widths counter-scaled to the placed size. */
   --icon-stroke-width: 6;
   --icon-stroke-width-thin: 5;
   --icon-detail-stroke-width: 4;
@@ -28,9 +24,6 @@
   fill: none;
 }
 
-/* A width override only — pair it with .icon-line, never use it alone.
-   On its own an element has no stroke/fill at all and disappears (or, on a
-   closed shape, falls back to the SVG default black fill). */
 .icon .icon-line-thin {
   stroke-width: var(--icon-stroke-width-thin);
 }

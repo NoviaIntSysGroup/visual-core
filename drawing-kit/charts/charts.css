@@ -1,7 +1,5 @@
-/* Appearance for the chart kit (core/drawing-kit/charts/charts.js). Geometry comes from
-   JS; this file only styles. Each variable reads the project's theme token and
-   falls back to a standalone default when no theme is loaded: lines and text
-   to currentColor, fills to transparent, series to the kit's own three hues. */
+/* Chart appearance for charts.js, through the --chart-* variables, each falling back
+   to a default when no theme is loaded. */
 
 .chart {
   --chart-axis-color: var(--edges, currentColor);
@@ -12,11 +10,10 @@
   --chart-label-color: var(--text, currentColor);
   --chart-tick-color: var(--text-soft, currentColor);
   --chart-font: var(--f-figure, Arial, Helvetica, "Liberation Sans", sans-serif);
-  /* Paul Tol's "bright" scheme: colour-blind safe, used only without a theme. */
+  /* Paul Tol's "bright" scheme: colour-blind safe. */
   --chart-series-0: var(--graphic-primary, #4477AA);
   --chart-series-1: var(--graphic-secondary, #EE6677);
   --chart-series-2: var(--graphic-tertiary, #228833);
-  /* A muted series: context that takes no hue — a pale fill, outlined. */
   --chart-muted-fill: var(--graphic-neutral, transparent);
   --chart-muted-stroke: var(--edges, currentColor);
 
@@ -45,8 +42,6 @@
   opacity: var(--chart-grid-opacity);
 }
 
-/* A dated event on the x axis (`x.marks`): a thin rule, or with a `hue` a dotted
-   rule and a name in that hue. */
 .chart-mark {
   stroke: var(--chart-axis-color);
   stroke-width: var(--chart-grid-width);
@@ -66,7 +61,6 @@
 .chart-series-1 { fill: var(--chart-series-1); }
 .chart-series-2 { fill: var(--chart-series-2); }
 
-/* A line series strokes in its hue; a `variantOf` series is dashed. */
 .chart-line {
   fill: none;
   stroke-width: var(--chart-line-width);

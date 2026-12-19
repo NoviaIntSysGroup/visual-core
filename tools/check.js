@@ -2,19 +2,20 @@
 // the example:
 //   bun run core/tools/check.js                      everything
 //   bun run core/tools/check.js decks/my-deck ...    only these folders
-// First reads the files, then opens every page in headless Chromium, showing each slide and
-// each step. Problems make it exit with 1. Notes are for a person to judge: headless text
-// can be wider than in the user's browser, so a small overflow may not be real.
+//   ... --frames tmp/<task>/frames.json              also every figure's steps: saved the
+//                                                     first time, compared with that later
+// Reads the files, then opens every page in headless Chromium. Problems make it exit with 1.
+// Notes are for a person to judge: headless text can be wider than in the user's browser.
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
 const IN_PROJECT = existsSync("core/deck-kit");
 const CORE = IN_PROJECT ? "core" : ".";
 const PROJECT = IN_PROJECT ? "." : "example";
-const FONT_SLACK = 40;   // points a slide can run taller here than in the user's browser
+const FONT_SLACK = 40;   // headless text runs taller than in the user's browser
 const PAGES_AT_ONCE = 4;
 
-const found = new Map();   // file or page -> its lines
+const found = new Map();
 function report(kind, where, text) {
   if (!found.has(where)) found.set(where, []);
   const line = `${kind}: ${text}`;
@@ -23,12 +24,15 @@ function report(kind, where, text) {
 const problem = (where, text) => report("PROBLEM", where, text);
 const note = (where, text) => report("note", where, text);
 
-/* ---- what to check ------------------------------------------------------- */
 const folders = (kind) => existsSync(join(PROJECT, kind))
   ? readdirSync(join(PROJECT, kind)).map((name) => join(PROJECT, kind, name))
     .filter((dir) => existsSync(join(dir, "index.html")))
   : [];
-const asked = process.argv.slice(2).map((path) => normalize(path).replace(/\/(index\.html)?$/, ""));
+const args = process.argv.slice(2);
+const FRAMES = args.includes("--frames") ? args.splice(args.indexOf("--frames"), 2)[1] : null;
+const saved = FRAMES && existsSync(FRAMES) ? JSON.parse(readFileSync(FRAMES, "utf8")) : null;
+const frames = {};
+const asked = args.map((path) => normalize(path).replace(/\/(index\.html)?$/, ""));
 const wanted = (dir) => !asked.length || asked.includes(dir);
 const decks = folders("decks").filter(wanted);
 const figures = folders("figures").filter(wanted);
@@ -36,7 +40,6 @@ for (const path of asked) {
   if (![...decks, ...figures].includes(path)) problem(path, "no deck or figure page here");
 }
 
-/* ---- the files ----------------------------------------------------------- */
 const filesIn = (dir, pattern) => existsSync(dir)
   ? [...new Bun.Glob(pattern).scanSync({ cwd: dir })].map((name) => join(dir, name)) : [];
 
@@ -45,7 +48,7 @@ function checkParses(file) {
   catch (error) { problem(file, "does not parse: " + (error.errors?.[0] ?? error).message); }
 }
 
-// A figure's colours are theme tokens; a `#` after `url(` or a quoted href is an id.
+// In SVG a `#` after `url(` or a quoted href is an id, not a colour.
 function checkColours(file) {
   const text = readFileSync(file, "utf8").replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, (c) => c.replace(/[^\n]/g, " "));
   for (const m of text.matchAll(/(?<!url\(|href=["'])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|\b(?:oklch|rgba?|hsla?)\(/gi)) {
@@ -61,7 +64,6 @@ function checkLinks(page) {
   }
 }
 
-// SLIDES must be exactly what the editor writes, so that a save changes only the edited lines.
 function checkSlides(page) {
   const block = readFileSync(page, "utf8").match(/\/\* === SLIDES:START[^\n]*\nconst SLIDES = ([^]*?);\n\/\* === SLIDES:END === \*\//);
   if (!block) return problem(page, "no SLIDES array between the SLIDES:START and SLIDES:END markers");
@@ -71,6 +73,19 @@ function checkSlides(page) {
   if (JSON.stringify(slides, null, 2) !== block[1]) {
     problem(page, "SLIDES is not in the format JSON.stringify(slides, null, 2) writes");
   }
+}
+
+const CATALOGUE = /^\s*\/\* Figure · (.+?) \*\/\s*$/;
+function catalogue(files) {
+  return files.flatMap((file) => {
+    const lines = readFileSync(file, "utf8").split("\n");
+    return lines.flatMap((text, i) => {
+      const name = text.match(/^\s*window\.([A-Z]\w*Figure)\s*=/)?.[1];
+      if (!name) return [];
+      const above = lines.slice(0, i).reverse().find((l) => l.trim());
+      return [{ file, line: i + 1, name, entry: above?.match(CATALOGUE)?.[1] || null }];
+    });
+  });
 }
 
 const landing = join(PROJECT, "index.html");
@@ -94,8 +109,16 @@ for (const dir of [...decks, ...figures]) {
   }
 }
 
-/* ---- the pages ------------------------------------------------------------ */
-// Runs first in every page, and collects what goes wrong from then on.
+const loadedBy = (dir) => [...readFileSync(join(dir, "index.html"), "utf8").matchAll(/<script src="([^"]+\.js)"/g)]
+  .map((m) => normalize(join(dir, m[1]))).filter((file) => file.startsWith(join(PROJECT, "figures") + "/"));
+const figureFiles = asked.length
+  ? [...new Set(figures.flatMap((dir) => [...filesIn(dir, "*.js"), ...loadedBy(dir)]))]
+  : existsSync(join(PROJECT, "figures"))
+    ? readdirSync(join(PROJECT, "figures")).flatMap((name) => filesIn(join(PROJECT, "figures", name), "*.js")) : [];
+for (const e of catalogue(figureFiles).filter((e) => !e.entry)) {
+  problem(e.file, `line ${e.line}: ${e.name} has no catalogue line above it`);
+}
+
 const COLLECT = `<script>(function () {
   var seen = window.CHECK = { problems: [], notes: [] };
   addEventListener('error', function (e) {
@@ -120,7 +143,9 @@ const server = Bun.serve({
     const file = Bun.file(path);
     if (!(await file.exists())) return new Response("Not found", { status: 404 });
     if (!path.endsWith(".html")) return new Response(file);
-    return new Response((await file.text()).replace(/<head[^>]*>/i, (head) => head + COLLECT),
+    // A figure's SVG holds its images only when it can fetch them, as on the dev server.
+    const images = FRAMES && path.startsWith(join(PROJECT, "figures")) ? "<script>window.DEV_SERVER = true</script>" : "";
+    return new Response((await file.text()).replace(/<head[^>]*>/i, (head) => head + COLLECT + images),
       { headers: { "content-type": "text/html; charset=utf-8" } });
   },
 });
@@ -133,7 +158,7 @@ async function until(ready) {
   return false;
 }
 
-// Shows each slide long enough for the deck's own fit check, which runs a second after it opens.
+// deck.js checks a slide's fit a second after the slide opens.
 async function walkDeck(view, page) {
   if (!(await until(() => view.evaluate("Reveal.isReady()")))) return problem(page, "the deck did not start");
   const slides = await view.evaluate("Reveal.getSlides().length");
@@ -163,6 +188,92 @@ async function walkFigure(view, page) {
   }
 }
 
+const checkedFiles = new Set();
+async function checkCatalogue(view, dir) {
+  const files = loadedBy(dir).filter((file) => !checkedFiles.has(file));
+  files.forEach((file) => checkedFiles.add(file));
+  for (const e of catalogue(files)) {
+    const facts = await view.evaluate(`(() => { var M = window[${JSON.stringify(e.name)}];
+      return M && [M.width, M.height, Figure.presses(M), M.autoplay > 0]; })()`);
+    if (!facts) { problem(e.file, `line ${e.line}: ${e.name} is not loaded on its figure page`); continue; }
+    const [w, h, n, played] = facts;
+    const cm = (pt) => (pt / (72 / 2.54)).toFixed(1);
+    const motion = n ? `${played ? "played" : "stepped"}, ${n} press${n > 1 ? "es" : ""}` : "still";
+    const want = `${cm(w)} × ${cm(h)} cm · ${motion}`;
+    if (e.entry && !e.entry.startsWith(want + " · ")) {
+      problem(e.file, `line ${e.line - 1}: write /* Figure · ${want} · ${e.entry.split(" · ").slice(2).join(" · ") || "<what it shows>"} */`);
+    } else if (!e.entry) {
+      note(e.file, `line ${e.line}: above ${e.name}, write /* Figure · ${want} · <what it shows> */`);
+    }
+  }
+}
+
+// Draws both versions of a step at 3× and counts pixels that clearly differ; the PNG holds the
+// two stacked over their difference.
+async function compareFrame(view, before, after) {
+  if (before === after) return { changed: 0 };
+  return JSON.parse(await view.evaluate(`(async () => {
+    const paint = async (svg) => {
+      const img = new Image();
+      img.src = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+      await img.decode();
+      const c = document.createElement('canvas'), x = c.getContext('2d');
+      c.width = Math.round(img.naturalWidth * 3); c.height = Math.round(img.naturalHeight * 3);
+      x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+      return [c, x.getImageData(0, 0, c.width, c.height).data];
+    };
+    const [cb, b] = await paint(${JSON.stringify(before)}), [ca, a] = await paint(${JSON.stringify(after)});
+    if (cb.width !== ca.width || cb.height !== ca.height) return JSON.stringify({ size: true });
+    const out = document.createElement('canvas'), x = out.getContext('2d');
+    out.width = cb.width; out.height = cb.height * 3;
+    const diff = x.createImageData(cb.width, cb.height);
+    let changed = 0;
+    for (let k = 0; k < b.length; k += 4) {
+      const m = Math.max(Math.abs(b[k] - a[k]), Math.abs(b[k + 1] - a[k + 1]), Math.abs(b[k + 2] - a[k + 2]));
+      if (m > 64) changed++;
+      diff.data[k] = diff.data[k + 3] = 255; diff.data[k + 1] = diff.data[k + 2] = 255 - m;
+    }
+    x.drawImage(cb, 0, 0); x.drawImage(ca, 0, cb.height); x.putImageData(diff, 0, 2 * cb.height);
+    return JSON.stringify({ changed, png: changed ? out.toDataURL() : null });
+  })()`));
+}
+
+async function checkFrames(view, dir) {
+  for (const { name } of catalogue(loadedBy(dir))) {
+    if (frames[name]) continue;
+    frames[name] = JSON.parse(await view.evaluate(`(async () => {
+      const M = window[${JSON.stringify(name)}], svgs = [];
+      for (let n = 0; n < (M.steps || 1); n++) {
+        document.body.innerHTML = '';
+        await Figure.mountModule(M, { step: n });
+        svgs.push(Figure.svgText(document.querySelector('.figure-stage svg')));
+      }
+      return JSON.stringify(svgs);
+    })()`));
+    if (!saved) continue;
+    if (!saved[name]) { note(name, "no saved frames to compare with"); continue; }
+    if (saved[name].length !== frames[name].length) problem(name, "the number of steps changed");
+    const differ = [];
+    let most = 0;
+    for (let n = 0; n < Math.min(saved[name].length, frames[name].length); n++) {
+      const got = await compareFrame(view, saved[name][n], frames[name][n]);
+      if (got.size) problem(name, `step ${n} changed size`);
+      if (!got.changed) continue;
+      most = Math.max(most, got.changed);
+      if (!differ.length) {
+        const shot = FRAMES.replace(/\.json$/, "") + `-${name}-${n}.png`;
+        await Bun.write(shot, Buffer.from(got.png.split(",")[1], "base64"));
+        differ.shot = shot;
+      }
+      differ.push(n);
+    }
+    if (differ.length) {
+      problem(name, `${differ.length} of ${frames[name].length} steps differ, up to ${most} pixels; `
+        + `the first, step ${differ[0]}: ${differ.shot}`);
+    }
+  }
+}
+
 async function openPage(chrome, dir) {
   const page = join(dir, "index.html");
   const view = new Bun.WebView({ width: 1280, height: 760,
@@ -170,9 +281,11 @@ async function openPage(chrome, dir) {
   try {
     await view.navigate(`http://localhost:${server.port}/${dir}/`);
     await (decks.includes(dir) ? walkDeck : walkFigure)(view, page);
+    if (figures.includes(dir)) await checkCatalogue(view, dir);
     const seen = await view.evaluate("window.CHECK");
     seen.problems.forEach((text) => problem(page, text));
     seen.notes.forEach((text) => note(page, text));
+    if (FRAMES && figures.includes(dir)) await checkFrames(view, dir);
   } catch (error) {
     problem(page, "could not be checked: " + error.message);
   } finally {
@@ -189,7 +302,11 @@ if (chrome) {
   }));
 }
 
-/* ---- the report ----------------------------------------------------------- */
+if (FRAMES && !saved) {
+  await Bun.write(FRAMES, JSON.stringify(frames));
+  console.log(`Saved the steps of ${Object.keys(frames).length} figures to ${FRAMES}.`);
+}
+
 for (const where of [...found.keys()].sort()) {
   console.log(where);
   for (const line of found.get(where)) console.log("  " + line);

@@ -1,13 +1,5 @@
-/* Timeline: a grid of three rows. The middle row holds the axis, its branches, and each
-   entry's circle and stem; the rows above and below hold the labels, each row as tall as
-   its tallest label. The track is solid through the past and dashed into the future; a
-   milestone's circle is filled, the others hollow. An entry's `opposite` figure takes the row
-   across the axis from its label. A branch runs --timeline-half off the axis, leaving and rejoining it on
-   S-curves --timeline-bend wide, or with `merge`, meeting the others at the right edge.
-   Extra air sets it apart from columns above.
-   Each step owns an equal share of the width, its slot centred in it: the gaps between slots
-   are twice the gap at each edge. A slot is --timeline-slot-max wide, narrowed until the gaps
-   between slots are at least --timeline-gap-min. */
+/* Timeline (timeline.js): a grid of three rows, the axis and its branches in the middle row,
+   the labels above and below. */
 .timeline-section {
   --timeline-line: 2px;
   --timeline-dot: 12px;
@@ -15,7 +7,7 @@
   --timeline-label-gap: var(--s2);
   --timeline-branch-offset: var(--s8);
   --timeline-bend: var(--s10);
-  --timeline-card-stem: calc(var(--t-md) + var(--s1));   /* a card's date, and air */
+  --timeline-card-stem: calc(var(--t-md) + var(--s1));
   --timeline-slot-max: 200px;
   --timeline-gap-min: var(--s6);
 }
@@ -33,7 +25,6 @@
   display: grid;
   grid-template-rows: auto calc(2 * (var(--timeline-half) + var(--timeline-reach))) auto;
   grid-template-columns: minmax(0, 1fr);
-  /* A step's share of the width, from one slot's centre to the next's, and a slot's width. */
   --timeline-pitch: 100% / var(--timeline-steps);
   --timeline-slot: min(var(--timeline-slot-max), var(--timeline-pitch) - var(--timeline-gap-min));
 }
@@ -42,7 +33,6 @@
   --timeline-half: var(--timeline-branch-offset);
 }
 
-/* The axis row's own box: within it, and within each entry's mark, 50% is the axis. */
 .timeline-tracks,
 .timeline-mark {
   position: relative;
@@ -65,8 +55,6 @@
 .timeline-branch-above { top: calc(50% - var(--timeline-half) - var(--timeline-line) / 2); }
 .timeline-branch-below { top: calc(50% + var(--timeline-half) - var(--timeline-line) / 2); }
 
-/* timeline.js centres a bend on the point where branch and axis meet; its
-   curve keeps the line's width however the box is stretched. */
 .timeline-bend {
   position: absolute;
   width: var(--timeline-bend);
@@ -82,8 +70,6 @@
 .timeline-bend-below { top: 50%; }
 .timeline-bend.timeline-dashed { stroke-dasharray: calc(3 * var(--timeline-line)); }
 
-/* A branch's name sits between it and the axis, where the branch starts; the merge's name
-   sits between the branches where they meet, ending flush with the curves. */
 .reveal :is(.timeline-branch-name, .timeline-merge-name) {
   position: absolute;
   margin: 0;
@@ -105,8 +91,6 @@
 .timeline-branch-name-above { top: calc(50% - var(--timeline-half) + var(--timeline-label-gap)); }
 .timeline-branch-name-below { bottom: calc(50% - var(--timeline-half) + var(--timeline-label-gap)); }
 
-/* The list and every entry span the whole grid and share its rows, so an entry's stem,
-   circle and label step in together; only the label takes clicks, for the editor. */
 .timeline-entries,
 .timeline-entry {
   display: grid;
@@ -161,7 +145,6 @@
   background: var(--graphic-primary);
 }
 
-/* A label fills its slot, centred on its stem, its text wrapping inside. */
 .timeline-label {
   position: relative;
   box-sizing: border-box;
@@ -192,7 +175,6 @@
   margin: 0;
 }
 
-/* The date heads the label on its axis side, over the stem. */
 .reveal .timeline-date {
   line-height: 1;
   font-size: var(--t-md);
@@ -200,9 +182,6 @@
   color: var(--text);
 }
 
-/* With `cards`, an entry with a picture or figure is a card: unframed, it reaches into the
-   axis row, leaving --timeline-card-stem of stem, as tall as the date that sits beside it.
-   The date stays on one line, running into the gap when longer than half the slot. */
 .timeline-card {
   padding-inline: var(--s2);
 }
@@ -226,8 +205,6 @@
   color: var(--text-soft);
 }
 
-/* An outcome ends the axis in a framed card on it, in its own slot, its date heading it.
-   Its circle sits on the card's left edge, where the axis meets it. */
 .timeline-outcome .timeline-label {
   grid-row: 2;
   align-self: center;
@@ -251,14 +228,12 @@
   color: var(--text);
 }
 
-/* A picture or figure keeps its text under it on both sides of the axis. A figure's content
-   spans the label, so the import rule's min(100%, …) has a definite width to resolve
-   against. */
 .timeline-content {
   display: flex;
   flex-direction: column;
 }
 
+/* A figure's 100% needs a definite width to resolve against. */
 .timeline-content:has(.figure-import) {
   align-self: stretch;
 }
@@ -272,8 +247,6 @@
 .timeline-above .timeline-label:not(.timeline-opposite) :is(.timeline-image, .figure-import-host svg),
 .timeline-below .timeline-opposite .figure-import-host svg { margin: 0 auto var(--s1); }
 
-/* An `opposite` figure takes the row across the axis from its entry's label, mirroring it,
-   and the stem runs on through the circle to reach it. */
 .timeline-above .timeline-opposite {
   grid-row: 3;
   align-self: start;

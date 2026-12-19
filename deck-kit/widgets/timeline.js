@@ -1,23 +1,8 @@
-/* Timeline: an optional h2 over dated entries on one axis, each in an equal slot, labelled
-   alternately above and below, or all on one side, on a stem, its date over the stem; an
-   outcome ends the axis in a card on it. The slots are spread evenly, each gap at an edge half
-   the gap between two.
-   Named branches run above or below the axis, as in a git graph, leaving it on a curve or from
-   the left edge, rejoining it on a curve or running to the right edge, where a named `merge`
-   joins them. Tracks are solid through
-   the past, dashed from halfway to the first future entry. An entry's `opposite` figure sits
-   across the axis from its label, on the same stem. Exposes window.Timeline. */
+/* Timeline: an optional h2 over dated entries on one axis, with named branches above or below
+   it, as in a git graph. Exposes window.Timeline. */
 (function () {
-  // Default height of an entry's picture, in points.
   var IMAGE_HEIGHT = 64;
 
-  // Positions in steps, and each entry's side. A branch runs between the axis
-  // entries either side of its own, so the items fall into stretches over which
-  // the same branches run; within one, each track's j-th entry takes the stretch's
-  // j-th step, lining tracks up whatever their dates. A branch entry's label is on its
-  // branch's side; an axis entry's takes the side no branch is on, else `side`
-  // ('above' or 'below') when set, else the one opposite the previous axis entry's,
-  // starting above.
   function layout(items, branches, side) {
     var first = branches.map(function () { return -1; }), last = first.slice();
     items.forEach(function (item, k) {
@@ -60,9 +45,6 @@
       stretches.push({ end: at + width - 1 });
       start = k;
     }
-    // A branch leaves the axis halfway into the stretch holding its first entry,
-    // and merges back halfway out of the one holding its last. With no stretch
-    // beyond, or `from`/`to` set to 'edge', it runs to that edge instead (null).
     function stretchOf(k) {
       return stretches.findIndex(function (st) { return st.end >= place[k].at; });
     }
@@ -77,12 +59,8 @@
     return { steps: at + width, place: place, ends: ends };
   }
 
-  // The HTML of `timeline`, { title, cards, side, from, to, merge, branches, items }, its fields as listed
-  // in core/docs/reference/timeline.md. `opts.order` gives the presses: the section arrives with
-  // its title, axis and first entry, then each later entry, a branch with its first, the merge last.
   function row(timeline, opts) {
     var path = opts.path;
-    // The classes and press number of what arrives on the press showing `key`, if any.
     function arrives(cls, key) {
       var n = opts.order.at(key)[0];
       return ' class="' + cls + (n == null ? '' : ' fragment fade-up') + '"' + window.PressOrder.index(n);
@@ -90,9 +68,6 @@
     var items = timeline.items || [];
     var branches = timeline.branches || [];
     var plan = layout(items, branches, timeline.side);
-    // Each step owns an equal share of the width, its slot centred in it (timeline.css).
-    // `at(t)` is the middle of step t's slot, as a CSS length; a fractional t falls between
-    // slots, and -Infinity and Infinity are the edges.
     function at(t) {
       return t === -Infinity ? '0px' : t === Infinity ? '100%'
         : '(' + (t + 0.5) + ' * var(--timeline-pitch))';
@@ -101,8 +76,6 @@
     var firstFuture = items.findIndex(function (item) { return item.future; });
     var splitX = firstFuture < 0 ? Infinity : firstFuture === 0 ? -Infinity : (x[firstFuture - 1] + x[firstFuture]) / 2;
 
-    // A track from step a to step b, solid up to splitX and dashed after; the offsets
-    // (CSS lengths) move only its outer ends.
     function span(cls, a, b, aOff, bOff) {
       return '<span class="timeline-track ' + cls + '" style="left:calc(' + at(a) + ' + ' + aOff
         + ');right:calc(100% - ' + at(b) + ' - ' + bOff + ')"></span>';
@@ -117,8 +90,6 @@
     plan.ends.forEach(function (e) {
       if (e) [e.from, e.to].forEach(function (m) { if (m !== null) meets.push(m); });
     });
-    // The axis spans its entries and the bends, or runs to an edge where the timeline's
-    // `from`/`to` is 'edge'; an end at a bend stops where the curve meets it.
     var half = 'var(--timeline-bend) / 2';
     var axisEntries = x.filter(function (v, k) { return !plan.place[k].branch; });
     var axisX = axisEntries.concat(meets);
@@ -127,9 +98,6 @@
     var tracks = axisX.length ? track('', a0, a1,
       meets.indexOf(a0) >= 0 && axisEntries.indexOf(a0) < 0 ? 'calc(' + half + ')' : '0px',
       meets.indexOf(a1) >= 0 && axisEntries.indexOf(a1) < 0 ? 'calc(-1 * ' + half + ')' : '0px') : '';
-    // A bend is an S-curve between the axis and a branch, centred where they meet, or at
-    // the right edge (Infinity) ending on it; it rises towards the branch above, or falls
-    // towards the branch below.
     function bend(side, m, leaving) {
       var rise = (side === 'above') === leaving;
       var left = m === Infinity ? '100% - ' + half : at(m);
@@ -137,9 +105,6 @@
         + '" style="left:calc(' + left + ')" viewBox="0 0 1 1" preserveAspectRatio="none" aria-hidden="true">'
         + '<path vector-effect="non-scaling-stroke" d="' + (rise ? 'M0,1 C.5,1 .5,0 1,0' : 'M0,0 C.5,0 .5,1 1,1') + '"/></svg>';
     }
-    // Each branch's track, bends and name, drawn in its first entry so they arrive with it.
-    // With `merge`, a branch running to the right edge curves into it instead, its last
-    // bend drawn with the merge's name, which arrives after every entry.
     var drawn = [], merging = '';
     branches.forEach(function (b, i) {
       var e = plan.ends[i];

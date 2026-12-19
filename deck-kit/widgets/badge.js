@@ -1,4 +1,4 @@
-/* Reusable pill badge. Theme-token styled, no icons. Exposes window.Badge. */
+/* Reusable pill badge. Exposes window.Badge. */
 (function () {
   function row(items, opts) {
     items = items || [];

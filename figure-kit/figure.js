@@ -1,25 +1,16 @@
-/* Figure compose-and-export kit. Lays out diagram-kit drawings and native SVG text on
-   a canvas in points (via window.Units) and renders one native <svg>, with no
-   foreignObject, so it stays editable in vector tools. Geometry is JS; appearance is
-   figure.css plus each figure's CSS. Used by figure pages and by decks importing a
-   figure. Exposes window.Figure. */
+/* Figure: composes drawings and native SVG text into one <svg> in points, and exports
+   it as SVG, PNG or PDF. Exposes window.Figure: create(w, h, opts), mount(opts),
+   mountModule(M, opts), preload, imagesOf, imageSize, svgText, play, ease, mix, beats, presses. */
 (function () {
-  var PT_PER_CM = 72 / 2.54;   // points per cm (the base unit is the point)
+  var PT_PER_CM = 72 / 2.54;
 
-  /* The figure font + type scale are user settings (config.js), since the kit
-     needs them as values for offscreen text measurement and layout — CSS can't
-     hand those to build-time code. */
   function cfg() { return (window.Config && window.Config.figure) || {}; }
   function figureFont() { return cfg().font; }
-  /* A role's type spec: { size, weight, style } from config.js (or {}). */
   function roleSpec(role) {
     var type = cfg().type || {};
     return (role && type[role]) || {};
   }
 
-  /* config.js is a hard dependency loaded before this file — text sizing and
-     offscreen measurement read the type scale from it. Warn once if it is
-     absent rather than letting each text() call limp along on a guessed size. */
   if (!(window.Config && window.Config.figure && window.Config.figure.type)) {
     console.error('[figure] config.js must be loaded before figure.js — text sizing will be wrong');
   }
@@ -29,7 +20,6 @@
     return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  /* Offscreen 2D context, reused, for measuring text so paragraphs can wrap. */
   var _mctx;
   function mctx() {
     if (!_mctx) _mctx = document.createElement('canvas').getContext('2d');
@@ -48,8 +38,6 @@
     return lines;
   }
 
-  /* One line is a string, or an array of { t, cls } segments for inline styling
-     (e.g. a coloured word). Nested <tspan> keeps segments inline within a line. */
   function lineHtml(line) {
     if (typeof line === 'string') return esc(line);
     return line.map(function (seg) {
@@ -57,25 +45,20 @@
     }).join('');
   }
 
-  var FADED = 0.25;   /* opacity of the parts not shown, on a figure page showing one */
+  var FADED = 0.25;
 
   function create(W, H, opts) {
     opts = opts || {};
     var parts = [];
     var api;
-    var framed = false;   // page debug frame appended once, however often render() runs
+    var framed = false;
 
-    /* Fill the canvas (e.g. to replicate a slide background), its corners rounded by radius. */
     function background(fill, radius) {
       var rx = radius ? ' rx="' + r(radius) + '"' : '';
       parts.push('<rect x="0" y="0" width="' + r(W) + '" height="' + r(H) + '"' + rx + ' fill="' + (fill || 'var(--background)') + '"/>');
       return api;
     }
 
-    /* Place a reused component's SVG string at (x, y), scaled to width w (height
-       follows the component's aspect unless h is given). Wrapped in a <g> with a
-       transform so the component is used verbatim — its own viewBox does the
-       internal mapping. */
     function place(svgStr, o) {
       o = o || {};
       var m = /viewBox="([-\d.\s]+)"/.exec(svgStr);
@@ -87,11 +70,6 @@
       return api;
     }
 
-    /* Native SVG text. `content` is a string (wrapped when o.wrap + o.w) or an array
-       of lines, each a string or an array of { t, cls } segments. `role` adds the
-       .fig-<role> class and writes its config.js size, weight and style inline, as
-       `size`/`weight`/`style` do; so `cls` or `fill` sets colour, while a segment's can bold.
-       o: { x, y, w, align, role, size, weight, style, fill, lineHeight, cls, wrap } */
     function text(content, o) {
       o = o || {};
       if (o.role && !(cfg().type || {})[o.role]) console.warn('figure.text(): unknown role "' + o.role + '"');
@@ -116,9 +94,6 @@
       return parts.push(t + '</text>'), api;
     }
 
-    /* A LaTeX formula as vector paths. `size` is the em in points; (x, y) is the
-       baseline, at the left, centre or right per `align`. Colour follows .fig-math,
-       or `cls`. o: { x, y, size, align, cls } */
     function math(tex, o) {
       var size = o.size != null ? o.size : roleSpec('body').size;
       var g = window.Tex.render(tex, { unitsPerEm: size });
@@ -128,13 +103,6 @@
       return parts.push(g.svg.replace('class="tex-svg"', at)), api;
     }
 
-    /* Inline paint for the primitives below. Everything is optional: with no
-       options a rule keeps its .figure-rule styling and a rect its CSS default,
-       so appearance stays in CSS unless a figure deliberately overrides it.
-       o: { fill, stroke, width, opacity, line, cls }; `line: 'dashed' | 'dotted'`
-       sets the stroke style through the theme's .line-* classes. */
-    /* A class attribute holding `base`, the line style and o.cls, or nothing at
-       all when there are none — so no primitive emits an empty class="". */
     function clsAttr(base, o) {
       var cls = [base, o.line && 'line-' + o.line, o.cls].filter(Boolean).join(' ').trim();
       return cls ? ' class="' + cls + '"' : '';
@@ -149,8 +117,6 @@
       return st.length ? ' style="' + st.join(';') + '"' : '';
     }
 
-    /* A straight rule (e.g. a column divider). Styled via .figure-rule; the paint
-       options override it for one line. */
     function rule(x1, y1, x2, y2, o) {
       o = o || {};
       parts.push('<line' + clsAttr('figure-rule', o) + ' x1="' + r(x1) + '" y1="' + r(y1)
@@ -158,8 +124,6 @@
       return api;
     }
 
-    /* A filled rect (a band, a zebra row, a bar, a colour chip).
-       o: the paint options, and radius */
     function rect(x, y, w, h, o) {
       o = o || {};
       parts.push('<rect' + clsAttr(null, o) + ' x="' + r(x) + '" y="' + r(y)
@@ -168,10 +132,7 @@
       return api;
     }
 
-    /* A raster at (x, y), sized w x h, as native <image>. The href stays a relative
-       path until export inlines it (see images below). `xlink:href` is for older
-       vector editors. preserveAspectRatio letterboxes rather than distorts. o: { x,
-       y, w, h } */
+    // `xlink:href` too, for older vector editors
     function image(href, o) {
       o = o || {};
       parts.push('<image'
@@ -181,15 +142,12 @@
       return api;
     }
 
-    /* An arbitrary path, for the shapes the primitives above don't cover (a
-       milestone diamond). `d` is authored by the caller in figure coordinates. */
     function path(d, o) {
       o = o || {};
       parts.push('<path' + clsAttr(null, o) + ' d="' + d + '"' + paint(o) + '/>');
       return api;
     }
 
-    /* A circle centred on (x, y). Takes the paint options. */
     function circle(x, y, rad, o) {
       o = o || {};
       parts.push('<circle' + clsAttr(null, o) + ' cx="' + r(x) + '" cy="' + r(y) + '" r="' + r(rad) + '"'
@@ -197,7 +155,6 @@
       return api;
     }
 
-    /* Draw `drawFn()` at opacity `alpha` (0 → 1) as one group; at 0 nothing is drawn. */
     function fade(alpha, drawFn) {
       if (alpha <= 0) return api;
       if (alpha >= 1) { drawFn(); return api; }
@@ -207,11 +164,6 @@
       return api;
     }
 
-    /* Outline a bounds rectangle as a debug frame. Always emitted, hidden by
-       CSS until the chrome's Debug button sets `.debug-on` — see diagram.css.
-       Duplicated from the diagram kit's private emitter on purpose: the figure
-       kit must not depend on the diagram kit (gantt loads figure.js alone), and
-       the shared contract is the CSS class, not the four lines of markup. */
     function debugFrame(w, h, level) {
       var i = 0.5;   // half a stroke, so the outline isn't clipped by the viewBox
       parts.push('<rect class="debug-frame debug-frame--' + (level || 'page') + '"'
@@ -220,13 +172,10 @@
       return api;
     }
 
-    /* Nest a child composition at (x, y), optionally scaled. `drawFn(fig)` draws in
-       local coordinates; its output is wrapped in one flat <g transform>, so the
-       result stays a single portable SVG with no nested <svg>. o: { x, y, scale, cls } */
     function nest(o, drawFn) {
       o = o || {};
       var open = parts.length;
-      drawFn(api);                       // child appends to the same parts buffer
+      drawFn(api);
       var inner = parts.splice(open).join('');
       var s = o.scale != null ? o.scale : 1;
       var tr = 'translate(' + r(o.x || 0) + ' ' + r(o.y || 0) + ')' + (s !== 1 ? ' scale(' + Math.round(s * 1e4) / 1e4 + ')' : '');
@@ -234,14 +183,9 @@
       return api;
     }
 
-    /* Nest a whole composition MODULE ({ width, height, draw }) rather than a bare
-       drawFn: its bounds give the child's debug outline, and its <g> carries the
-       child's root classes (`figure <name>-fig`), so the child's own CSS still matches.
-       o: { x, y, scale, step } — `step` fixes a stepped child at one state. */
     function nestModule(M, o) {
       o = o || {};
       var cls = 'figure' + (M.className ? ' ' + M.className : '');
-      /* opts.focus { part, step, parts }: the part shown plays at `step`, the other parts fade. */
       var focus = opts.focus, focused = focus && M === focus.part;
       var step = focused ? focus.step : o.step;
       return fade(focus && !focused && focus.parts.indexOf(M) >= 0 ? FADED : 1, function () {
@@ -256,13 +200,7 @@
 
     function render() {
       var aria = opts.ariaLabel ? ' role="img" aria-label="' + esc(opts.ariaLabel) + '"' : '';
-      // The page's own bounds, last so it sits above the content it outlines.
-      // Guarded: render() is idempotent, and callers do re-render the same builder.
       if (!framed) { framed = true; debugFrame(W, H, 'page'); }
-      // --viewbox-width publishes the authored width the same way the
-      // diagram kit does, so one deck rule can scale a placed component and a whole
-      // imported figure identically. On a figure page nothing reads it and the
-      // width attribute stands, which is why exports keep their cm size.
       return '<svg class="figure' + (opts.className ? ' ' + opts.className : '') + '"'
         + ' xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"'
         + ' viewBox="0 0 ' + r(W) + ' ' + r(H) + '" width="' + r(W) + '" height="' + r(H) + '"'
@@ -280,11 +218,6 @@
     return api;
   }
 
-  /* ---- images ----------------------------------------------------------------
-     A raster is an ordinary relative path. Its natural size comes from an <img>
-     (works on file://), for layout by the real aspect ratio. Its bytes come from
-     fetch, to inline on export; file:// forbids fetch, so exporting a figure with
-     images needs the dev server. Both are cached by href. */
   var XLINK_NS = 'http://www.w3.org/1999/xlink';
   var IMG = {};
 
@@ -309,14 +242,11 @@
           fr.readAsDataURL(blob);
         });
       });
-    }).catch(function () { return null; });   // unreadable: the export is disabled, the page still renders
+    }).catch(function () { return null; });
   }
 
-  /* Resolve every href once. NEVER rejects: a figure whose bytes didn't come back
-     must still render and still say why it can't export, so a failure is recorded
-     as a missing `uri` rather than thrown here. */
   function preload(hrefs) {
-    var mathReady = window.Tex ? window.Tex.ready : null;   // fig.math needs MathJax started
+    var mathReady = window.Tex ? window.Tex.ready : null;
     return Promise.all([mathReady].concat((hrefs || []).map(function (href) {
       if (IMG[href]) return null;
       return Promise.all([loadSize(href), loadBytes(href)]).then(function (got) {
@@ -325,10 +255,10 @@
     })));
   }
 
-  /* The natural pixel size of a preloaded image, for a module's own layout
-     arithmetic (an equal-area grid needs each file's true aspect ratio). Throws
-     rather than guessing — a silent zero surfaces as a collapsed box a long way
-     from its cause. */
+  function imagesOf(M) {
+    return [].concat.apply(M.images || [], (M.parts || []).map(function (P) { return P.images || []; }));
+  }
+
   function imageSize(href) {
     var rec = IMG[href];
     if (!rec || !rec.w) {
@@ -338,8 +268,6 @@
     return { w: rec.w, h: rec.h };
   }
 
-  /* Whether every <image> in a figure has bytes to embed — i.e. whether an export
-     would come out self-contained. */
   function embeddable(svgEl) {
     var imgs = svgEl.querySelectorAll('image');
     for (var i = 0; i < imgs.length; i++) {
@@ -349,27 +277,17 @@
     return true;
   }
 
-  /* ---- export ----------------------------------------------------------------
-     Inline computed styles onto a clone (resolving tokens, color-mix() and oklch() to
-     concrete values), then serialize and download. Reads getComputedStyle from the
-     live element, so the figure must be in the DOM. Fonts stay referenced by family. */
   var INLINE_PROPS = [
     'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity',
     'stroke-linecap', 'stroke-linejoin', 'stroke-dasharray', 'opacity', 'color',
     'font-family', 'font-size', 'font-weight', 'font-style', 'font-variant',
     'text-anchor', 'letter-spacing', 'dominant-baseline', 'visibility', 'display',
-    /* Gradient stops. The inlining below OVERWRITES each node's style attribute,
-       and vendor artwork carries its stop colours there (style="stop-color:…"),
-       so leaving these out silently exports every gradient as black — the exact
-       failure this pass exists to prevent. COLOR_PROPS already lists stop-color. */
+    // Vendor artwork keeps stop colours in the style attribute, which inlining overwrites
     'stop-color', 'stop-opacity'
   ];
   var COLOR_PROPS = { fill: 1, stroke: 1, color: 1, 'stop-color': 1, 'flood-color': 1, 'lighting-color': 1 };
 
-  /* Convert any CSS colour (oklch(), color-mix(), named, hex, rgb) to an sRGB
-     hex/rgba string via a 1x1 canvas. PowerPoint and many SVG consumers can't
-     parse oklch()/color-mix() and render them BLACK, so the theme's OKLCH palette
-     must be down-converted to sRGB on export. */
+  // PowerPoint and many SVG consumers render oklch() and color-mix() black
   var _cctx;
   function cctx() { if (!_cctx) _cctx = document.createElement('canvas').getContext('2d'); return _cctx; }
   function h2(n) { var s = n.toString(16); return s.length < 2 ? '0' + s : s; }
@@ -386,9 +304,7 @@
       : 'rgba(' + d[0] + ',' + d[1] + ',' + d[2] + ',' + (Math.round(a * 1000) / 1000) + ')';
   }
 
-  /* em dy that vertically centres a single line on its y using the alphabetic
-     baseline — emulates dominant-baseline:central for consumers (PowerPoint) that
-     ignore dominant-baseline. */
+  // PowerPoint ignores dominant-baseline, so central text is recentred with a dy
   var CENTER_BASELINE_DY = '0.32em';
 
   function inlineStyles(src, dst) {
@@ -401,12 +317,9 @@
       style += p + ':' + v + ';';
     }
     dst.setAttribute('style', style);
-    // Drop presentation attributes we've just inlined — notably fill/stroke that
-    // may still carry var()/oklch values a naive consumer reads instead of style.
+    // Some consumers read the fill and stroke attributes, which may hold var(), over style
     dst.removeAttribute('fill');
     dst.removeAttribute('stroke');
-    // Re-center vertically with an em dy where the kit relied on
-    // dominant-baseline:central (PowerPoint ignores that and the text rides high).
     if (recenter && src.tagName.toLowerCase() === 'text') dst.setAttribute('dy', CENTER_BASELINE_DY);
     var s = src.children, d = dst.children;
     for (var j = 0; j < s.length; j++) inlineStyles(s[j], d[j]);
@@ -415,16 +328,8 @@
   function serialize(svgEl, wAttr, hAttr) {
     var clone = svgEl.cloneNode(true);
     inlineStyles(svgEl, clone);
-    /* Drop the authoring debug frames so they can never ship in an export,
-       whatever state the chrome's Debug button is in. This MUST come after
-       inlineStyles: that walk pairs src.children with dst.children by index, so
-       removing a node first would hand every later sibling its neighbour's
-       computed style. */
     var frames = clone.querySelectorAll('.debug-frame');
     for (var f = 0; f < frames.length; f++) frames[f].parentNode.removeChild(frames[f]);
-    /* Swap every <image> path for its data URI, or the PNG and PDF lose the artwork
-       and the SVG only works from its own folder. Throws rather than exporting a
-       figure with its logos silently missing. */
     var imgs = clone.querySelectorAll('image');
     for (var m = 0; m < imgs.length; m++) {
       var href = imgs[m].getAttribute('href');
@@ -438,11 +343,8 @@
     }
     clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
     clone.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
-    clone.removeAttribute('style');   // strip the on-screen max-width sizing
-    // Size the root explicitly. Default to PHYSICAL cm so consumers render at the
-    // intended size: a unitless width is read as px@96dpi — 0.75× too small,
-    // since our units are points (72dpi). PowerPoint otherwise shows a 24cm
-    // figure as 18cm. (PNG passes pixel dims so it rasterizes at full res.)
+    clone.removeAttribute('style');
+    // Consumers read a unitless width as px at 96 dpi, 0.75x the size in points
     var vb = (clone.getAttribute('viewBox') || '').trim().split(/\s+/).map(Number);
     if (wAttr != null) { clone.setAttribute('width', wAttr); clone.setAttribute('height', hAttr); }
     else if (vb.length === 4) {
@@ -464,9 +366,6 @@
     triggerDownload(new Blob([serialize(svgEl)], { type: 'image/svg+xml;charset=utf-8' }), filename || 'figure.svg');
   }
 
-  /* ---- PNG export -----------------------------------------------------------
-     Rasterize the self-contained SVG at PNG_DPI (pixels = points × dpi/72). A pHYs
-     chunk tags the resolution, so the PNG imports at its true physical size. */
   var PNG_DPI = 600;
   var CRC_TABLE;
   function crc32(bytes) {
@@ -478,7 +377,6 @@
     for (var i = 0; i < bytes.length; i++) crc = CRC_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
     return (crc ^ 0xFFFFFFFF) >>> 0;
   }
-  /* Insert a pHYs (resolution) chunk right after IHDR so the PNG declares its DPI. */
   function tagPngDpi(png) {
     var ppm = Math.round(PNG_DPI / 0.0254);   // pixels per metre
     var chunk = new Uint8Array(21);       // 4 len + 4 type + 9 data + 4 crc
@@ -494,9 +392,6 @@
     out.set(png.subarray(at), at + 21);
     return out;
   }
-  /* Rasterize the self-contained SVG to a canvas at PNG_DPI. Resolves with the
-     canvas plus the figure's point dimensions (uW/uH) for physical sizing. The
-     SVG is serialized at the pixel size so it rasterizes crisply (no upscaling). */
   function rasterize(svgEl) {
     var vb = (svgEl.getAttribute('viewBox') || '').trim().split(/\s+/).map(Number);
     var uW = vb[2] || svgEl.width.baseVal.value, uH = vb[3] || svgEl.height.baseVal.value;
@@ -526,17 +421,13 @@
     });
   }
 
-  /* ---- PDF export (vector, via the browser) ---------------------------------
-     Open the self-contained SVG at an exact-size @page and print it, for a vector PDF
-     with selectable text. Arial/Helvetica is a standard PDF font, so nothing needs
-     embedding. */
   function printPdf(svgEl, opts) {
     opts = opts || {};
     var vb = (svgEl.getAttribute('viewBox') || '').trim().split(/\s+/).map(Number);
     var wcm = Math.round((vb[2] || 0) / PT_PER_CM * 1000) / 1000;
     var hcm = Math.round((vb[3] || 0) / PT_PER_CM * 1000) / 1000;
     var win = window.open('', '_blank');
-    if (!win) return;   // popup blocked — user can retry
+    if (!win) return;   // null when the browser blocks the popup
     win.document.write('<!doctype html><meta charset="utf-8"><title>' + esc(opts.title || 'figure') + '</title>'
       + '<style>@page{size:' + wcm + 'cm ' + hcm + 'cm;margin:0}html,body{margin:0;padding:0}svg{display:block}</style>'
       + serialize(svgEl));
@@ -562,50 +453,50 @@
       sizeLabel: cmW + ' × ' + cmH + ' cm',
       steps: opts.steps > 1 ? opts.steps : 0,
       parts: opts.parts ? opts.parts.length - 1 : 0,
-      // Playing time from first frame to last, without the waits at holds.
       seconds: opts.steps > 1 && opts.autoplay > 0
         ? Math.round((opts.steps - 1) * opts.autoplay / 100) / 10 : 0
     };
   }
 
-  /* ---- playing ---------------------------------------------------------------
-     Walk a played figure toward a moving target, for the figure page and the deck's figure
-     block: the next frame at once, then one per `ms`. at() is the frame shown, target() the
-     one to reach, re-read every tick; a target behind lands at once. show(i) draws frame i.
-     Returns { on }, true until the walk arrives. */
-  function play(ms, at, target, show) {
-    var run = { on: true }, due = 0;
+  function play(ms, at, target, show, slow) {
+    var run = { on: true }, start = null, from = 0, shown = 0, dropped = 0;
+    // requestAnimationFrame pauses in a hidden tab
+    function resync() { start = null; }
+    document.addEventListener('visibilitychange', resync);
     function tick(now) {
       var current = at(), goal = target();
       if (goal < current) show(goal);
-      if (goal <= current) { run.on = false; return; }
-      if (now >= due) { due = now + ms; show(current + 1); }
+      if (goal <= current) {
+        run.on = false;
+        document.removeEventListener('visibilitychange', resync);
+        if (slow && dropped > 2 && dropped * 10 > shown + dropped) slow(dropped, shown + dropped);
+        return;
+      }
+      if (start === null) { start = now; from = current; }
+      var next = Math.min(goal, from + 1 + Math.floor((now - start) / ms + 0.25));
+      if (next > current) { dropped += next - current - 1; shown++; show(next); }
       requestAnimationFrame(tick);
     }
     requestAnimationFrame(tick);
     return run;
   }
 
-  /* Progress through the act from `start` to `start + dur` at time t: 0 → 1, eased in and
-     out, held at 0 before and 1 after. A played figure's draw() times its motion with it. */
   function ease(t, start, dur) {
     var p = Math.max(0, Math.min(1, (t - start) / dur));
     return p * p * (3 - 2 * p);
   }
 
-  /* `k` of the way from a to b: two numbers, or two { x, y } points. */
   function mix(a, b, k) {
     if (typeof a === 'number') return a + (b - a) * k;
     return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
   }
 
-  /* A played figure's frames, from its beats: beat 0 is the state it opens on, and each later
-     beat waits for a press, then plays from the one before over its `dur` seconds, in whole
-     frames at 25 a second. Gives the module its steps, holds and autoplay, and at(step) → { t,
-     i, u, from, to }: seconds from the start, the beat playing, seconds into it (0 at its hold,
-     `dur` on its last frame, which is the next hold), and the beats either side. */
+  function presses(M) {
+    return M.autoplay > 0 ? (M.holds || []).length : (M.steps || 1) - 1;
+  }
+
   function beats(list) {
-    var FPS = 25, start = [0], frame = [0];
+    var FPS = 60, start = [0], frame = [0];
     for (var b = 1; b < list.length; b++) {
       start.push(start[b - 1] + list[b].dur);
       frame.push(frame[b - 1] + Math.max(1, Math.round(list[b].dur * FPS)));
@@ -623,30 +514,18 @@
     };
   }
 
-  /* ---- shared chrome --------------------------------------------------------
-     Build the figure-page toolbar (title, physical size, Export SVG / PNG) and
-     render the figure, so each figures/<name>/index.html only declares its
-     composition — the deck-side equivalent of Deck injecting #deck-chrome.
-     opts: { figure, title, name (download basename) } */
   function mount(opts) {
     opts = opts || {};
     var fig = opts.figure, name = opts.name || 'figure';
     var root = document.body;
-    // The size given is the exported figure's: a part's own, when one part is shown.
     var meta = metadata(opts.exportFigure ? opts.exportFigure(opts.step || 0) : fig, opts, name);
-    // Send the landing-page card its title and size; postMessage also crosses file:// origins.
+    // postMessage, since it crosses file:// origins
     if (window.parent !== window) window.parent.postMessage({ landingMeta: meta }, '*');
 
-    /* Step support: opts.steps (total count) + opts.redraw(step) -> fig | string.
-       When steps > 1 the chrome grows a Back / Next controller. A played figure
-       (opts.autoplay, opts.holds) also gets a slider over every step, and two buttons that
-       go by holds: one plays to the next hold, one lands on the previous. */
     var totalSteps = (opts.steps && opts.steps > 1) ? opts.steps : 0;
     var currentStep = Math.min(Math.max(opts.step || 0, 0), totalSteps ? totalSteps - 1 : 0);
     var played = !!(totalSteps && opts.autoplay > 0);
 
-    /* ?thumb: render only the figure (no toolbar) for the landing-page card
-       iframe — mirrors the deck's ?thumb mode. */
     if (new URLSearchParams(location.search).has('thumb')) {
       document.body.classList.add('figure-thumb');
       var ts = document.createElement('div');
@@ -674,8 +553,6 @@
       + '</div>'
     ) : '';
 
-    /* A figure with parts: one button for the whole figure and one per part, the one shown
-       pressed. On rows of their own with the step controls, so the header never changes. */
     var partHtml = opts.parts ? (
       '<div class="chrome figure-parts">'
       + opts.parts.map(function (P, i) {
@@ -696,18 +573,12 @@
       + '<button type="button" data-export="svg">Export SVG</button>'
       + '<button type="button" data-export="png">Export PNG</button>'
       + '<button type="button" data-export="pdf">Export PDF</button>'
-      /* Authoring aid, not a fourth export: reveals the bounds outlines that the
-         kits always emit (see diagram.css). Toggling a class on <body> rather
-         than re-rendering means the state survives stepping — the stage's <svg>
-         is replaced on every step, <body> is not. */
       + '<button type="button" class="figure-debug-toggle" aria-pressed="false">Debug</button>'
       + '</div>';
 
     var stage = document.createElement('div');
     stage.className = 'figure-stage';
-    /* On-screen size = the authored point width at CSS's 96 dpi (px = pt x 96/72),
-       so an 8 cm figure previews at 8 cm and an 18 cm one at 18 cm, instead of
-       every figure being stretched to one fixed stage width. */
+    // CSS has 96 px per inch, a point is 1/72 inch
     stage.style.setProperty('--figure-stage-width', r(fig.width * 96 / 72) + 'px');
     stage.innerHTML = fig.render();
     var svg = stage.querySelector('svg');
@@ -715,10 +586,6 @@
     root.appendChild(chrome);
     root.appendChild(stage);
 
-    /* A figure whose images have no bytes cached can't produce a self-contained
-       export, so it must not offer one that would quietly ship without them.
-       Disable the three exports and say why on hover — the page itself renders fine,
-       which is exactly why a silent failure here would go unnoticed. */
     if (!embeddable(svg)) {
       ['svg', 'png', 'pdf'].forEach(function (kind) {
         var btn = chrome.querySelector('[data-export="' + kind + '"]');
@@ -727,8 +594,7 @@
       });
     }
 
-    /* Export the svg shown (updated on step change), or with opts.exportFigure(step) a figure
-       of its own, rendered off screen so its computed styles can be read. */
+    // Rendered in the DOM, since getComputedStyle needs a live element
     function exported(save) {
       if (!opts.exportFigure) return save(svg);
       var box = document.createElement('div');
@@ -766,7 +632,6 @@
         svg = stage.querySelector('svg');
       }
 
-      /* Going by step moves the target too, so it also stops a walk in flight. */
       var target = currentStep, walk = null;
       function jumpTo(step) { target = step; goToStep(step); }
 
@@ -776,8 +641,6 @@
 
       if (played) {
         var holds = opts.holds || [];
-        /* The first hold past the target, so a press mid-walk extends it; past the last
-           hold, the final step. Back lands on the last hold before the step shown. */
         var nextHold = function () {
           for (var i = 0; i < holds.length; i++) if (holds[i] > target) return holds[i];
           return last;
@@ -786,11 +649,23 @@
           for (var i = holds.length - 1; i >= 0; i--) if (holds[i] < currentStep) return holds[i];
           return 0;
         };
+        var slowStatus = function (dropped, frames) {
+          var el = chrome.querySelector('.figure-slow-status');
+          if (!el) {
+            el = document.createElement('span');
+            el.className = 'chrome-status figure-slow-status';
+            chrome.lastElementChild.insertBefore(el, chrome.lastElementChild.firstChild);
+          }
+          el.textContent = 'Frames dropped';
+          el.title = 'This computer dropped ' + dropped + ' of ' + frames + ' frames: '
+            + 'the figure draws too slowly for smooth playback.';
+          console.warn('Figure: ' + name + ' dropped ' + dropped + ' of ' + frames + ' frames.');
+        };
         var walkTo = function (step) {
           target = step;
           if (!(walk && walk.on)) {
             walk = play(opts.autoplay, function () { return currentStep; },
-              function () { return target; }, goToStep);
+              function () { return target; }, goToStep, slowStatus);
           }
         };
         btnHoldNext.addEventListener('click', function () { walkTo(nextHold()); });
@@ -803,9 +678,6 @@
       btn.addEventListener('click', function () { opts.onPart(btn.getAttribute('data-part')); });
     });
 
-    /* Debug toggle: one class on <body> reveals every frame at every level at
-       once — page, nested child figures, and the viewBox of each placed
-       component — because the frames are already in the DOM and only hidden. */
     var btnDebug = chrome.querySelector('.figure-debug-toggle');
     btnDebug.addEventListener('click', function () {
       var on = document.body.classList.toggle('debug-on');
@@ -815,25 +687,16 @@
     return { svg: svg, chrome: chrome, stage: stage };
   }
 
-  /* ---- mount a composition module -------------------------------------------
-     The whole of a figure document's script: builds the canvas, draws the module, and
-     mounts the chrome from the module's own size and metadata. Returns a promise,
-     since `images` must resolve before draw() can ask their size.
-     A module with `parts` (the modules it sets together) can show one part in place: the
-     whole stays on screen, that part steps, and the exports hold it alone. ?part=<name>.
-     opts: { step ('last' | index) } */
   function mountModule(M, opts) {
     opts = opts || {};
     var parts = M.parts || [], mounted = null;
     function find(name) { return parts.filter(function (P) { return P.name === name; })[0] || null; }
 
-    /* Module S drawn alone, or (with P) the whole with part P at `step`. */
     function drawn(S, step, P) {
       var W = P ? M : S, stepped = !!(S.steps && S.steps > 1);
       var fig = create(W.width, W.height, { className: W.className, ariaLabel: W.ariaLabel,
         focus: P ? { part: P, step: step, parts: parts } : null });
       fig.background(null, W.radius);
-      // A stepped module's draw takes the step, so it can't go through nest().
       if (stepped && !P) S.draw(fig, step); else fig.nest({ x: 0, y: 0 }, W.draw);
       return fig;
     }
@@ -860,15 +723,14 @@
       });
     }
 
-    var images = [].concat(M.images || [], parts.map(function (P) { return P.images || []; }));
-    return preload([].concat.apply([], images)).then(function () {
+    return preload(imagesOf(M)).then(function () {
       show(find(new URLSearchParams(location.search).get('part')));
     });
   }
 
   window.Figure = {
     create: create,
-    preload: preload, imageSize: imageSize, svgText: serialize, play: play, ease: ease, mix: mix, beats: beats,
-    mount: mount, mountModule: mountModule
+    preload: preload, imagesOf: imagesOf, imageSize: imageSize, svgText: serialize, play: play, ease: ease, mix: mix, beats: beats,
+    presses: presses, mount: mount, mountModule: mountModule
   };
 })();

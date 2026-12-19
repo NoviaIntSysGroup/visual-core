@@ -1,46 +1,37 @@
-/* Model Skills — figure composition modules.
-   Four 4.0 × 2.0 cm played cards, the width of the Compute and Data cards they sit under on the
-   history-of-AI timeline: what each model could do. A line saying it, then a short run on one
-   press: the Perceptron names A's and B's shown one at a time; LeNet reads four handwritten digits; AlexNet names a photo; today's model answers a
-   question word by word. What goes in is data, in the third hue; what the model answers is in
-   compute's hue. ComputeCaughtUpFigure sets them under their Compute and Data cards. */
+/* Model Skills — figure modules.
+   Four played cards, one per model on the history-of-AI timeline, showing what it could do:
+   the Perceptron tells A from B; LeNet reads handwritten digits; AlexNet names a photo;
+   today's model answers a question word by word. What goes in is data, in the third hue; what
+   the model answers is in compute's hue. ComputeCaughtUpFigure sets them under their Compute
+   and Data cards. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm = window.Units.cm, TYPE = window.Config.figure.type, F = window.Figure;
 
-  /* 2 · Canvas: PAGE follows the caption and the area, at the end of 5. */
-
-  /* 3 · Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = { label: TYPE.slideDetail.size };
-  var ROW = { line: TEXT.label * 1.25 };   /* a line's baseline below the last */
-  var MID = TEXT.label * 0.35;            /* baseline below a line's middle */
+  var ROW = { line: TEXT.label * 1.25 };
+  var MID = TEXT.label * 0.35;
 
-  /* 4 · Colour ------------------------------------------------------------- */
+  /* 4 · Colour */
   var COLOR = { body: 'var(--graphic-soft)', edge: 'var(--edges)',
                 model: 'var(--graphic-primary)', data: 'var(--graphic-tertiary)',
                 tint: 'var(--graphic-primary-tint)' };
   var ACCENT = { model: 'fig-accent-primary', data: 'fig-accent-tertiary' };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var LINE = { detail: 'var(--line-width)', mark: 'var(--line-width-strong)', ink: 'var(--line-width-very-strong)' };
   var RADIUS = { box: 1.2 };
-  /* The caption heads the card, nearest the axis; the drawing area runs under it. */
   var AREA = { gap: 4, h: 48 };
   var CAPTION = { y: TEXT.label };
   var PAGE = { w: cm(4.0), h: CAPTION.y + AREA.gap + AREA.h };
 
-  /* 1958: a letter shown on a tile, an arrow, and the two answers it can give, stacked. */
   var TRIAL = { cell: 3.4, pad: 2, arrow: 14, head: 3, gap: 5, answer: 13, answerGap: 2 };
-  /* 1998: four handwritten digits on tiles, read in turn. */
   var DIGIT = { tile: 20, gap: 5, inset: 0.18, reader: 2 };
-  /* 2012: a photo, and the model's three guesses with a bar for each. */
   var PHOTO = { size: 32, gap: 5, labelW: 35, barGap: 3, barW: 30, barH: 4, row: 11 };
-  /* Today: a question bubble at right, the reply at left. */
   var BUBBLE = { pad: 3, gap: 4, q: { w: 84 }, a: { w: 108 }, dot: 1.2, dotGap: 4 };
 
-  /* 6 · Content ------------------------------------------------------------ */
-  /* The card's two letters as 5 × 7 bitmaps, and another way of writing each (a, b); the
-     letters it is shown, in turn. */
+  /* 6 · Content */
   var GLYPHS = {
     A: ['.###.', '#...#', '#...#', '#####', '#...#', '#...#', '#...#'],
     B: ['####.', '#...#', '#...#', '####.', '#...#', '#...#', '####.'],
@@ -48,7 +39,6 @@
     b: ['###..', '#..#.', '#..#.', '####.', '#...#', '#...#', '####.']
   };
   var SHOWN = ['A', 'B', 'b', 'a'];
-  /* Handwritten digits as strokes in a unit box, and what the model reads. */
   var STROKES = {
     5: 'M.72 .12 L.34 .15 L.28 .46 Q.5 .38 .68 .5 Q.82 .68 .6 .85 Q.42 .95 .24 .82',
     0: 'M.56 .12 Q.22 .15 .24 .58 Q.28 .92 .5 .88 Q.78 .82 .76 .42 Q.74 .1 .52 .14',
@@ -78,8 +68,7 @@
     }
   };
 
-  /* 7 · Steps -------------------------------------------------------------- */
-  /* Each card plays one run on one press; ACT holds its seconds. */
+  /* 7 · Steps */
   var ACT = {
     perceptron: { lead: 0.2, each: 1.4, answer: 0.6, end: 5.8 },
     lenet: { lead: 0.3, each: 0.6, move: 0.3, show: 0.2, end: 3.2 },
@@ -87,20 +76,19 @@
     frontier: { dots: { start: 0.2, dur: 0.7 }, word: 0.18, end: 2.8 }
   };
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     return _geo || (_geo = { top: CAPTION.y + AREA.gap, cx: PAGE.w / 2 });
   }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   function r(v) { return Math.round(v * 100) / 100; }
   function clamp(v) { return Math.max(0, Math.min(1, v)); }
   function tile(fig, x, y, w, h) {
     fig.rect(x, y, w, h, { radius: RADIUS.box, fill: COLOR.body, stroke: COLOR.edge, width: LINE.detail });
   }
 
-  /* One letter at a time on the tile; a moment later its answer lights. */
   function perceptron(fig, t, g) {
     var a = ACT.perceptron, s = TRIAL;
     var tw = 5 * s.cell + 2 * s.pad, th = 7 * s.cell + 2 * s.pad, ah = 2 * s.answer + s.answerGap;
@@ -127,8 +115,6 @@
     });
   }
 
-  /* Four digit tiles; a reader frame moves from one to the next, and each reading appears
-     under its tile as the frame arrives. */
   function lenet(fig, t, g) {
     var a = ACT.lenet, n = READ.length, s = DIGIT.tile;
     var x0 = g.cx - (n * s + (n - 1) * DIGIT.gap) / 2;
@@ -155,8 +141,6 @@
     });
   }
 
-  /* A photo, a scan line across it, then a bar growing for each guess; the top guess takes
-     the model's colour. */
   function alexnet(fig, t, g) {
     var a = ACT.alexnet, p = PHOTO.size;
     var x0 = g.cx - (p + PHOTO.gap + PHOTO.labelW + PHOTO.barGap + PHOTO.barW) / 2, y0 = (AREA.h - p) / 2;
@@ -181,8 +165,6 @@
     });
   }
 
-  /* The question at right; three dots while the model thinks, then the reply bubble, its
-     words arriving one at a time. */
   function frontier(fig, t, g) {
     var a = ACT.frontier, b = BUBBLE, lines = CHAT.a.length;
     var qh = ROW.line + 2 * b.pad, ah = lines * ROW.line + 2 * b.pad;
@@ -207,7 +189,6 @@
     });
   }
 
-  /* One card module: its caption, then its drawing area, played on one press. */
   function card(key, drawing) {
     var c = CARDS[key], PLAY = F.beats([{}, { dur: ACT[key].end }]);
     return {
@@ -222,8 +203,12 @@
     };
   }
 
+  /* Figure · 4.0 × 2.1 cm · played, 1 press · the Perceptron tells A from B */
   window.PerceptronSkillFigure = card('perceptron', perceptron);
+  /* Figure · 4.0 × 2.1 cm · played, 1 press · LeNet reads four handwritten digits */
   window.LenetSkillFigure = card('lenet', lenet);
+  /* Figure · 4.0 × 2.1 cm · played, 1 press · AlexNet names a photo of a mountain */
   window.AlexnetSkillFigure = card('alexnet', alexnet);
+  /* Figure · 4.0 × 2.1 cm · played, 1 press · today's models do many tasks */
   window.FrontierSkillFigure = card('frontier', frontier);
 })();

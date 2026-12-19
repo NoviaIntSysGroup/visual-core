@@ -1,8 +1,5 @@
 // Measure the ink box of every icon in icons.js, to check or regenerate the recorded
 // boxes (Bun): bun run core/tools/icon-metrics.js
-// Prints the ink box (geometry + stroke) and where each icon lands in the 100-unit
-// box. A recorded box may differ on purpose, to exclude a light detail: those show as
-// DIFF.
 import { readFileSync } from "node:fs";
 
 const ROOT = new URL("..", import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, "$1");
@@ -10,7 +7,6 @@ globalThis.window = {};
 new Function(readFileSync(ROOT + "drawing-kit/icons/icons.js", "utf8"))();
 const { icons: ICONS, FIT } = globalThis.window.Icons;
 
-// Stroke widths in authoring units, mirroring the fallbacks in icons.css.
 const STROKE = { line: 6, thin: 5, detail: 4 };
 function strokeFor(classes) {
   const c = ` ${classes.join(" ")} `;
@@ -21,7 +17,6 @@ function strokeFor(classes) {
   return 0;
 }
 
-// --- affine transforms: [a, b, c, d, e, f] ---
 const I = [1, 0, 0, 1, 0, 0];
 const mul = (m, k) => [
   m[0] * k[0] + m[2] * k[1], m[1] * k[0] + m[3] * k[1],
@@ -47,8 +42,7 @@ function parseTransform(str) {
   return m;
 }
 
-// --- sample each primitive into points; isotropic stroke padding around every
-//     point is exactly a round cap/join, which is what the icons use ---
+// Padding every sampled point by half the stroke is exactly a round cap and join.
 const N = 64;
 const arc = (cx, cy, rx, ry, a0, a1) =>
   Array.from({ length: N + 1 }, (_, i) => {
@@ -62,10 +56,10 @@ function rectPts(x, y, w, h, rx, ry) {
   if (!rx && !ry) return [[x, y], [x + w, y], [x + w, y + h], [x, y + h]];
   const H = Math.PI / 2;
   return [
-    ...arc(x + w - rx, y + h - ry, rx, ry, 0, H),         // bottom-right
-    ...arc(x + rx, y + h - ry, rx, ry, H, 2 * H),         // bottom-left
-    ...arc(x + rx, y + ry, rx, ry, 2 * H, 3 * H),         // top-left
-    ...arc(x + w - rx, y + ry, rx, ry, 3 * H, 4 * H),     // top-right
+    ...arc(x + w - rx, y + h - ry, rx, ry, 0, H),
+    ...arc(x + rx, y + h - ry, rx, ry, H, 2 * H),
+    ...arc(x + rx, y + ry, rx, ry, 2 * H, 3 * H),
+    ...arc(x + w - rx, y + ry, rx, ry, 3 * H, 4 * H),
   ];
 }
 
@@ -139,7 +133,6 @@ for (const [name, icon] of Object.entries(ICONS)) {
   const same = ink.every((v, i) => Math.abs(v - b[i]) < 0.2);
   const s = FIT / Math.max(b[2], b[3]);
   const cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
-  // where the real ink lands once the recorded box is fitted and centred
   const fx0 = 50 + (ink[0] - cx) * s, fy0 = 50 + (ink[1] - cy) * s;
   const fx1 = fx0 + ink[2] * s, fy1 = fy0 + ink[3] * s;
   console.log(

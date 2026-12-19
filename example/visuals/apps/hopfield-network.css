@@ -1,11 +1,9 @@
-/* Hopfield network app. A wash with the open network on the right, as a hero background
-   (`.hero-backdrop`). */
+/* Hopfield network app: the open network, as a hero background. */
 .hopfield-net {
   position: relative;
   width: 300px;
 }
 
-/* The grid's frame and the scramble box share one edge and fill, so they read as a pair. */
 .hopfield-frame,
 .reveal .hopfield-scramble {
   border: var(--line-width-strong) solid var(--border);
@@ -37,7 +35,6 @@
   color: var(--text-soft);
 }
 
-/* The hit only tints the border, which then fades back. */
 .reveal .hopfield-scramble {
   margin: var(--s2) 0 0;
   padding: var(--s2);

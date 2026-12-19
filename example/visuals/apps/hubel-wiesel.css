@@ -1,8 +1,4 @@
-/* Hubel and Wiesel app: screen, cat, electrode, speaker, and oscilloscope, framed and hued as the
-   receptive-field figure; the bar takes the input hue, every spike the accent, the trace the
-   integrate-and-fire app's. */
-/* Shown at its own size, never scaled: the script sets the plot's width and height from its viewBox.
-   Over the screen the bar is the cursor. */
+/* Hubel and Wiesel app: screen, cat, electrode, speaker, and oscilloscope. */
 .hubel-wiesel-plot { display: block; user-select: none; }
 .hubel-wiesel-hit { fill: transparent; cursor: none; }
 

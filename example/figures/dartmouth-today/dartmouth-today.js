@@ -1,33 +1,31 @@
-/* Dartmouth to Today — figure composition module.
-   Width and height from content, 8 steps. The seven problems of the 1955 Dartmouth proposal,
-   in the proposal's order and plain words, each linked by an arrow to what it is called today,
-   with a one-line gloss for a lay reader. Each press links the next row. Rows about machines
-   take compute's hue, as on the Compute and Data Caught Up slide; rows about the mind take the
-   mind's hue. Chips, boxes and arrows are diagram-kit nodes and edges. */
+/* Dartmouth to Today — figure module.
+   The seven problems of the 1955 Dartmouth proposal, in the proposal's order and plain words,
+   each linked by an arrow to what it is called today, with a one-line gloss for a lay reader.
+   Each press links the next row. Rows about machines take compute's hue, as on the Compute
+   and Data Caught Up slide; rows about the mind take the mind's hue. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm = window.Units.cm, TYPE = window.Config.figure.type, D = window.Diagram;
 
-  /* 2 · Canvas: its size follows the rows and the widest labels, in 8. */
-  var PAGE = { pad: 1 };   /* room for the outer boxes' strokes */
+  /* 2 · Canvas */
+  var PAGE = { pad: 1 };
 
-  /* 3 · Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = { label: TYPE.slideBody.size, chip: TYPE.slideDetail.size };
 
-  /* 4 · Colour ------------------------------------------------------------- */
+  /* 4 · Colour */
   var COLOR = { machine: 'var(--graphic-primary)', mind: 'var(--graphic-secondary)',
                 onFill: 'var(--background-plain)' };
   var TINT  = { machine: 'var(--graphic-primary-tint)', mind: 'var(--graphic-secondary-tint)' };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
-  var BOX = { padX: 6, padY: 5 };          /* text inset in a box */
-  var CHIP = { d: 15, gap: 6 };            /* the number's circle, and its gap to the text */
-  var LINK = { w: cm(1.4) };               /* the arrow's run between the columns */
-  var ROW = { gap: 6 };                    /* between rows */
-  var HEAD = { gap: 9 };                   /* column heading's baseline above the first box */
+  /* 5 · Layout */
+  var BOX = { padX: 6, padY: 5 };
+  var CHIP = { d: 15, gap: 6 };
+  var LINK = { w: cm(1.4) };
+  var ROW = { gap: 6 };
+  var HEAD = { gap: 9 };
 
-  /* 6 · Content ------------------------------------------------------------ */
-  /* In the proposal's order; `kind` is the row's hue: machines or the mind. */
+  /* 6 · Content */
   var ROWS = [
     { kind: 'machine', then: 'Computers able to simulate any machine',
       name: 'GPUs and AI chips', gloss: 'hardware built to run AI' },
@@ -53,11 +51,10 @@
       + 'generative AI.'
   };
 
-  /* 7 · Steps -------------------------------------------------------------- */
-  /* One record per step: how many rows are linked to today. */
+  /* 7 · Steps */
   var STEP = [0, 1, 2, 3, 4, 5, 6, 7].map(function (n) { return { linked: n }; });
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -75,7 +72,7 @@
                      h: top + ROWS.length * boxH + (ROWS.length - 1) * ROW.gap + PAGE.pad });
   }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   function textWidth(t, weight) {
     var ctx = document.createElement('canvas').getContext('2d');
     ctx.font = weight + ' ' + TEXT.label + 'px ' + window.Config.figure.font;
@@ -108,9 +105,10 @@
     fig.text(COPY.now, { x: g.nowX, y: g.headY, align: 'start', role: 'slideBody', weight: 700 });
   }
 
+  /* Figure · 18.2 × 7.1 cm · stepped, 7 presses · the 1955 Dartmouth problems today */
   window.DartmouthTodayFigure = {
-    get width() { return GEO().w; },    /* derived from the widest labels */
-    get height() { return GEO().h; },   /* derived from the rows */
+    get width() { return GEO().w; },
+    get height() { return GEO().h; },
     title: 'Dartmouth to Today', name: 'dartmouth-today', className: 'dartmouth-today-fig',
     ariaLabel: COPY.ariaLabel,
     steps: STEP.length,

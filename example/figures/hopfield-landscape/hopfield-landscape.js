@@ -1,58 +1,52 @@
-/* Hopfield Landscape — figure composition module.
-   16 × 7.4 cm, played on six presses. Energy over all pixel combinations: flat with nothing
-   stored, then carved into a valley per stored image, then a noisy state hopping downhill, one
-   pixel fixed per update, until it settles on a stored image; last, four states roll from
-   across the landscape into their valleys, each leaving an arrow behind it. The horizontal axis
+/* Hopfield Landscape — figure module.
+   Energy over all pixel combinations: flat with nothing stored, then carved into a valley per
+   stored image, then a noisy state hopping downhill, one pixel fixed per update, until it
+   settles on a stored image; last, four states roll into their valleys. The horizontal axis
    is schematic: it stands for all the states, which have no real one-dimensional order. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm   = window.Units.cm;
 
-  /* 2 · Canvas ------------------------------------------------------------- */
+  /* 2 · Canvas */
   var PAGE = {
     w:     cm(16),
     h:     cm(7.4),
     titleY: cm(0.4),
-    bodyGap: cm(0.5)     /* title baseline -> body baseline */
+    bodyGap: cm(0.5)
   };
 
-  /* 3 · Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var ROW = { body: window.Config.figure.type.slideBody.size * 1.3 };
 
-  /* 4 · Colour ------------------------------------------------------------- */
+  /* 4 · Colour */
   var COLOR = {
     curve: 'var(--text)', axis: 'var(--edges)', land: 'var(--graphic-primary-tint)',
     state: 'var(--accent-strong)', pixelOn: 'var(--accent-strong)', pixelOff: 'var(--graphic-soft)', frame: 'var(--edges)'
   };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var PLOT = {
     left:     cm(0.2),
     right:    cm(15.8),
-    hillY:    cm(3.1),    /* the top of the landscape */
-    valleyY:  cm(5.3),    /* the bottom of the deepest valley */
+    hillY:    cm(3.1),
+    valleyY:  cm(5.3),
     axisY:    cm(6.85),
-    axisTop:  cm(2.45),   /* the tip of the energy axis */
+    axisTop:  cm(2.45),
     energyLabelY: cm(2.7),
-    labelGap: cm(0.42),   /* axis -> its label's baseline */
-    width:    0.09,       /* valley width, as a fraction of the plot */
+    labelGap: cm(0.42),
+    width:    0.09,
     stateR:   cm(0.13),
-    lift:     cm(0.3),    /* an arrow's height above the curve */
-    trailGap: 0.012,      /* clear space, as a fraction of the plot, between an arrow and a state's start and dot */
-    trailMin: 0.02        /* the shortest arrow drawn, as a fraction of the plot */
+    lift:     cm(0.3),
+    trailGap: 0.012,
+    trailMin: 0.02
   };
   var THUMB = {
     cell:     cm(0.17),
-    bandY:    cm(1.6),    /* top of a running state's picture */
-    storedY:  cm(5.45)    /* top of a stored image's picture */
+    bandY:    cm(1.6),
+    storedY:  cm(5.45)
   };
 
-  /* 6 · Content ------------------------------------------------------------ */
-  /* Seconds. The old text fades out over `out`, then the new in over `in`. Carving: the probe
-     states fade out over `probesOut`, the curve sinks over `carve`, the stored images fade in
-     over `stored`. A state fades in over `appear` and out over `vanish`. A roll waits `lead`, then makes one
-     update per `hop`, its dot sliding over `slide`, and ends after `tail`. The final roll
-     takes `spread`. */
+  /* 6 · Content */
   var ACT = {
     out: 0.25, in: 0.25,
     probesOut: { start: 0, dur: 0.3 }, carve: { start: 0.3, dur: 1.2 }, stored: { start: 1.2, dur: 0.5 },
@@ -61,36 +55,28 @@
     spread: { start: 0.2, dur: 1.4 }
   };
   var COPY = {
-    /* The stored images, each at the bottom of its valley; X is on, a dot is off. */
     stored: [
       { u: 0.18, depth: 0.92, pattern: ['.XX.XX.', 'XXXXXXX', 'XXXXXXX', 'XXXXXXX', '.XXXXX.', '..XXX..', '...X...'] },
       { u: 0.50, depth: 1.00, pattern: ['.XXXXX.', 'XXXXXXX', 'XX.X.XX', 'XXXXXXX', 'X.XXX.X', 'XX...XX', '.XXXXX.'] },
       { u: 0.82, depth: 0.86, pattern: ['...X...', '..XXX..', '.XXXXX.', 'XXXXXXX', '.XXXXX.', '.XX.XX.', '.XX.XX.'] }
     ],
     blank: ['.......', '.......', '.......', '.......', '.......', '.......', '.......'],
-    /* Random states on the flat landscape, each a blank picture with `noise` of its pixels on. */
     probes: [{ u: 0.2, seed: 1 }, { u: 0.5, seed: 2 }, { u: 0.8, seed: 3 }], probeNoise: 0.5,
-    /* The running state: stored image `image` with `noise` of its pixels flipped, starting at `u`. */
     run: { image: 1, seed: 4, u: 0.385, noise: 0.34, midNoise: 0.14 },
-    /* The final roll: four states, each from `from` into the valley at `to`. */
     spread: [{ from: 0.03, to: 0.18 }, { from: 0.31, to: 0.18 }, { from: 0.64, to: 0.5 }, { from: 0.97, to: 0.82 }],
     energy: 'Energy',
     states: 'All pixel combinations (states)',
     ariaLabel: 'A curve of energy over all pixel combinations. Storing three images carves three valleys, one per image. A noisy state starting on a slope runs downhill, its picture getting cleaner, until it settles at the bottom of a valley on a stored image. States starting anywhere roll into a valley.'
   };
 
-  /* 7 · Steps -------------------------------------------------------------- */
-  /* Whether pixel `i` flips. A fixed hash, so a lower `noise` only ever un-flips pixels. */
+  /* 7 · Steps */
   function flipHash(i, seed) { return ((i * i * 31 + i * 17 + seed * 53) % 97) / 97; }
 
-  /* The running state's flipped pixels, the last to un-flip first: k wrong pixels are the first k. */
   var WRONG = [];
   for (var i = 0; i < 49; i++) if (flipHash(i, COPY.run.seed) < COPY.run.noise) WRONG.push(i);
   WRONG.sort(function (a, b) { return flipHash(a, COPY.run.seed) - flipHash(b, COPY.run.seed); });
   var MID = WRONG.filter(function (i) { return flipHash(i, COPY.run.seed) < COPY.run.midNoise; }).length;
 
-  /* One record per press: the text it ends on, and how it plays (`play`) from the state before.
-     A roll fixes the running state's pixels from `from` wrong down to `to`. */
   var BEAT = [
     { title: 'Every State Has an Energy',
       body: 'Each set of pixel values is one state, and each state has an energy. With nothing stored, all states have the same energy.' },
@@ -113,7 +99,7 @@
 
   var PLAY = window.Figure.beats(BEAT);
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -126,13 +112,11 @@
     return _geo;
   }
 
-  /* 9 · Helpers → draw → export -------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   function r(v) { return Math.round(v * 1000) / 1000; }
 
   function plotX(u) { return PLOT.left + u * GEO().plotW; }
 
-  /* The landscape's height at `u`: flat, carved into one Gaussian valley per stored image, or
-     `carved` of the way between them. */
   function energyY(u, carved) {
     var dip = 0;
     COPY.stored.forEach(function (s) {
@@ -154,14 +138,11 @@
       : parts.join(' ');
   }
 
-  /* Where the running state sits with `wrong` pixels still wrong: its start at all of them, the
-     bottom of its valley at none. Fractional while it slides between two updates. */
   function runU(wrong) {
     var bottom = COPY.stored[COPY.run.image].u;
     return bottom - (bottom - COPY.run.u) * wrong / WRONG.length;
   }
 
-  /* A picture of `pattern` with the pixels `flipped(i)` gives turned over. */
   function picture(d, id, cx, top, pattern, flipped) {
     var g = GEO();
     var left = cx - g.thumb / 2;
@@ -181,8 +162,6 @@
     });
   }
 
-  /* A state: a dot resting on the curve at `u`, and if `pattern` is given, its picture above
-     it joined by a line. */
   function stateMark(d, id, u, carved, pattern, flipped) {
     var g = GEO();
     var x = plotX(u), y = energyY(u, carved) - PLOT.stateR;
@@ -195,8 +174,6 @@
     d.edge({ x: x, y: THUMB.bandY + g.thumb }, { x: x, y: y - PLOT.stateR }, { appearance: { color: COLOR.axis } });
   }
 
-  /* The arrow a state leaves behind, following the curve just above it from where it started
-     to where its dot is now; none until it is long enough to read. */
   function trail(d, from, at) {
     var dir = at > from ? 1 : -1, a = from + dir * PLOT.trailGap, b = at - dir * PLOT.trailGap;
     if ((b - a) * dir < PLOT.trailMin) return;
@@ -210,7 +187,6 @@
     });
   }
 
-  /* A layer of the drawing at opacity `alpha`, drawn by `build(d)` on a diagram of its own. */
   function layer(fig, id, alpha, build) {
     fig.fade(alpha, function () {
       var d = window.Diagram.create(PAGE.w, PAGE.h, { className: 'hopfield-landscape', ariaLabel: COPY.ariaLabel });
@@ -219,8 +195,6 @@
     });
   }
 
-  /* The running state `t` seconds into a roll: where its dot is, and how many pixels are still
-     wrong. Each update fixes one pixel at once, then its dot slides down to the new energy. */
   function rolling(beat, t) {
     var e = t - ACT.lead, hops = beat.from - beat.to;
     if (e < 0) return { at: beat.from, wrong: beat.from };
@@ -229,7 +203,6 @@
     return { at: beat.from - n - window.Figure.ease(e, n * ACT.hop, ACT.slide), wrong: beat.from - n - 1 };
   }
 
-  /* What the frame shows, from the press it falls in and `t` seconds into it. */
   function scene(beat, t) {
     var s = { carved: 1, stored: 1, probes: 0, run: 0, runAt: WRONG.length, wrong: WRONG.length, spread: 0, spreadAt: 0 };
     if (beat.play === 'carve') {
@@ -297,6 +270,7 @@
     fig.text(COPY.states, { x: (PLOT.left + PLOT.right) / 2, y: PLOT.axisY + PLOT.labelGap, role: 'slideBody' });
   }
 
+  /* Figure · 16.0 × 7.4 cm · played, 6 presses · stored images carve energy valleys */
   window.HopfieldLandscapeFigure = {
     width:     PAGE.w,
     height:    PAGE.h,

@@ -1,22 +1,15 @@
-/* Ask every era, a project app: the history-of-AI deck's cover. A chat asks the same kind of
-   question of each era — can a machine speak, reason, learn, see, write, act, move — and each
-   era answers, walking through the deck's three sections. The last question, whether a machine
-   can think, gets no answer; the chat clears and the story starts over.
-   Exposes window.AskEveryEra.render(slide), placed as a hero `background` on a wash.
-   Standing still, it shows agentic AI's answer. */
+/* Ask every era, a project app: the history-of-AI deck's cover. A chat asks each era the same
+   kind of question — can a machine speak, reason, learn, see, write, act, move — through the
+   deck's three sections. A hero background on a wash. */
 (function () {
   var SECTIONS = ['Before AI Had a Name', 'Why It Took 70 Years', 'Today’s Hype Tags'];
-  var FADE = 0.4;   /* seconds the chat takes to fade in at the loop's start, and out at its end */
-  var SHOWN = 3;    /* questions on screen at once, the oldest fading off the top */
+  var FADE = 0.4;
+  var SHOWN = 3;
 
-  /* Per section: characters a second typed in a question and its answer, and seconds spent
-     thinking before the answer and holding after it. Section 2 runs faster: compute caught up. */
   var PACE = [{ type: 16, think: 1.1, answer: 34, hold: 2.4 },
               { type: 26, think: 0.5, answer: 60, hold: 1.4 },
               { type: 20, think: 0.8, answer: 40, hold: 2.2 }];
 
-  /* One beat per card the slides show (the Two Lines Meet timeline: its names, captions and
-     dates), one from each branch. */
   var BEATS = [
     { section: 0, q: 'Can a machine speak?', year: '1637', who: 'Descartes', a: 'It may say words, but never answer what you say.' },
     { section: 0, q: 'Can it reason?', year: '1651', who: 'Hobbes', a: 'Reasoning is nothing but reckoning.' },
@@ -33,7 +26,6 @@
     { section: 2, q: 'Can a machine think?', last: true }
   ];
 
-  /* Each beat's timing, laid end to end: the question typed, then thinking, then the answer. */
   var TOTAL = 0;
   BEATS.forEach(function (b) {
     var p = PACE[b.section];
@@ -44,7 +36,7 @@
     TOTAL += b.dur;
   });
   var AGENTIC = BEATS.filter(function (b) { return b.who === 'Agentic AI'; })[0];
-  var STILL_AT = AGENTIC.start + AGENTIC.dur - 0.5;   /* agentic AI's answer, complete */
+  var STILL_AT = AGENTIC.start + AGENTIC.dur - 0.5;
 
   function render(slide) {
     return '<div class="hero-backdrop ask-every-era">'
@@ -56,7 +48,6 @@
       + '</div></div>';
   }
 
-  /* One question and as much of its answer as `s` seconds into its beat have reached. */
   function exchange(b, s) {
     var p = PACE[b.section];
     var q = b.q.slice(0, Math.floor(s * p.type));
@@ -68,8 +59,7 @@
     return html + '<p class="ask-every-era-a"><b>' + b.year + ' · ' + b.who + '</b><br>' + a + '</p>';
   }
 
-  /* The chat at t seconds into the loop. Its markup is rebuilt only when it changes, so the
-     thinking dots keep pulsing. */
+  /* Rewriting the markup restarts the thinking dots' CSS animation. */
   function draw(el, t) {
     for (var i = BEATS.length - 1; i > 0 && t < BEATS[i].start; i--);
     var beat = BEATS[i];

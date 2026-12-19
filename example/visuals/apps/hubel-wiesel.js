@@ -1,43 +1,30 @@
 /* Hubel and Wiesel, a project app: how a real neuron's responses are recorded, after their 1959
    experiment. Left to right: a screen with a bar of light; a sitting cat looking at it, an
    electrode in its visual cortex (V1) on one neuron; a speaker clicking on each spike; and an
-   oscilloscope scrolling the recording: a nearly flat trace and spikes that all look the same.
-   The neuron fires at random, at a rate set by how well the bar matches the one place and
-   orientation it is tuned to. On its own the bar wanders the screen, turning as it goes; with the
-   cursor over the app, the bar follows it on the screen and the wheel turns it. Sound plays only
-   when presenting, from the page's first key press or click, as browsers require.
-   Exposes window.HubelWiesel.render(spec), placed with an `app` block. */
+   oscilloscope scrolling the recording. The neuron fires faster the better the bar matches the
+   place and orientation it is tuned to; the cursor moves the bar and the wheel turns it. */
 (function () {
   var VIEW = { w: 430, h: 136 };
-  var STEP = 1 / 1000;            /* seconds per simulation step */
+  var STEP = 1 / 1000;
 
-  /* The scene, in points. The cat's outline is drawn in its own units from its top-left. */
   var SCREEN  = { x: 8.5, y: 12.8, size: 85 };
   var BAR     = { length: 42.5, width: 6.8 };
   var CAT     = { x: 134, y: 18.7, unit: 26.4 };
-  var SIGHT   = { gap: 4.3 };                                      /* the line of sight's clearance from the screen */
-  var PROBE   = { top: [174.3, 4.3], tip: [0.78, 0.8], r: 2.1 };   /* the electrode's top; its tip, in cat units; the neuron dot */
-  var CABLE   = { pull: 38.3, join: 250.9 };                       /* how far the cable runs straight out of each end; where it levels out */
+  var SIGHT   = { gap: 4.3 };
+  var PROBE   = { top: [174.3, 4.3], tip: [0.78, 0.8], r: 2.1 };
+  var CABLE   = { pull: 38.3, join: 250.9 };
   var SPEAKER = { x: 265.8, y: 85, body: 8.5, cone: 10.6, h: 12.8, arcs: [5.1, 10.2] };
-  var SCOPE   = { x: 335.9, y: 12.8, w: 85, h: 85, pad: 6.4, seconds: 1.5, every: 5 };   /* every: simulation steps per trace sample */
-  var NAMES   = { y: 123 };                                        /* the row naming screen, electrode, clicks, and spikes */
+  var SCOPE   = { x: 335.9, y: 12.8, w: 85, h: 85, pad: 6.4, seconds: 1.5, every: 5 };
+  var NAMES   = { y: 123 };
 
-  /* The neuron, in spikes per second: `peak` at the preferred bar, falling off with distance
-     (points) and tilt (degrees from vertical), and a rare spontaneous spike anywhere. */
   var TUNING   = { tilt: 30, place: 8.5, turn: 15, peak: 15, spontaneous: 0.3, refractory: 0.02 };
-  /* The trace, in points: its baseline as a fraction of the scope's inner height from the top;
-     noise amplitude; the dip after each spike and how fast it recovers, in seconds. */
   var TRACE_SHAPE = { base: 0.7, noise: 0.4, dip: 5, recover: 0.03 };
-  var FOLLOW   = 12;              /* how fast the bar closes on where it is headed, per second */
-  var FLASH    = { neuron: 0.3, click: 0.08 };   /* seconds the neuron dot rings and the speaker sounds after a spike */
-  var TURN     = 5;               /* degrees the bar turns per wheel notch */
+  var FOLLOW   = 12;
+  var FLASH    = { neuron: 0.3, click: 0.08 };
+  var TURN     = 5;
 
-  /* The bar's own wander, looping every `period` seconds: side to side by `x` points, down by up
-     to `y` with a `wave` on top, turning half a circle per loop. It crosses the preferred place
-     twice a loop, at the preferred tilt and then across it; `start` is where in the loop it begins. */
   var WANDER = { period: 8, x: 34, y: 50, wave: 10, start: 2 };
 
-  /* A sitting cat in profile, facing the screen, in cat units: body, tail, face, and inner ear. */
   var CAT_PATHS = {
     body: 'M0.22 0.42 C0.24 0.3 0.28 0.16 0.33 0.06 C0.4 0.14 0.45 0.24 0.5 0.34 C0.55 0.24 0.62 0.12 0.7 0.03 '
         + 'C0.78 0.16 0.84 0.32 0.85 0.46 C0.9 0.6 0.92 0.85 0.84 0.98 C1.3 1.1 1.8 1.6 1.88 2.35 '
@@ -60,11 +47,10 @@
   function cat(p) { return [CAT.x + p[0] * CAT.unit, CAT.y + p[1] * CAT.unit]; }
   function catPath(d) { return d.replace(/(-?[\d.]+) (-?[\d.]+)/g, function (_, x, y) { return xy(cat([+x, +y])); }); }
 
-  /* The preferred place: the screen's centre column, at the cat's eye height. */
   var HOME = [SCREEN.x + SCREEN.size / 2, cat(EYE)[1]];
   var TRACE = { left: SCOPE.x + SCOPE.pad, right: SCOPE.x + SCOPE.w - SCOPE.pad, top: SCOPE.y + SCOPE.pad, bottom: SCOPE.y + SCOPE.h - SCOPE.pad };
 
-  /* Seeded random numbers (mulberry32), so every first view starts from the same history. */
+  /* mulberry32 */
   function random(seed) {
     return function () {
       seed = (seed + 0x6D2B79F5) | 0;
@@ -74,16 +60,14 @@
     };
   }
 
-  /* A tilt difference folded into −90…90°: a bar turned half a circle is the same bar. */
+  /* A bar turned half a circle is the same bar. */
   function fold(d) { return ((d % 180) + 270) % 180 - 90; }
 
-  /* The wandering bar's pose at time t, as an offset from the preferred place, and its tilt. */
   function wander(t) {
     var a = 2 * Math.PI * t / WANDER.period, sin = Math.sin(a);
     return { at: [WANDER.x * sin, WANDER.y * sin * sin + WANDER.wave * Math.sin(3 * a)], tilt: TUNING.tilt + 180 * t / WANDER.period };
   }
 
-  /* The neuron's spikes per second for a bar pose. */
   function rate(pose) {
     var d2 = pose.at[0] * pose.at[0] + pose.at[1] * pose.at[1], turn = fold(pose.tilt - TUNING.tilt);
     return TUNING.spontaneous
@@ -95,7 +79,6 @@
   function path(d, cls, extra) { return '<path class="' + cls + '" d="' + d + '"' + (extra || '') + '/>'; }
   function poly(pts) { return 'M' + pts.map(xy).join(' L') + ' Z'; }
 
-  /* Everything that never moves: screen, cat, electrode, cable, speaker, scope, and labels. */
   function scenery() {
     var eye = cat(EYE), tip = cat(PROBE.tip), mid = SCOPE.y + SCOPE.h / 2, s = SPEAKER;
     var neck = s.x + s.body / 2, mouth = neck + s.cone;
@@ -119,7 +102,6 @@
       + '<rect class="hubel-wiesel-hit" x="' + SCREEN.x + '" y="' + SCREEN.y + '" width="' + SCREEN.size + '" height="' + SCREEN.size + '"/>';
   }
 
-  /* One recording: the bar's pose and where it is headed, the neuron's spikes, and the trace. */
   function createRecording(el) {
     var s = {
       el: el, rand: random(11), t: 0, wanderT: WANDER.start, manual: false, warming: true,
@@ -162,7 +144,6 @@
     }
     s.spikes = s.spikes.filter(function (at) { return s.t - at < FLASH.neuron; });
     if (++s.steps % SCOPE.every === 0) {
-      /* Each sample: small noise, plus the dip after the last spike, recovering. */
       var v = TRACE_SHAPE.noise * (2 * s.rand() - 1) + TRACE_SHAPE.dip * Math.exp(-(s.t - s.lastSpike) / TRACE_SHAPE.recover);
       s.trace.push({ v: v, spike: s.spiked });
       s.spiked = false;
@@ -170,8 +151,7 @@
     }
   }
 
-  /* Sound: one context for every recording, made on the page's first key press or click, as
-     browsers require; each click is a short burst of noise, fading fast, heard only in fullscreen. */
+  /* Browsers allow audio only after the page's first key press or click. */
   var AUDIO = null, CLICK = null;
   function startAudio() {
     if (AUDIO || !(window.AudioContext || window.webkitAudioContext)) return;
@@ -188,9 +168,7 @@
     src.start();
   }
 
-  /* Everything that moves: the bar, the neuron's ring, the speaker's sound, and the trace with
-     each spike the same stroke, from the baseline to the top and down into its dip. The layer is
-     looked up each time: entering fullscreen, the deck swaps every SVG holding text for a fresh copy. */
+  /* Entering fullscreen, the deck swaps every SVG holding text for a fresh copy. */
   function draw(s) {
     var c = [HOME[0] + s.pose.at[0], HOME[1] + s.pose.at[1]], t = s.pose.tilt * Math.PI / 180;
     var along = [Math.sin(t) * BAR.length / 2, -Math.cos(t) * BAR.length / 2], across = [Math.cos(t) * BAR.width / 2, Math.sin(t) * BAR.width / 2];

@@ -1,38 +1,29 @@
-/* Node/edge diagram kit (TikZ-flavored): named nodes, and edges between them by name
-   with a uniform gap and automatic arrowheads. Pure SVG-string output. Geometry is
-   JS, since SVG path coordinates can't read var(); appearance is diagram.css. Depends
-   on core/drawing-kit/icons/icons.js. Exposes window.Diagram. */
+/* Diagram: named nodes and the edges between them, as SVG strings; appearance is
+   diagram.css. Depends on icons.js. Exposes window.Diagram: create(w, h, opts) with
+   node, point, edge, at, between, cross and render; defaults, measureBlock, bold, label,
+   iconApp. */
 (function () {
   var Icon = window.Icons;
 
-  /* ---- Tunable defaults --------------------------------------------------
-     Exposed as Diagram.defaults. Override order, lowest first: these defaults;
-     Diagram.create(w, h, {...}); node({...}) / edge(a, b, {...}). Font size is
-     emitted inline; family and colours live in diagram.css. */
   var DEFAULTS = {
-    gap: 4,                // standoff between an edge end and a node box (the "border")
-    corner: 4,             // rounded-corner radius at orthogonal bends
-    radius: 4,             // node frame corner radius
-    labelGap: 4,           // gap from the box to an 'above'/'below' label
-    padding: 4,            // inner sep between the frame and the text block
-    fontSize: 8,           // default node-label size (pt); lineHeight follows it
-    arrow: { length: 5, width: 5 } // arrowhead size: along the path / across it
+    gap: 4,
+    corner: 4,
+    radius: 4,
+    labelGap: 4,
+    padding: 4,
+    fontSize: 8,
+    arrow: { length: 5, width: 5 }
   };
-  /* Line advance defaults to the font size unless a diagram sets it. */
   DEFAULTS.lineHeight = DEFAULTS.fontSize;
 
-  /* Internal precision — not normally worth tuning. */
-  var PRECISION = 2;       // decimals kept in emitted path coordinates
-  var DEDUPE_EPS = 0.01;   // points closer than this count as coincident
+  var PRECISION = 2;
+  var DEDUPE_EPS = 0.01;
 
-  /* Font-specific label calibration in em, so CSS token font sizes scale it. */
+  // Calibrated to the figure font's metrics
   var BELOW_LABEL_DY = '0.8em';
   var CENTER_LABEL_DY = '-0.08em';
 
-  /* Inline emphasis inside a label; never hand-write a <tspan>.
-     `dominant-baseline="inherit"` pins it to the label's baseline, which WebKit
-     otherwise drops to alphabetic, oversizing the words. o: { weight = 700, style,
-     cls }; pass `weight: null` when `cls` carries the weight. */
+  // `dominant-baseline="inherit"`: WebKit otherwise drops a tspan to alphabetic
   function bold(text, o) {
     o = o || {};
     var weight = 'weight' in o ? o.weight : 700;
@@ -45,10 +36,6 @@
 
   function pick(v, dflt) { return v == null ? dflt : v; }
 
-  /* ---- debug frames ------------------------------------------------------
-     Every diagram outlines its own viewBox; diagram.css hides it until `.debug-on`,
-     and figure.js strips it on export. `vector-effect` keeps the stroke at one screen
-     pixel at every nesting depth. */
   function debugFrameSvg(w, h, level) {
     var i = 0.5;   // half a stroke, so the outline isn't clipped by the viewBox
     return '<rect class="debug-frame debug-frame--' + (level || 'component') + '"'
@@ -56,10 +43,6 @@
       + ' fill="none" vector-effect="non-scaling-stroke"/>';
   }
 
-  /* ---- shared label helpers ----------------------------------------------
-     A bare text node — a block label with no frame and no padding, placed at
-     (x, y): Diagram.label(d, id, x, y, lines, o).
-       o: { align = 'center', size, lineHeight, color } */
   function label(d, id, x, y, lines, o) {
     o = o || {};
     d.node(id, {
@@ -70,9 +53,6 @@
     return d;
   }
 
-  /* The standard icon appearance: one hue on both strokes over the soft
-     surface. `person: true` also drives the filled person silhouette, which
-     otherwise keeps its default grey while line-art icons take the colour. */
   function iconApp(color, o) {
     o = o || {};
     var a = { iconPrimary: color, iconSecondary: color, iconSurface: o.surface || 'var(--graphic-soft)' };
@@ -83,8 +63,6 @@
   function fontSizeCss(value) {
     return typeof value === 'number' || /^[0-9.]+$/.test(String(value)) ? value + 'px' : cssValue(value);
   }
-  /* The node-label font-size, inlined. The kit always supplies a default
-     (DEFAULTS.fontSize), so this is emitted on every label. */
   function fontSizeStyle(value) {
     return 'font-size:' + fontSizeCss(value);
   }
@@ -93,8 +71,6 @@
     return String(v).replace(/"/g, '&quot;');
   }
 
-  /* `appearance` sets the element's own diagram.css variables: on a node,
-     iconPrimary → --diagram-node-icon-primary; on an edge, width → --diagram-edge-width. */
   function styleAttr(appearance, element) {
     if (!appearance) return '';
     var parts = Object.keys(appearance).filter(function (k) { return appearance[k] != null; }).map(function (k) {
@@ -108,7 +84,6 @@
     return !!(appearance && appearance.color != null);
   }
 
-  /* Resolve module defaults + per-diagram opts into one config object. */
   function mergeCfg(opts) {
     var a = opts.arrow || {};
     return {
@@ -125,7 +100,6 @@
     };
   }
 
-  /* ---- vector helpers ---- */
   function add(a, b) { return { x: a.x + b.x, y: a.y + b.y }; }
   function sub(a, b) { return { x: a.x - b.x, y: a.y - b.y }; }
   function mul(a, s) { return { x: a.x * s, y: a.y * s }; }
@@ -152,12 +126,10 @@
       case 'nw': return { x: x,         y: y };
       case 'se': return { x: x + w,     y: y + h };
       case 'sw': return { x: x,         y: y + h };
-      default:   return { x: x + w / 2, y: y + h / 2 }; // center
+      default:   return { x: x + w / 2, y: y + h / 2 };
     }
   }
 
-  /* Where the ray from a node's center toward `toward` exits its border,
-     plus the outward unit direction there. */
   function borderPoint(node, toward) {
     var c = center(node.box);
     var dir = unit(sub(toward, c));
@@ -177,8 +149,6 @@
   function pickV(c, refY) { return refY >= c.y ? 's' : 'n'; }
   function pickH(c, refX) { return refX >= c.x ? 'e' : 'w'; }
 
-  /* Drop consecutive coincident points (e.g. a bus between aligned nodes),
-     so routing never emits degenerate corner curves. */
   function dedupe(pts) {
     var out = [pts[0]];
     for (var i = 1; i < pts.length; i++) {
@@ -188,20 +158,12 @@
     return out;
   }
 
-  /* ---- block labels (multi-line) ----------------------------------------
-     A node whose `label` is an array of segments renders a stacked text block, its
-     height derived from content. Text never wraps. Line text is inserted raw: callers
-     may pass `Diagram.bold` and must escape plain content.
-     segment: { lines:[str,…], fontSize?, class?, lineHeight?, gapBefore?, indent? } */
   function normalizePadding(p, dflt) {
     if (p == null) return { x: dflt, top: dflt, bottom: dflt };
     if (typeof p === 'number') return { x: p, top: p, bottom: p };
     return { x: pick(p.x, dflt), top: pick(p.top, dflt), bottom: pick(p.bottom, dflt) };
   }
 
-  /* Segments → a flat list of rows, each with its own font/class/indent and a
-     `gapBefore` of extra vertical space inserted ahead of it. One walk feeds
-     both measurement and rendering, so the two never disagree. */
   function flattenBlock(segments, base) {
     var rows = [];
     (segments || []).forEach(function (seg) {
@@ -223,8 +185,6 @@
     return rows.reduce(function (s, r) { return s + r.gapBefore + r.lh; }, 0);
   }
 
-  /* Public: content height of a block, before placing it. Lets a caller size
-     and distribute boxes (e.g. a band of cards) ahead of node(). */
   function measureBlock(segments, opts) {
     opts = opts || {};
     var base = { fontSize: pick(opts.fontSize, DEFAULTS.fontSize), lineHeight: pick(opts.lineHeight, DEFAULTS.lineHeight) };
@@ -243,8 +203,6 @@
       y += r.gapBefore;
       var cy = y + r.lh / 2;
       var anchor, tx;
-      // Horizontal padding lands on the side the text is anchored to; centered
-      // text needs none.
       if (blk.align === 'start') { tx = leftX + r.indent; anchor = 'start'; }
       else if (blk.align === 'end') { tx = rightX - r.indent; anchor = 'end'; }
       else { tx = b.x + b.w / 2; anchor = 'middle'; }
@@ -271,15 +229,10 @@
       return { node: nodes[parts[0]], anchor: parts[1] || null, offset: offset };
     }
 
-    /* Slide a resolved point by the { dx, dy } of a [ref, offset] pair. The
-       anchor's outward normal is left alone, so an offset endpoint still exits
-       along its face and keeps the gap standoff — TikZ's ([xshift=..]a.south). */
     function shiftBy(p, offset) {
       return offset ? { x: p.x + (offset.dx || 0), y: p.y + (offset.dy || 0) } : p;
     }
 
-    /* A point for a ref: node center, node.anchor, or a literal coord, each
-       optionally slid by a trailing { dx, dy } when the ref is a [ref, offset] pair. */
     function refPoint(ref) {
       var r = resolveRef(ref);
       if (r.coord) return shiftBy(r.coord, r.offset);
@@ -304,8 +257,6 @@
         appearance: spec.appearance || null,
         block: null
       };
-      // Block label: a content-sized text block, at least spec.h tall. Compute
-      // box.h now so any edge that anchors to this node sees the final box.
       if (Array.isArray(spec.label)) {
         var base = { fontSize: nd.fontSize, lineHeight: pick(spec.lineHeight, cfg.lineHeight) };
         var pad = normalizePadding(spec.padding, cfg.padding);
@@ -318,6 +269,11 @@
         };
         nd.box.w = spec.w != null ? spec.w : 0;
         nd.box.h = Math.max(pad.top + contentH + pad.bottom, spec.h || 0);
+      }
+      if (spec.at != null) {
+        var p = refPoint(spec.at), a = anchorPoint({ x: 0, y: 0, w: nd.box.w, h: nd.box.h }, spec.anchor);
+        nd.box.x = p.x - a.x;
+        nd.box.y = p.y - a.y;
       }
       nodes[name] = nd;
       return api;
@@ -353,7 +309,6 @@
       return { x: refPoint(a).x, y: refPoint(b).y };
     }
 
-    /* Resolve one edge to an ordered list of absolute points + arrow ends. */
     function geometry(e) {
       var fromR = resolveRef(e.from), toR = resolveRef(e.to);
       var fromNode = fromR.node, toNode = toR.node;
@@ -389,10 +344,9 @@
         startAnchored(fromR.anchor || pickV(fromC, toC.y));
         endAnchored(toR.anchor || pickH(toC, startP.x));
         interior = [{ x: startP.x, y: endP.y }];
-      } else { // straight (with optional via, incl. partial coords)
+      } else {
         var vias = [];
         if (e.via) {
-          // resolve partial coords against the previous resolved point (or start guess)
           var guess = fromNode ? fromC : fromR.coord;
           var pv = guess;
           for (var i = 0; i < e.via.length; i++) {
@@ -414,14 +368,12 @@
         interior = vias;
       }
 
-      // gap: push each node endpoint outward along its normal/direction
       var sP = (fromNode ? add(startP, mul(startDir, gap)) : startP);
       var eP = (toNode ? add(endP, mul(endDir, gap)) : endP);
       var pts = [sP].concat(interior, [eP]);
       return dedupe(pts);
     }
 
-    /* Build a path d-string with rounded corners at interior vertices. */
     function pathD(pts, corner) {
       if (pts.length < 2) return '';
       var d = 'M ' + n(pts[0].x) + ' ' + n(pts[0].y);
@@ -441,10 +393,6 @@
       return d;
     }
 
-    /* A circular arc from the first point to the last, its apex `bulge` off the
-       chord's midpoint (half the chord makes a semicircle). Positive bows to the
-       left of travel: up for an edge running left to right, so an edge and its
-       return, both with the same positive `bulge`, bow apart like a cycle. */
     function arcD(pts, bulge) {
       if (pts.length < 2) return '';
       var a = pts[0], b = pts[pts.length - 1], c = len(sub(b, a)), h = Math.abs(bulge);
@@ -525,7 +473,7 @@
     }
 
     var api = {
-      node: node, point: point, edge: edge, between: between, cross: cross,
+      node: node, point: point, edge: edge, at: refPoint, between: between, cross: cross,
       render: render
     };
     return api;

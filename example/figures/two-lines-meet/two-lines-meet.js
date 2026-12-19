@@ -1,25 +1,26 @@
-/* Two Lines Meet — figure composition module.
+/* Two Lines Meet — figure module.
    The history-of-AI deck's Two Lines Meet timeline cards, as on the slide: the brain line
    above (Broca and Wernicke, the neuron, Penfield), the computation line below (Boole, the
    program, the Turing test). Each card is its own played figure in its own folder; this one
    only places them, in two rows, each card on its last frame. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm = window.Units.cm;
   var ROWS = [
     [window.BrocaWernickeFigure, window.NeuronZoomFigure, window.PenfieldFigure],
     [window.BooleLogicFigure, window.ProgramStepsFigure, window.TuringTestFigure]
   ];
 
-  /* 2 · Canvas ------------------------------------------------------------- */
-  var GAP = cm(0.6);   /* between cards, across and down */
+  /* 2 · Canvas */
+  var GAP = cm(0.6);
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   function rowWidth(row) { return row.reduce(function (w, M) { return w + M.width; }, 0) + (row.length - 1) * GAP; }
   function rowHeight(row) { return Math.max.apply(null, row.map(function (M) { return M.height; })); }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   var PARTS = [].concat.apply([], ROWS);
+  /* Figure · 13.2 × 5.3 cm · still · the brain and computation timeline cards */
   window.TwoLinesMeetFigure = {
     width: Math.max.apply(null, ROWS.map(rowWidth)),
     height: ROWS.reduce(function (h, row) { return h + rowHeight(row); }, 0) + (ROWS.length - 1) * GAP,

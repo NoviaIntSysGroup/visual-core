@@ -53,6 +53,8 @@ What a figure module exports, besides `width`, `height`, `title`, `name`, `class
 | `parts` | a composite figure: the modules it nests |
 | `radius` | rounds the corners of the page's background |
 
+The comment right above the export is its catalogue line: see `core/docs/guides/figures.md`.
+
 `name` is also the file name of its exports. `className` is the class its own CSS hangs on, and
 still applies when the figure is nested.
 

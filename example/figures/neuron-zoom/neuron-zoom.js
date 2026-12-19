@@ -1,69 +1,45 @@
-/* Neuron Zoom — figure composition module.
-   4.0 × 2.37 cm with a 38 pt brain, 6.4 s played on two presses, laid out like Broca and
-   Wernicke. A brain seen from the side, its name over it throughout, a lens on its cortex.
-   The lens opens into a circle beside the brain, where separate nerve cells appear one by
-   one, each ending just short of the next. Then the first cell fires: a pulse runs down its
-   axon, splits, crosses each gap and fires the cells it reaches, and the line of text comes
-   under the brain. Only a cell carrying the pulse is blue; it turns back once the pulse has
-   crossed its gaps, so the last frame is quiet. The brain is the shared `BrainFigure`
-   (figures/brain/), which must load first. */
+/* Neuron Zoom — figure module.
+   A brain seen from the side, with a lens on its cortex that opens into a circle beside it,
+   where separate nerve cells appear, each ending just short of the next. Then the first cell
+   fires: a pulse runs down its axon, splits, crosses each gap and fires the cells it reaches.
+   The brain is the shared `BrainFigure` (figures/brain/), which must load first. */
 (function () {
-  /* 1 · Imports ------------------------------------------------------------ */
+  /* 1 · Imports */
   var cm = window.Units.cm;
   var TYPE = window.Config.figure.type;
   var B = window.BrainFigure;
 
-  /* 2 · Canvas: PAGE follows the brain's size, at the end of 5. */
-
-  /* 3 · Type --------------------------------------------------------------- */
+  /* 3 · Type */
   var TEXT = { name: TYPE.slideBody.size, label: TYPE.slideDetail.size };
-  var ROW = { line: TEXT.label * 1.25 };   /* from the brain to the line of text */
+  var ROW = { line: TEXT.label * 1.25 };
 
-  /* 4 · Colour ------------------------------------------------------------- */
-  /* Primary is the signal, and the cells carrying it at that moment. */
+  /* 4 · Colour */
   var COLOR = { line: 'var(--text)', quiet: 'var(--edges)', body: 'var(--graphic-soft)',
                 signal: 'var(--graphic-primary)', fired: 'var(--graphic-primary-tint)' };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var LINE = { outline: 'var(--line-width-strong)', detail: 'var(--line-width)' };
-  /* Lengths are in points for a brain `markedAt` tall (figures/brain/), sized by `B.scaled`,
-     or by `K` where a table mixes them with other numbers. The brain's top-left; the lens on
-     it, centred on a cortex point in the brain's source units; and the circle it opens into. */
   var K = B.scale;
   var BRAIN = B.scaled({ x: 4, y: 6 });
   var LENS = { cx: 560, cy: 210, r: 3.25 * K };
   var ZOOM = B.scaled({ x: 89.2, y: 25, r: 20.25 });
   var SOMA = B.scaled({ r: 1.6 });
-  /* A dendrite: a stem, then a Y of two twigs `spread` degrees apart. */
   var DENDRITE = { stem: 1.05 * K, twig: 1.45 * K, spread: 70 };
-  /* An axon's end: three branches fanning `spread` degrees, each ending in a knob, then the
-     gap left before the next cell's dendrite. */
   var TERMINAL = { len: 1.2 * K, spread: 30, knob: 0.55 * K, gap: 1.1 * K };
-  /* The cells, in the zoom circle's coordinates (× K), in the order they appear and fire.
-     `to` names the cells an axon reaches, forking at `split`; `out` ends an axon in open
-     tissue. `dendrites` are the extra ones (degrees, 0 = right, clockwise); each incoming axon
-     gets one pointing back at it. */
   var CELLS = {
     a: { x: -13.5, y: 0, split: { x: -8.5, y: 0 }, to: ['b', 'c'], dendrites: [180, 128, 232] },
     b: { x: -1.35, y: -9.9, to: ['d'], dendrites: [215, 268] },
     c: { x: -1.35, y: 9.9,  to: ['d'], dendrites: [145, 92] },
     d: { x: 10.8, y: 0,  out: { x: 16.6, y: 0 }, dendrites: [] },
-    /* Two cells no pulse reaches: they stay as they were. */
     e: { x: 4.5, y: -15.3, to: ['d'], dendrites: [200, 250] },
     f: { x: 4.5, y: 15.3,  to: ['d'], dendrites: [160, 110] }
   };
-  var PULSE = { r: 0.8 * K, glow: 1.7 * K, ring: 2.2 };   /* ring: how far a firing ring grows, × soma */
-  /* The name's baseline on top; the drawing hangs below it, moved down as far. The line of
-     text's baseline is under the brain, in the drawing's own coordinates. The page is the
-     drawing's width and ends under the line. */
+  var PULSE = { r: 0.8 * K, glow: 1.7 * K, ring: 2.2 };
   var NAME = { y: TEXT.name };
   var CAPTION = { y: BRAIN.y + B.height + ROW.line };
   var PAGE = { w: cm(4.0) * K, h: NAME.y + CAPTION.y + TEXT.label / 3 };
 
-  /* 6 · Content ------------------------------------------------------------ */
-  /* Seconds. The zoom opens; the cells appear `each` apart, each over `fade`; playback waits
-     at `hold`; the first cell fires at `fire`, and a pulse runs at `speed` pt/s, taking `cross`
-     to cross a gap. A fired body flashes over `flash`, and its ring spreads over `ring`. */
+  /* 6 · Content */
   var ACT = { zoom: { start: 0.2, dur: 1.2 }, cells: { start: 1.5, each: 0.3, fade: 0.5 },
               hold: 3.6, fire: 3.8, speed: 20 * K, cross: 0.3, flash: 0.5, ring: 0.6, end: 6.4 };
   var COPY = {
@@ -74,12 +50,10 @@
       + 'and an electrical pulse runs along its fibre, splits, and fires the cells it reaches.'
   };
 
-  /* 7 · Steps -------------------------------------------------------------- */
-  /* Two presses: the brain and its lens play to the cells in place; that frame plays the
-     signal. */
+  /* 7 · Steps */
   var PLAY = window.Figure.beats([{}, { dur: ACT.hold }, { dur: ACT.end - ACT.hold }]);
 
-  /* 8 · Derived ------------------------------------------------------------ */
+  /* 8 · Derived */
   var _geo;
   function GEO() {
     if (_geo) return _geo;
@@ -91,7 +65,6 @@
       cells[k] = { key: k, x: ZOOM.x + c.x * K, y: ZOOM.y + c.y * K, appear: ACT.cells.start + i * ACT.cells.each,
                    fire: i ? Infinity : ACT.fire, dirs: c.dendrites.map(deg), branches: [] };
     });
-    /* Each axon branch: soma edge, the fork if any, then its end short of the target. */
     keys.forEach(function (k) {
       var c = CELLS[k], s = cells[k];
       var fork = c.split && { x: ZOOM.x + c.split.x * K, y: ZOOM.y + c.split.y * K };
@@ -109,8 +82,6 @@
         if (e.target) e.target.dirs.push({ x: -u.x, y: -u.y });
       });
     });
-    /* Firing times, in order: a cell fires when the first pulse crosses into it, and goes
-       quiet once its own pulses have crossed every gap. */
     keys.forEach(function (k) {
       var s = cells[k];
       s.quiet = s.fire;
@@ -124,7 +95,7 @@
     return _geo;
   }
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   function r(v) { return Math.round(v * 100) / 100; }
   function clamp(v) { return Math.max(0, Math.min(1, v)); }
   function deg(a) { a = a * Math.PI / 180; return { x: Math.cos(a), y: Math.sin(a) }; }
@@ -139,7 +110,6 @@
   function polyline(pts) {
     return pts.map(function (p, i) { return (i ? 'L ' : 'M ') + r(p.x) + ',' + r(p.y); }).join(' ');
   }
-  /* The part of a branch from its start to distance d along it. */
   function upTo(b, d) {
     var out = [b.pts[0]];
     for (var i = 1; i < b.pts.length; i++) {
@@ -151,8 +121,6 @@
     return out;
   }
 
-  /* The lens and the zoom circle, joined by their outer tangents; `k` takes the circle from
-     the lens to its place. */
   function zoom(fig, g, k) {
     var c = { x: g.lens.x + (ZOOM.x - g.lens.x) * k, y: g.lens.y + (ZOOM.y - g.lens.y) * k };
     var rad = LENS.r + (ZOOM.r - LENS.r) * k, d = Math.hypot(c.x - g.lens.x, c.y - g.lens.y);
@@ -168,8 +136,6 @@
     if (k > 0) fig.circle(c.x, c.y, rad, { fill: COLOR.body, stroke: COLOR.line, width: LINE.outline });
   }
 
-  /* One cell at time t: its dendrites, axon and body, blue where the pulse has been while
-     the cell carries it. */
   function cell(fig, s, t) {
     var fired = t >= s.fire, active = fired && t < s.quiet, hue = active ? COLOR.signal : COLOR.line;
     var line = { fill: 'none', stroke: hue, width: LINE.outline };
@@ -201,7 +167,6 @@
     }
   }
 
-  /* The pulses running along a cell's axon, fading at the end while they cross the gap. */
   function pulses(fig, s, t) {
     s.branches.forEach(function (b) {
       var run = (t - s.fire) * ACT.speed;
@@ -214,7 +179,6 @@
     });
   }
 
-  /* The brain, the zoom and its cells, and the line of text, in the drawing's coordinates. */
   function scene(fig, step) {
     var g = GEO(), t = PLAY.at(step).t;
     fig.nestModule(window.BrainFigure, { x: BRAIN.x, y: BRAIN.y });
@@ -222,7 +186,6 @@
     g.cells.forEach(function (s) {
       var k = window.Figure.ease(t, s.appear, ACT.cells.fade);
       if (k <= 0) return;
-      /* A cell grows into place from its body as it fades in. */
       var size = 0.6 + 0.4 * k;
       fig.raw('<g style="opacity:' + r(k) + '">');
       fig.nest({ x: s.x * (1 - size), y: s.y * (1 - size), scale: size }, function (f) { cell(f, s, t); });
@@ -237,6 +200,7 @@
     fig.nest({ x: 0, y: NAME.y }, function (f) { scene(f, step); });
   }
 
+  /* Figure · 4.0 × 2.4 cm · played, 2 presses · a lens on the brain opens onto one neuron */
   window.NeuronZoomFigure = {
     width: PAGE.w, height: PAGE.h,
     title: 'Neuron Zoom', name: 'neuron-zoom', className: 'neuron-zoom-fig',

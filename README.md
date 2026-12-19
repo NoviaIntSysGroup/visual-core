@@ -190,7 +190,8 @@ how something is done:
 the core is built as it is.
 
 One experiment also runs in every session: the [`session-log`](skills/session-log/SKILL.md)
-skill names each turn's task and logs it, with the files the turn read, to `sessions/`.
+skill names each exchange's task and logs it to `sessions/`, after the user's prompt and an
+event for each tool call.
 
 ## Editing, Presenting, And Exporting A Deck
 

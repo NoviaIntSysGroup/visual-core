@@ -1,7 +1,5 @@
-/* Flat icons: imported single-region artwork, hand-edited here, registered into the
-   Icons registry. Same box and styling as a house icon, except `fixedStroke: false`,
-   so the stroke scales with the icon. Loaded on demand, after icons.js; registers
-   with Icons.extend(). */
+/* Flat icons: imported artwork whose stroke scales with the icon (`fixedStroke: false`).
+   Loaded on demand, after icons.js; registers with Icons.extend(). */
 (function () {
   var FLAT = {
     'domain-knowledge': {

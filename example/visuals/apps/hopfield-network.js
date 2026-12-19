@@ -1,20 +1,18 @@
 /* Hopfield network, a project app: a live modern Hopfield network on a wash. It settles into one
    of its stored shapes. Moving the cursor or a finger erases units, holding Shift draws them, and
-   entering the scramble box scrambles it once.
-   Exposes window.HopfieldNetwork.render(), placed as a hero `background`. */
+   entering the scramble box scrambles it once. A hero background. */
 (function () {
   var COLS = 35;
   var SIZE = COLS * COLS;
-  var SHARPNESS = 12;             /* how strongly the energy favours the closest shape */
+  var SHARPNESS = 12;
   var NOISE = 0.25;
-  var RATE = 0.007;               /* each step moves a unit this fraction of the way to its target */
-  var STEP = 1 / 60;              /* seconds per simulation step */
-  var SETTLED = { share: 0.9, overlap: 0.9 };   /* a stored shape's overlap with itself is 1 */
-  var DISSOLVE_STEPS = 70;        /* about a second */
+  var RATE = 0.007;
+  var STEP = 1 / 60;
+  var SETTLED = { share: 0.9, overlap: 0.9 };
+  var DISSOLVE_STEPS = 70;
   var TILT = { start: 0.3, fade: 0.9982 };
-  var CURSOR = { radius: COLS * 0.2, fullSpeed: 0.7, rate: 0.6, held: 0.7 };   /* radius and speed in cells */
+  var CURSOR = { radius: COLS * 0.2, fullSpeed: 0.7, rate: 0.6, held: 0.7 };
 
-  /* The shapes the network remembers, each drawn white on black in a -0.5 to 0.5 box. */
   var SHAPES = [
     function smiley(c) {
       c.beginPath(); c.arc(0, 0, 0.48, 0, Math.PI * 2); c.fill();
@@ -80,7 +78,6 @@
     }
   ];
 
-  /* A shape on the grid, centred and scaled so each unit's value averages 0 with a spread of 1. */
   function storedPattern(shape) {
     var sheet = document.createElement('canvas');
     sheet.width = COLS;
@@ -108,7 +105,6 @@
     return pattern;
   }
 
-  /* A still, random field, blurred so neighbouring units differ gently, at low contrast. */
   function softNoise() {
     var raw = new Float32Array(SIZE);
     var soft = new Float32Array(SIZE);
@@ -131,9 +127,8 @@
     return soft;
   }
 
-  /* Modern Hopfield network (Ramsauer et al. 2020), per unit: E = -(1/SHARPNESS) lse(SHARPNESS m) + |x|²/2N,
-     where m = Xᵀx/N is the state's overlap with each stored shape. Each step moves the state a fraction RATE
-     towards the paper's update X softmax(SHARPNESS m), which descends E, plus noise. */
+  /* Modern Hopfield network (Ramsauer et al. 2020): E = -(1/β) lse(β m) + |x|²/2N, m = Xᵀx/N,
+     update X softmax(β m), with β = SHARPNESS. */
   function start(el, still) {
     var canvas = el.querySelector('.hopfield-grid');
     var status = el.querySelector('.hopfield-status');
@@ -150,7 +145,6 @@
     var winner = -1, energy = 0;
     var speckle = null, target = 0, tilt = 0, dissolving = 0;
 
-    /* Dissolves into the noise, then settles; a fading energy tilt steers it to a different shape. */
     function scramble(instant) {
       speckle = softNoise();
       target = Math.floor(Math.random() * SHAPES.length);
@@ -160,7 +154,6 @@
       else dissolving = DISSOLVE_STEPS;
     }
 
-    /* Pushes the units near the cursor towards off, or towards on while Shift is held. */
     function disturb(cursor) {
       var moved = Math.hypot(cursor.dx, cursor.dy);
       var rect = canvas.getBoundingClientRect();
@@ -230,7 +223,7 @@
       ctx.globalAlpha = 1;
     }
 
-    /* Sizes the canvas to its real size on screen, which follows Reveal's scaling; skipped while hidden. */
+    /* The canvas's size on screen follows Reveal's scaling. */
     function draw() {
       var width = Math.round(canvas.getBoundingClientRect().width * (window.devicePixelRatio || 1));
       if (width === 0) return;
@@ -284,7 +277,7 @@
   window.addEventListener('keydown', function (e) { if (e.key === 'Shift') cursor.drawing = true; });
   window.addEventListener('keyup', function (e) { if (e.key === 'Shift') cursor.drawing = false; });
   window.addEventListener('blur', function () { cursor.drawing = false; });
-  /* A finger has no position between touches, so a touch starts from where it lands. */
+  /* A finger has no position between touches. */
   document.addEventListener('pointerdown', function (e) {
     cursor.x = e.clientX;
     cursor.y = e.clientY;

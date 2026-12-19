@@ -100,7 +100,15 @@ split a longer list over two slides.
 
 **`figure`**: `{ module, maxHeight, startAfter }`. `module` is the figure's global name and
 `maxHeight` its greatest height on the slide, in points. `startAfter` is in
-`core/docs/reference/slide-steps.md`.
+`core/docs/reference/slide-steps.md`. A figure is shown 1.5 times its size, or smaller, its
+text with it, when it is wider than its slot:
+
+| Columns on the slide | Figure width at most |
+|---|---|
+| 1 | 20.8 cm |
+| 2 | 10.1 cm |
+| 3 | 6.5 cm |
+| 4 | 4.7 cm |
 
 **`image`**: a photo, logo or icon, or a set of them; see
 `core/docs/reference/slide-images.md`.

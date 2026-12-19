@@ -1,33 +1,26 @@
-/* Brain — figure composition module.
-   A left hemisphere seen from the side, facing left, 38 pt tall: lobes, cerebellum and stem,
-   outline, gyri, cerebellar folia and the filled fissures. The art is Mysid's public-domain
-   "Brain diagram without text" (Gray's Anatomy fig. 728), on Commons. A figure nests it with
-   `fig.nestModule`, places marks with `BrainFigure.at({ cx, cy })` in source units (named
-   spots are in `BrainFigure.landmarks`), and sizes its marks with `BrainFigure.scaled`. */
+/* Brain — figure module.
+   A left hemisphere seen from the side, facing left, 38 pt tall. The art is Mysid's
+   public-domain "Brain diagram without text" (Gray's Anatomy fig. 728), on Commons. A figure
+   nests it with `fig.nestModule`, places marks with `BrainFigure.at({ cx, cy })` in source
+   units (named spots are in `BrainFigure.landmarks`), and sizes marks authored for a brain
+   `markedAt` tall with `BrainFigure.scaled`. */
 (function () {
-  /* 2 · Canvas ------------------------------------------------------------- */
-  /* The art's own box, in its source units, and the height it is drawn at. Figures that mark
-     the brain author their lengths for a brain `markedAt` tall, so changing `h` alone resizes
-     the brain and every mark on it. */
+  /* 2 · Canvas */
   var ART_BOX = { x: 40, y: 50, w: 936, h: 662 };
   var PAGE = { h: 38, markedAt: 38 };
 
-  /* 4 · Colour ------------------------------------------------------------- */
+  /* 4 · Colour */
   var COLOR = { line: 'var(--text)', quiet: 'var(--edges)', body: 'var(--graphic-soft)' };
 
-  /* 5 · Layout knobs ------------------------------------------------------- */
+  /* 5 · Layout */
   var LINE = { outline: 'var(--line-width-strong)', detail: 'var(--line-width)' };
 
-  /* 6 · Content ------------------------------------------------------------ */
-  /* Named spots, in source units. The central sulcus is the border between `lobes[1]`
-     (frontal) and `lobes[0]` (parietal), running (573,52) → (500,147) → (461,251) → (433,320);
-     the motor cortex lies just ahead of it. */
+  /* 6 · Content */
+  /* The motor cortex lies just ahead of the central sulcus, (573,52) → (433,320) in the art. */
   var LANDMARK = {
     motor: { cx: 465, cy: 170 }, broca: { cx: 360, cy: 362 },
     wernicke: { cx: 655, cy: 388 }, memory: { cx: 440, cy: 455 }
   };
-  /* "Brain diagram without text": lobes, cerebellum and stem, outline, gyri, cerebellar folia,
-     and the filled fissures, in source units. */
   var ART = {
       "lobes": [
           "M564 54c13-2 26-1 38 6 38-7 66-1 83 18 14-3 29 1 43 11 39 17 67 39 89 64 36 15 50 33 52 53 19 14 31 31 39 50L798 413l-343-43-103-161L564 54z",
@@ -114,15 +107,13 @@
   };
   var COPY = { ariaLabel: 'A human brain seen from the side, facing left.' };
 
-  /* 8 · Derived ------------------------------------------------------------ */
-  var S = PAGE.h / ART_BOX.h;   /* figure points per source unit */
-  var MARK = PAGE.h / PAGE.markedAt;   /* how much a mark authored for `markedAt` grows */
+  /* 8 · Derived */
+  var S = PAGE.h / ART_BOX.h;
+  var MARK = PAGE.h / PAGE.markedAt;
 
-  /* 9 · Helpers → draw → export ------------------------------------------- */
+  /* 9 · Helpers, draw, export */
   function r(v) { return Math.round(v * 100) / 100; }
-  /* A point in source units, in this figure's points. */
   function at(p) { return { x: (p.cx - ART_BOX.x) * S, y: (p.cy - ART_BOX.y) * S }; }
-  /* A copy of o with every number in it, at any depth, sized to the brain. */
   function scaled(o) {
     if (typeof o === 'number') return o * MARK;
     var out = Array.isArray(o) ? [] : {};
@@ -130,8 +121,8 @@
     return out;
   }
 
-  /* The art in source units, scaled into place; widths are divided back to figure points. */
   function draw(fig) {
+    /* The nest's scale also scales stroke widths, so they are divided back by it. */
     function w(token) { return 'calc(' + token + ' / ' + r(S * 10000) / 10000 + ')'; }
     fig.nest({ x: -ART_BOX.x * S, y: -ART_BOX.y * S, scale: S }, function (f) {
       ART.lobes.forEach(function (d) { f.path(d, { fill: COLOR.body }); });
@@ -144,6 +135,7 @@
     });
   }
 
+  /* Figure · 1.9 × 1.3 cm · still · a left hemisphere seen from the side */
   window.BrainFigure = {
     width: ART_BOX.w * S, height: PAGE.h,
     title: 'Brain', name: 'brain', className: 'brain-fig',

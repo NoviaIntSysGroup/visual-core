@@ -1,30 +1,26 @@
-/* Linear classifier, a project app: two classes of points in a plane, A and B, each an elongated
-   cloud, lying side by side and overlapping a little. A unit direction w, turned by a slider, scores
-   every point by s = w · x, its projection onto w, drawn as a dashed drop onto w's line. Under the plane, each class's kernel density over
-   s, on a fixed height so a better w shows as taller, narrower peaks, and the share they overlap.
-   Exposes window.LinearClassifier.render(spec), placed with an `app` block. Redraws on input only. */
+/* Linear classifier, a project app: two overlapping classes of points in a plane, scored by
+   s = w · x for a direction w turned by a slider, with each class's density of s under the plane
+   and the share they overlap. */
 (function () {
-  var START = { angle: 35, seed: 7 };   /* w starts along the clouds, where the classes mix; a fixed seed, so print and thumbnails match */
-  var COUNT = 50;                        /* points per class */
-  /* Each class: its mean, then both clouds' direction in degrees and their spread along it and across it. */
+  var START = { angle: 35, seed: 7 };
+  var COUNT = 50;
   var MEANS = [[0.1, -0.85], [-0.1, 0.85]];
   var CLOUD = { deg: 35, along: 1.0, across: 0.35 };
-  var UNIT = 33;                         /* points per unit, in the plane and on the score line alike */
-  var PLANE = { w: 220, h: 200 };        /* the plane, its origin in the middle */
-  /* The density plot under the plane: its gap, its height, the baseline of its labels below its axis, and the half-length of
-     a tick. Gap + height put the axis 257 pt down, level with the score line of the slide's EmbeddingBestWFigure beside it. */
+  var UNIT = 33;
+  var PLANE = { w: 220, h: 200 };
+  /* PLANE.h + gap + h puts the axis 257 down, level with EmbeddingBestWFigure's score line. */
   var SCORES = { gap: 8, h: 49, labelGap: 25, labels: 32, tick: 4 };
   var ENDS = ['lower', 'higher'];
   var KDE = { bandwidth: 0.25, samples: 120 };
-  var DOT = { r: 2.6, foot: 1.6, rug: 5 };       /* a point, its foot on w's line, and a score's tick */
+  var DOT = { r: 2.6, foot: 1.6, rug: 5 };
   var HEAD = { length: 9, half: 4 };
-  var W = 1.6;                           /* w's arrow length, in units */
+  var W = 1.6;
   var NAMES = ['A', 'B'];
 
-  var HALF = PLANE.w / 2 / UNIT;         /* the score line's reach each way, in units */
+  var HALF = PLANE.w / 2 / UNIT;
   var HEIGHT = PLANE.h + SCORES.gap + SCORES.h + SCORES.labels;
 
-  /* Seeded random numbers (mulberry32), so one seed always draws the same points. */
+  /* mulberry32 */
   function random(seed) {
     return function () {
       seed = (seed + 0x6D2B79F5) | 0;
@@ -36,7 +32,6 @@
   function gauss(rand) { return Math.sqrt(-2 * Math.log(1 - rand())) * Math.cos(2 * Math.PI * rand()); }
   function unit(deg) { var a = deg * Math.PI / 180; return [Math.cos(a), Math.sin(a)]; }
 
-  /* The points of both classes: Gaussian along and across the clouds' direction, about each class's mean. */
   var POINTS = (function () {
     var rand = random(START.seed), u = unit(CLOUD.deg), points = [];
     MEANS.forEach(function (m, c) {
@@ -48,7 +43,6 @@
     return points;
   })();
 
-  /* Under w at `deg`: every point's score, and each class's density sampled across the score line. */
   function fit(deg) {
     var w = unit(deg), scores = POINTS.map(function (p) { return p.x[0] * w[0] + p.x[1] * w[1]; });
     var norm = 1 / (COUNT * KDE.bandwidth * Math.sqrt(2 * Math.PI));
@@ -66,7 +60,6 @@
     return { deg: deg, w: w, scores: scores, curves: curves, overlap: overlap };
   }
 
-  /* The tallest density over every whole-degree w, which the density plot's height stands for at every angle. */
   var _peak;
   function peak() {
     if (_peak) return _peak;
@@ -85,8 +78,6 @@
     return '<text class="linear-classifier-text ' + (cls || '') + '" x="' + r(x) + '" y="' + r(y) + '">' + words + '</text>';
   }
 
-  /* The plane: its axes, w's line across it, a dashed drop from every point to its foot on that line, the feet and
-     the points in their class's hue, then w. */
   function plane(f) {
     var o = pt([0, 0]), reach = Math.hypot(PLANE.w, PLANE.h) / 2 / UNIT;
     var out = line([0, o[1]], [PLANE.w, o[1]], 'linear-classifier-axis') + line([o[0], 0], [o[0], PLANE.h], 'linear-classifier-axis')
@@ -103,7 +94,6 @@
         .map(function (p) { return r(p[0]) + ',' + r(p[1]); }).join(' ') + '"/></g>';
   }
 
-  /* Under the plane, the score line on the plane's scale: each class's density over it, every score as a tick, and its three ticks, the ends' meaning and the score's name. */
   function densities(f) {
     var top = PLANE.h + SCORES.gap, base = top + SCORES.h, scale = SCORES.h / peak();
     function x(v) { return PLANE.w / 2 + v * UNIT; }
@@ -123,7 +113,6 @@
 
   function drawing(f) { return plane(f) + densities(f); }
 
-  /* How far along its track the slider sits, which its track paints in w's hue. */
   function fill(deg) { return '--linear-classifier-fill:' + r(deg / 360 * 100) + '%'; }
 
   function render() {

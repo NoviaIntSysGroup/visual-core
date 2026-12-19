@@ -1,8 +1,5 @@
-/* ═══════════════════════════════════════════════════════════
-   LANDING · the index page listing a project's decks and figures: top bar, hero, tabs, card groups, cards,
-   about, footer, and the bare h1/h2/h3/p sizes. Reaches no deck or figure. Sizes are literal
-   screen px, because this page renders outside Reveal's canvas transform.
-═══════════════════════════════════════════════════════════ */
+/* Landing: the index page listing a project's decks and figures. Sizes are literal screen px,
+   because this page renders outside Reveal's canvas transform. */
 :root {
   --landing-width: 1104px;
   --landing-gutter: 48px;
@@ -43,14 +40,12 @@ button:focus-visible {
   outline-offset: 2px;
 }
 
-/* Full-bleed bands: the padding, not a wrapper, lines their content up with the column below. */
 .landing-bar,
 .landing-hero,
 .landing-footer {
   padding-inline: max(var(--landing-gutter), calc((100% - var(--landing-width)) / 2));
 }
 
-/* Top bar: stays in view while the page scrolls. */
 .landing-bar {
   position: sticky;
   top: 0;
@@ -77,7 +72,6 @@ button:focus-visible {
 
 .landing-bar nav a:hover { color: var(--text); }
 
-/* Hero: a static glow from two brand hues behind the title and the main deck's preview. */
 .landing-hero {
   display: grid;
   grid-template-columns: 5fr 6fr;
@@ -138,7 +132,6 @@ button:focus-visible {
 
 .landing-section > h2 { margin-bottom: 24px; }
 
-/* Tabs: switch between decks and figures. */
 .tabs {
   display: inline-flex;
   gap: 4px;
@@ -177,7 +170,6 @@ button:focus-visible {
   gap: 24px;
 }
 
-/* Group: a collapsible <details> of cards; the summary holds a name and a short note. */
 .card-group + .card-group { margin-top: 40px; }
 
 .card-group > summary {
@@ -257,7 +249,6 @@ button:focus-visible {
 .meta h3 { font-size: 17px; line-height: 1.25; letter-spacing: -0.01em; }
 .meta p { margin-top: 4px; font-size: 14px; color: var(--text-soft); }
 
-/* About: the heading beside the prose, then a row of short points. */
 .landing-about {
   display: grid;
   grid-template-columns: 5fr 6fr;
