@@ -131,8 +131,9 @@ want:
 ## 5. Decide What Appears When
 
 The columns of a `columns` slide appear one per press, so a slide with a single column shows
-only its title at first. Unless that pause is wanted, or the column is built up in parts, give
-the slide `"fragments": false`. To show a slide all at once, build up a column in parts, keep
+only its title at first. Unless that pause is wanted, give the column `"fragment": false`: a
+stepped figure and the `closing` keep their presses, while `"fragments": false` on the slide
+shows everything at once. To show a slide all at once, build up a column in parts, keep
 something on screen from the start, or end on one column or part, read
 `core/docs/reference/slide-steps.md`. Count the presses of the whole slide, including a stepped
 figure's: each should be worth pausing for.

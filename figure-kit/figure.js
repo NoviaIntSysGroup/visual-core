@@ -1,6 +1,7 @@
 /* Figure: composes drawings and native SVG text into one <svg> in points, and exports
    it as SVG, PNG or PDF. Exposes window.Figure: create(w, h, opts), mount(opts),
-   mountModule(M, opts), preload, imagesOf, imageSize, svgText, play, ease, mix, beats, presses. */
+   mountModule(M, opts), preload, imagesOf, imageSize, svgText, play, ease, mix, beats,
+   presses. */
 (function () {
   var PT_PER_CM = 72 / 2.54;
 
@@ -703,7 +704,7 @@
 
     function show(P) {
       var S = P || M, stepped = !!(S.steps && S.steps > 1);
-      var start = P ? 0 : opts.step === 'last' ? S.steps - 1 : (opts.step || 0);
+      var start = P ? 0 : opts.step != null ? opts.step : stepped ? S.steps - 1 : 0;
       if (mounted) { mounted.chrome.remove(); mounted.stage.remove(); }
       mounted = mount({
         figure: drawn(S, start, P),

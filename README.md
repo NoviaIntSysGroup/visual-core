@@ -190,8 +190,11 @@ how something is done:
 the core is built as it is.
 
 One experiment also runs in every session: the [`session-log`](skills/session-log/SKILL.md)
-skill names each exchange's task and logs it to `sessions/`, after the user's prompt and an
-event for each tool call.
+skill ends each exchange with two lines: what the agent had to think through, marking what the
+docs or prompt left unclear, and the task, type and tags of its work. A hook logs them to
+`sessions/` beside the user's prompts, an event for each tool call, the calls that failed, and
+the first sentence of each thing the agent wrote. It never blocks the agent, so the lines cost
+no extra round.
 
 ## Editing, Presenting, And Exporting A Deck
 

@@ -1,17 +1,22 @@
 // Report on the session logs (Bun), run from the project root:
 //   bun run core/tools/session-report.js [folder]      folder defaults to sessions
-// Writes <folder>/report.html: which guides, code and docs each task read, and what work repeats.
+// Writes <folder>/report.html, which gives a person the big picture: headline stats, then one
+// chart per question. Detail on single sessions or tasks stays out; the prompt under each chart
+// has an agent dig it out of the logs.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const folder = process.argv[2] || "sessions";
 const docs = existsSync("core/docs") ? "core/docs" : "docs";
+const logger = docs.replace(/docs$/, "tools/session-log.js");
 
-const named = new Map();
+const named = new Map(), required = new Map();
 const examples = new Set();
 for (const name of readdirSync(`${docs}/guides`)) {
   const text = readFileSync(`${docs}/guides/${name}`, "utf8");
   const refs = [...text.matchAll(/docs\/reference\/[a-z0-9-]+\.md/g)].map((m) => m[0]);
   named.set(`docs/guides/${name}`, new Set(refs));
+  const told = [...text.matchAll(/Read `(?:core\/)?(docs\/guides\/[a-z0-9-]+\.md)`/g)].map((m) => m[1]);
+  required.set(`docs/guides/${name}`, [`docs/guides/${name}`, ...new Set(told)]);
   const folder = /`(?:core\/example\/figures\/)?([a-z0-9-]+)\/`/g;
   const inTable = text.match(/\| Drawing \| Example \|[^]*?\n\n/)?.[0] || "";
   for (const m of inTable.matchAll(folder)) examples.add(`example/figures/${m[1]}/`);
@@ -19,11 +24,12 @@ for (const name of readdirSync(`${docs}/guides`)) {
 const guideOf = (type) => (named.has(`docs/guides/${type}.md`) ? `docs/guides/${type}.md` : null);
 
 const CATALOGUE = "figure catalogue";
-const LEVELS = ["loaded", "guide", "reference", "catalogue", "example", "doc", "code"];
-function level(path, loaded) {
+const OTHER = "other output";
+const LEVELS = ["loaded", "guide", "reference", "catalogue", "example", "doc", "code", OTHER];
+function level(path, loaded, edited = new Set()) {
   if (loaded.has(path)) return "loaded";
   if (path === CATALOGUE) return "catalogue";
-  if ([...examples].some((dir) => path.startsWith(dir))) return "example";
+  if (!edited.has(path) && [...examples].some((dir) => path.startsWith(dir))) return "example";
   if (path.startsWith("docs/guides/")) return "guide";
   if (path.startsWith("docs/reference/")) return "reference";
   if (path.endsWith(".md")) return "doc";
@@ -31,186 +37,407 @@ function level(path, loaded) {
 }
 const scratch = (path) => !path || /^(tmp|sessions|\.observations)\//.test(path);
 
+const logs = new Map(readdirSync(folder).filter((f) => f.endsWith(".jsonl")).map((name) =>
+  [name, readFileSync(`${folder}/${name}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
+    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))]));
+
+// The logger credits a Bash call with every file that changed while it ran. A file the command
+// does not name, and that another session logged an edit of meanwhile, is that session's.
+const edits = [...logs].flatMap(([name, records]) => records.filter((r) => r.op === "edit").map((r) => ({ name, path: r.path, at: Date.parse(r.at) })));
+function othersEdit(name, edit, run) {
+  if (edit.op !== "edit" || edit.tool !== "Bash" || !run || run.cmd.includes(edit.path.split("/").pop())) return false;
+  const end = Date.parse(run.at);
+  return edits.some((x) => x.name !== name && x.path === edit.path && x.at >= end - run.ms && x.at <= end);
+}
+
+// A task is the exchanges whose closing Task lines share a number and type, so a goal that moves
+// to another guide's work counts once under each type. An exchange without a valid Task line is
+// a task of its own, typed unclassified. An interrupted exchange runs on into the next prompt's;
+// one that has not ended by the end of its log is left out.
 const tasks = new Map();
-for (const name of readdirSync(folder).filter((f) => f.endsWith(".jsonl"))) {
-  let pending = [];
-  let loaded = new Set(), loadedBytes = 0;
-  for (const line of readFileSync(`${folder}/${name}`, "utf8").split("\n").filter(Boolean)) {
-    const record = JSON.parse(line);
+const sessions = new Set();
+let unfinished = 0;
+for (const [name, records] of logs) {
+  const exchanges = [];
+  let loaded = new Set(), loadedBytes = null, current = null, last = null, run = null, waiting = null;
+  for (const record of records) {
     if (record.kind === "start") {
       loaded = new Set(record.loaded.map((f) => f.path));
       loadedBytes = record.loaded.reduce((sum, f) => sum + f.bytes, 0);
     }
-    if (record.kind === "event") pending.push(record);
-    if (record.kind !== "exchange" || !record.type) continue;
-    const key = `${name}#${record.n}`;
-    if (!tasks.has(key)) tasks.set(key, { type: record.type, events: [], loaded, loadedBytes });
-    const task = tasks.get(key);
-    task.goal = record.goal;
-    task.events.push(...pending);
-    pending = [];
+    if (record.kind === "prompt") {
+      if (!current || current.ended)
+        exchanges.push(current = { prompt: record.text, events: [], thinking: null, task: null, closing: 0, ended: false, loaded, loadedBytes });
+      last = Date.parse(record.at);
+      waiting = null;
+    }
+    if (!current) continue;
+    if (record.kind === "exchange" && record.task) current.task = record.task;
+    if (record.kind === "exchange") {
+      current.ended = true;
+      if (record.thinking) current.thinking = [...(current.thinking || []), ...record.thinking];
+      current.closing += Math.max(0, Date.parse(record.at) - last);
+      last = Date.parse(record.at);
+    }
+    if (record.kind === "wait" && record.agent === "main") {
+      if (!waiting) {
+        current.closing += Math.max(0, Date.parse(record.at) - last);
+        last = Date.parse(record.at);
+      }
+      waiting = { tool: record.tool, answer: record.answer || waiting?.answer };
+    }
+    if (record.op === "run") run = record;
+    if (record.kind !== "event" || othersEdit(name, record, run)) continue;
+    // Waiting for the user ends when the call that waited starts, or, for an answer or a refusal, ends.
+    if (waiting && record.agent === "main" && record.tool === waiting.tool) {
+      if (waiting.answer && record.ms != null) record.ms = 0;
+      last = Math.max(last, Date.parse(record.at) - (record.ms || 0));
+      waiting = null;
+    }
+    // An event's `at` is when the call ended; its gap is the time since the prompt or the call before.
+    if (record.agent === "main" && record.ms != null) {
+      record.gap = last == null ? 0 : Math.max(0, Date.parse(record.at) - record.ms - last);
+      last = Date.parse(record.at);
+    }
+    current.events.push(record);
   }
+  const ended = exchanges.filter((x) => x.ended);
+  unfinished += exchanges.length - ended.length;
+  if (ended.length) sessions.add(name);
+  ended.forEach((x, i) => {
+    const t = x.task?.type ? x.task : { type: "unclassified", tags: [], goal: x.prompt.replace(/\s+/g, " ").slice(0, 120) };
+    const key = t.n ? `${name}#${t.n}·${t.type}` : `${name}@${i}`;
+    if (!tasks.has(key)) tasks.set(key, { type: t.type, tags: new Set(), events: [], thinking: [], thinkingLines: 0, exchanges: 0, closing: 0,
+      loaded: x.loaded, loadedBytes: x.loadedBytes });
+    const task = tasks.get(key);
+    task.goal = t.goal;
+    t.tags.forEach((tag) => task.tags.add(tag));
+    task.events.push(...x.events);
+    task.thinking.push(...(x.thinking || []));
+    if (x.thinking) task.thinkingLines++;
+    task.closing += x.closing;
+    task.exchanges++;
+  });
 }
-
-const partsOf = (e) => (e.op === "read" ? [{ path: e.path, part: e.part }]
-  : e.op === "run" ? [...e.reads, ...(e.cmd.includes("Figure ·") ? [{ path: CATALOGUE, part: "matches" }] : [])] : [])
+const catalogueSearch = (e) => (e.op === "search" ? (e.pattern || "").includes("Figure ·")
+  : e.op === "run" && /\b(grep|rg)\b[^|;&\n]*Figure ·/.test(e.cmd));
+const partsOf = (e) => (e.op === "read" ? [{ path: e.path, part: e.part }] : e.reads || [])
+  .concat(catalogueSearch(e) ? [{ path: CATALOGUE, part: "matches" }] : [])
   .filter((r) => !scratch(r.path));
-const readsOf = (e) => partsOf(e).map((r) => r.path);
+// A search is not a read, so a file only grepped is left out.
+const readsOf = (e) => partsOf(e).filter((r) => r.part !== "matches" || r.path === CATALOGUE).map((r) => r.path);
+const isEdit = (e) => e.op === "edit" && !scratch(e.path);
+const count = (list) => list.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
+const top = (map, n = 12) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
 
+const all = [...tasks.values()];
 const byType = new Map();
-for (const task of tasks.values()) {
+for (const task of all) {
+  task.edited = new Set(task.events.filter((e) => e.op === "edit").map((e) => e.path));
   if (!byType.has(task.type)) byType.set(task.type, []);
   byType.get(task.type).push(task);
 }
 const types = [...byType.keys()].sort();
-const count = (list) => list.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
-const top = (map, n = 12) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
+
+// Whether a task read every guide its type requires before its first edit; null when its type
+// has no guide or it edited nothing.
+function guideFirst(task) {
+  const guide = guideOf(task.type), first = task.events.findIndex(isEdit);
+  if (!guide || first < 0) return null;
+  const read = new Set(task.events.slice(0, first).flatMap(readsOf));
+  return required.get(guide).every((path) => read.has(path));
+}
 
 function intended(list, guide) {
-  let read = 0, beforeEdit = 0, edited = 0;
-  const others = [];
+  const guides = required.get(guide).map((path) => ({ path, beforeEdit: 0 }));
+  let edited = 0;
   for (const task of list) {
-    const reads = task.events.flatMap((e, i) => readsOf(e).map((p) => [p, i]));
-    const firstEdit = task.events.findIndex((e) => e.op === "edit");
-    const at = reads.find(([p]) => p === guide)?.[1];
-    if (at != null) read++;
-    if (firstEdit >= 0) { edited++; if (at != null && at < firstEdit) beforeEdit++; }
-    others.push(...new Set(reads.map(([p]) => p).filter((p) => p.startsWith("docs/guides/") && p !== guide)));
+    const first = task.events.findIndex(isEdit);
+    if (first < 0) continue;
+    edited++;
+    const read = new Set(task.events.slice(0, first).flatMap(readsOf));
+    for (const g of guides) if (read.has(g.path)) g.beforeEdit++;
   }
-  return { read, beforeEdit, edited, others: count(others) };
+  return { guides, edited };
 }
 
 function codeReads(list, guide) {
-  const kinds = { edited: 0, beforeGuide: 0, lookup: 0 };
+  const kinds = { "edited later": 0, "read before the guide": 0, "looked up after the guide": 0, "guide never read": 0 };
   const lookups = [];
   for (const task of list) {
     const guideAt = guide ? task.events.findIndex((e) => readsOf(e).includes(guide)) : -1;
     const seen = new Set();
     task.events.forEach((e, i) => {
       for (const path of readsOf(e)) {
-        if (level(path, task.loaded) !== "code" || seen.has(path)) continue;
+        if (level(path, task.loaded, task.edited) !== "code" || seen.has(path)) continue;
         seen.add(path);
-        const editedLater = task.events.slice(i).some((x) => x.op === "edit" && x.path === path);
-        if (editedLater) kinds.edited++;
-        else if (guideAt < 0 || i < guideAt) kinds.beforeGuide++;
-        else { kinds.lookup++; lookups.push(path); }
+        if (task.events.slice(i).some((x) => x.op === "edit" && x.path === path)) kinds["edited later"]++;
+        else if (guideAt < 0) kinds["guide never read"]++;
+        else if (i < guideAt) kinds["read before the guide"]++;
+        else { kinds["looked up after the guide"]++; lookups.push(path); }
       }
     });
   }
-  return { ...kinds, lookups: count(lookups) };
+  return { kinds, lookups: count(lookups) };
 }
 
-function disclosure(list, guide) {
+// The size of the part of a file a command read, as the file is today; null when it is gone.
+function partSize({ path, part }) {
+  const file = [docs.replace(/docs$/, "") + path, path].find((f) => existsSync(f));
+  if (!file) return null;
+  const text = readFileSync(file, "utf8");
+  const [, from, to] = part.match(/^(\d+|end)-(\d+)$/) || [];
+  if (!from) return text.length;
+  const lines = text.split("\n");
+  return (from === "end" ? lines.slice(-to) : lines.slice(from - 1, to)).join("\n").length;
+}
+
+// Bytes per task, by level: the session's automatic context, averaged over the tasks whose log
+// has it; what Read loaded; and what a command printed. A command's files get at most the size
+// of the parts it read, and the rest is other output.
+function disclosure(list) {
   const bytes = Object.fromEntries(LEVELS.map((l) => [l, 0]));
-  let whole = 0, ranged = 0;
-  const offList = [], rereads = [], refsRead = new Set();
+  const add = (path, task, n) => { bytes[level(path, task.loaded, task.edited)] += n; };
   for (const task of list) {
-    bytes.loaded += task.loadedBytes;
-    const last = new Map();
     for (const e of task.events) {
-      if (e.op === "edit" && e.path) last.set(e.path, "edit");
-      const parts = partsOf(e);
-      for (const r of parts) {
-        if (e.op === "run") bytes[level(r.path, task.loaded)] += e.bytes / parts.length;
-        r.part && r.part !== "whole" ? ranged++ : whole++;
-        if (level(r.path, task.loaded) === "reference") refsRead.add(r.path);
-      }
-      if (e.op !== "read" || scratch(e.path)) continue;
-      const l = level(e.path, task.loaded);
-      bytes[l] += e.bytes;
-      if (last.get(e.path) === "read") rereads.push(e.path);
-      last.set(e.path, "read");
-      if (l === "reference") {
-        if (guide && !named.get(guide).has(e.path)) offList.push(e.path);
-      }
+      if (e.op === "read") { if (!scratch(e.path)) add(e.path, task, e.bytes); continue; }
+      if (!["run", "search", "failed"].includes(e.op)) continue;
+      const parts = partsOf(e).filter((r) => r.part !== "matches");
+      const sizes = parts.map((r) => partSize(r) ?? e.bytes / parts.length);
+      const total = sizes.reduce((n, s) => n + s, 0), fit = Math.min(1, e.bytes / (total || 1));
+      parts.forEach((r, i) => add(r.path, task, sizes[i] * fit));
+      bytes[catalogueSearch(e) ? "catalogue" : OTHER] += e.bytes - total * fit;
     }
   }
-  for (const l of LEVELS) bytes[l] = Math.round(bytes[l] / list.length);
-  const neverRead = guide ? [...named.get(guide)].filter((r) => !refsRead.has(r)) : [];
-  return { bytes, whole, ranged, offList: count(offList), rereads: count(rereads), neverRead };
+  for (const l of LEVELS) bytes[l] /= list.length;
+  const started = list.filter((t) => t.loadedBytes != null);
+  if (started.length) bytes.loaded += started.reduce((n, t) => n + t.loadedBytes, 0) / started.length;
+  return bytes;
+}
+
+const failures = (list) => count(list.flatMap((t) => t.events.filter((e) => e.op === "failed")
+  .map((e) => `${e.tool}: ${(e.error || "").replace(/\s+/g, " ").slice(0, 120)}`)));
+
+// A task's time is its tool calls plus everything between them, up to the end of each exchange,
+// less the time spent waiting for the user.
+function timing(task) {
+  const timed = task.events.filter((e) => e.gap != null);
+  return { tools: timed.reduce((n, e) => n + e.ms, 0), between: timed.reduce((n, e) => n + e.gap, task.closing) };
 }
 
 const shape = (cmd) => cmd.replace(/(?:[\w.-]+\/)+[\w.-]*|\b[\w-]+\.\w+\b/g, "<path>").replace(/\b\d+\b/g, "<n>");
-const step = (e, loaded) =>
+const step = (e, task) =>
   e.op === "run" ? `run ${e.cmd.split(/\s+/).slice(0, 2).join(" ")}`
-  : e.path ? `${e.op} ${level(e.path, loaded)}` : `${e.op} ${e.skill || e.subagent || e.tool}`;
-const commands = count([...tasks.values()].flatMap((t) =>
-  [...new Set(t.events.filter((e) => e.op === "run").map((e) => shape(e.cmd)))]));
-const triples = count([...tasks.values()].flatMap((t) => {
-  const steps = t.events.map((e) => step(e, t.loaded));
+  : e.path ? `${e.op} ${level(e.path, task.loaded, task.edited)}` : `${e.op} ${e.skill || e.subagent || e.tool}`;
+const commands = count(all.flatMap((t) => [...new Set(t.events.filter((e) => e.op === "run").map((e) => shape(e.cmd)))]));
+const triples = count(all.flatMap((t) => {
+  const calls = t.events.filter((e) => !/^mcp__ccd_/.test(e.tool) && !(e.op === "edit" && e.tool === "Bash"));
+  const steps = calls.map((e) => step(e, t));
   return [...new Set(steps.slice(2).map((s, i) => `${steps[i]} → ${steps[i + 1]} → ${s}`))];
 }));
 
-function graph(list) {
-  const nodes = new Map(), edges = new Map(), edited = new Set();
-  for (const task of list) {
-    const order = [...new Set(task.events.flatMap(readsOf))];
-    order.forEach((p) => nodes.set(p, (nodes.get(p) || 0) + 1));
-    order.slice(1).forEach((p, i) => edges.set(`${order[i]}\n${p}`, (edges.get(`${order[i]}\n${p}`) || 0) + 1));
-    task.events.filter((e) => e.op === "edit").forEach((e) => edited.add(e.path));
-  }
-  const loaded = list[0].loaded;
-  const W = 230, ROW = 22, columns = LEVELS.map((l) =>
-    top(new Map([...nodes].filter(([p]) => level(p, loaded) === l)), 16).map(([p]) => p));
-  const at = new Map();
-  columns.forEach((col, c) => col.forEach((p, r) => at.set(p, [c * W + 10, r * ROW + 40])));
-  const height = Math.max(...columns.map((c) => c.length)) * ROW + 50;
-  const curves = [...edges].filter(([k]) => k.split("\n").every((p) => at.has(p))).map(([k, n]) => {
-    const [[x1, y1], [x2, y2]] = k.split("\n").map((p) => at.get(p));
-    const [sx, ex] = x2 > x1 ? [x1 + W - 30, x2] : [x1, x2 + W - 30];
-    return `<path d="M${sx} ${y1} C${(sx + ex) / 2} ${y1} ${(sx + ex) / 2} ${y2} ${ex} ${y2}" stroke-width="${
-      Math.min(1 + n, 8)}"><title>${esc(k.replace("\n", " → "))}: ${n}</title></path>`;
-  });
-  const labels = [...at].map(([p, [x, y]]) => `<text x="${x}" y="${y + 4}" class="${edited.has(p) ? "edited" : ""}">${
-    esc(p.split("/").pop())} · ${nodes.get(p)}<title>${esc(p)}</title></text>`);
-  const heads = LEVELS.map((l, c) => `<text x="${c * W + 10}" y="16" class="head">${l}</text>`);
-  return `<svg width="${LEVELS.length * W}" height="${height}">${curves.join("")}${heads.join("")}${labels.join("")}</svg>`;
-}
+// ---- Charts -------------------------------------------------------------------------------
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-const list = (map) => (map.size ? `<ul>${top(map).map(([k, n]) => `<li>${esc(k)} · ${n}</li>`).join("")}</ul>` : "–");
-const table = (head, rows) => `<table><tr>${head.map((h) => `<th>${h}</th>`).join("")}</tr>${
-  rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</table>`;
+const pct = (v, max) => `${(max ? (v / max) * 100 : 0).toFixed(1)}%`;
+const dur = (ms) => (ms < 90000 ? `${Math.round(ms / 1000)} s` : `${(ms / 60000).toFixed(1)} min`);
+const kb = (b) => (b >= 1024 ? `${(b / 1024).toFixed(b < 10240 ? 1 : 0)} KB` : `${Math.round(b)} B`);
+const none = `<p class="none">Nothing logged yet.</p>`;
+
+// Ranked bars: rows of [label, value, { max, note, muted, code }], on one scale unless a row has
+// its own max, which turns it into a meter.
+function bars(rows, fmt = String) {
+  if (!rows.length) return none;
+  const scale = Math.max(...rows.map((r) => r[1]), 1);
+  return `<div class="bars">${rows.map(([label, v, o = {}]) => `
+  <span class="label${o.code ? " code" : ""}" title="${esc(label)}">${esc(label)}${o.note ? ` <em>${esc(o.note)}</em>` : ""}</span>
+  <span class="track${o.max ? " meter" : ""}">${v ? `<span class="bar${o.muted ? " muted" : ""}" style="width:${
+    pct(v, o.max || scale)}" title="${esc(label)}: ${esc(fmt(v, o))}"></span>` : ""}</span>
+  <span class="value">${esc(fmt(v, o))}</span>`).join("")}</div>`;
+}
+
+// Stacked bars on one shared scale: rows of [label, { key: value }], one colour per key in order.
+function stack(rows, keys, fmt) {
+  if (!rows.length) return none;
+  const total = (p) => keys.reduce((n, k) => n + (p[k] || 0), 0);
+  const scale = Math.max(...rows.map(([, p]) => total(p)), 1);
+  const legend = `<p class="legend">${keys.map((k, i) => `<span><i class="s${i + 1}"></i>${esc(k)}</span>`).join("")}</p>`;
+  return legend + `<div class="bars">${rows.map(([label, p]) => `
+  <span class="label">${esc(label)}</span>
+  <span class="track"><span class="stack" style="width:${pct(total(p), scale)}">${keys.map((k, i) => p[k] ? `<span class="s${
+    i + 1}" style="flex-grow:${p[k]}" title="${esc(label)} · ${esc(k)}: ${esc(fmt(p[k]))}"></span>` : "").join("")}</span></span>
+  <span class="value">${esc(fmt(total(p)))}</span>`).join("")}</div>`;
+}
+
+function fileGroup(path) {
+  const l = level(path, new Set());
+  if (l === "guide") return "Docs: guides";
+  if (l === "reference" || l === "catalogue") return "Docs: reference";
+  if (l === "doc") return "Docs: other";
+  return PROJECT.test(path) ? "Code: decks and figures" : "Code: kits and tools";
+}
+const GROUPS = ["Docs: guides", "Docs: reference", "Docs: other", "Code: kits and tools", "Code: decks and figures"];
+
+// A heatmap of files (rows, in groups) by task type (columns): the share of the type's tasks that
+// read it. Files come most read first, and each group shows its first 8.
+function heatmap(files) {
+  if (!files.length) return none;
+  const cols = types.filter((t) => t !== "unclassified");
+  const cell = (f, t) => {
+    const list = byType.get(t), n = list.filter((k) => k.events.some((e) => readsOf(e).includes(f))).length;
+    const share = n / list.length;
+    return `<span class="cell${share > 0.55 ? " dark" : ""}" style="--share:${Math.round(share * 100)}%" title="${
+      esc(f)} · ${esc(t)}: ${n} of ${list.length} tasks">${n ? `${n}/${list.length}` : ""}</span>`;
+  };
+  return `<div class="heat" style="grid-template-columns:minmax(0,1fr) repeat(${cols.length},88px)">
+  <span></span>${cols.map((t) => `<span class="head">${esc(t)}</span>`).join("")}
+  ${GROUPS.map((g) => [g, files.filter((f) => fileGroup(f) === g).slice(0, 8)]).filter(([, l]) => l.length).map(([g, l]) =>
+    `<h3>${g}</h3>` + l.map((f) => `<span class="label code" title="${esc(f)}">${esc(f)}</span>${cols.map((t) => cell(f, t)).join("")}`).join("\n")).join("\n")}
+  </div>`;
+}
+
+// Every thinking phase the Thinking lines name, the unclear ones first, with the task's goal.
+function phases(list) {
+  if (!list.length) return "";
+  const rows = [...list].sort((a, b) => !!b.unclear - !!a.unclear);
+  return `<details><summary>All ${list.length} thinking phases</summary><ul>${rows.map((p) =>
+    `<li>${esc(p.about)}${p.unclear ? ` <b>unclear: ${esc(p.unclear)}</b>` : ""} <em>${esc(p.goal)}</em></li>`).join("")}</ul></details>`;
+}
+
+const ask = (question) => {
+  const prompt = `Read the session logs in ${folder}/ (one JSON record per line, written by ${logger}) with a short Bun script. ${question}`;
+  return `<div class="ask"><span>Ask an agent</span><code>${esc(prompt)}</code><button type="button">Copy</button></div>`;
+};
+
+// ---- Page ---------------------------------------------------------------------------------
+
+const judged = all.map(guideFirst).filter((v) => v != null);
+const failed = all.reduce((n, t) => n + t.events.filter((e) => e.op === "failed").length, 0);
+const terms = new Set([...readFileSync(docs.replace(/docs$/, "GLOSSARY.md"), "utf8").matchAll(/^\*\*(.+?)\*\*:/gm)]
+  .map((m) => m[1].toLowerCase().replace(/ /g, "-")));
+const unknown = new Set(all.flatMap((t) => [...t.tags]).filter((tag) => !terms.has(tag)));
+const PROJECT = /^(example|decks|figures|visuals)\/|^index\.html$/;
+const core = all.filter((t) => t.events.some((e) => isEdit(e) && !PROJECT.test(e.path))).length;
 const guided = types.filter(guideOf);
+const avg = (list, f) => list.reduce((n, t) => n + f(t), 0) / list.length;
+const looked = new Map();
+for (const [t, l] of byType) codeReads(l, guideOf(t)).lookups.forEach((n, p) => looked.set(p, (looked.get(p) || 0) + n));
+
+const thoughts = all.flatMap((t) => t.thinking.map((p) => ({ ...p, goal: t.goal })));
+const unclear = thoughts.filter((p) => p.unclear);
+const sources = count(unclear.flatMap((p) => p.unclear.split(",").map((s) => s.trim().split("/").pop())));
+
+const exchangeCount = all.reduce((n, t) => n + t.exchanges, 0);
+const thinkingLines = all.reduce((n, t) => n + t.thinkingLines, 0);
+const tiles = [
+  [all.length, "tasks", `${exchangeCount} exchanges in ${sessions.size} sessions; ${unfinished} unfinished left out`],
+  [`${judged.filter(Boolean).length} of ${judged.length}`, "read their guide before editing", "tasks that edited, of a type with a guide"],
+  [failed, "failed calls", `${(failed / (all.length || 1)).toFixed(1)} per task`],
+  [unknown.size, "tags not in the glossary", [...unknown].slice(0, 4).join(", ") || "–"],
+  // In the core repo itself, changing the core is the work, so the count says nothing.
+  ...(docs === "core/docs" ? [[core, "tasks changed the core", "files outside the project's own folders"]] : []),
+  [byType.get("unclassified")?.length || 0, "exchanges without a Task line", "these count as tasks of their own"],
+];
 
 const sections = [
-  ["Is each task's guide read?", table(["type", "tasks", "guide read", "before first edit", "other guides read"],
-    guided.map((t) => { const r = intended(byType.get(t), guideOf(t));
-      return [t, byType.get(t).length, r.read, `${r.beforeEdit} of ${r.edited} that edit`, list(r.others)]; }))],
-  ["Why is code read?", `<p>Each code file a task read, once: edited later, read before its guide (or with no
-    guide), or looked up after the guide without being edited, which may mean the docs lack it.</p>` +
-    table(["type", "edited later", "before guide", "looked up", "most looked up"],
-      types.map((t) => { const r = codeReads(byType.get(t), guideOf(t));
-        return [t, r.edited, r.beforeGuide, r.lookup, list(r.lookups)]; }))],
-  ["How much does each level disclose?", `<p>Bytes loaded per task, by level: the session's automatic context, then what Read loaded and what a
-    Bash command printed, shared among the files it read; reads of a whole file
-    or a range; references read that the guide does not name, and those it names that no task read;
-    re-reads of a file with no edit to it in between.</p>` +
-    table(["type", ...LEVELS, "whole / ranged", "off the guide's list", "named, never read", "re-read"],
-      types.map((t) => { const r = disclosure(byType.get(t), guideOf(t));
-        return [t, ...LEVELS.map((l) => r.bytes[l]), `${r.whole} / ${r.ranged}`, list(r.offList),
-          r.neverRead.map(esc).join("<br>") || "–", list(r.rereads)]; }))],
-  ["What work repeats?", `<p>Counted once per task, shown when two or more tasks share it.</p>
-    <h3>Commands</h3>${list(new Map([...commands].filter(([, n]) => n > 1)))}
-    <h3>Three calls in a row</h3>${list(new Map([...triples].filter(([, n]) => n > 1)))}`],
-  ["Read paths", types.map((t) => `<h3>${t} · ${byType.get(t).length} tasks</h3>${graph(byType.get(t))}`).join("")],
-  ["Files × task types", (() => {
-    const files = count([...tasks.values()].flatMap((t) => [...new Set(t.events.flatMap(readsOf))]));
-    return table(["file", ...types], top(files, 60).map(([f]) => [esc(f), ...types.map((t) => {
-      const n = byType.get(t).filter((k) => k.events.some((e) => readsOf(e).includes(f))).length;
-      return n ? `${n}/${byType.get(t).length}` : "";
-    })]));
-  })()],
+  ["Do tasks read their guide before editing?",
+    "Each guide a task type must read: the share of that type's editing tasks that read it before their first edit.",
+    bars(guided.flatMap((t) => { const r = intended(byType.get(t), guideOf(t));
+      return r.edited ? r.guides.map((g) => [`${t} → ${g.path.split("/").pop()}`, g.beforeEdit, { max: r.edited }]) : []; }),
+    (v, o) => `${v} of ${o.max}`),
+    "List the tasks that edited a file before reading the guide their type names, what each read first instead, and what in AGENTS.md or the guides would have sent it to the guide earlier."],
+  ["Which tags do the Task lines use?",
+    "Tasks per tag. Grey bars are tags the glossary lacks.",
+    bars(top(count(all.flatMap((t) => [...t.tags])), 15).map(([tag, n]) =>
+      [tag, n, unknown.has(tag) ? { muted: true, note: "not in the glossary" } : {}])),
+    "List the tags the Task lines used that GLOSSARY.md lacks, with the goals they came with, and say for each whether to add it to the glossary or use an existing term."],
+  ["Where do calls fail?",
+    "Failed calls by tool and error, most frequent first.",
+    bars(top(failures(all), 10).map(([k, n]) => [k, n, { code: true }])),
+    "For each failed call, give the call, its error and what the agent did next, and say which failures a change to a doc or a tool would prevent."],
+  ["Where does the time go?",
+    "Average time the user waits per task, by type: for tool calls, and between them, for thinking, writing and failed calls. Time the agent waits for the user, for a prompt, an answer or a permission, is left out.",
+    stack(types.map((t) => [t, { tools: avg(byType.get(t), (k) => timing(k).tools),
+      "between calls": avg(byType.get(t), (k) => timing(k).between) }]), ["tools", "between calls"], dur),
+    "Find the longest gaps between calls in the slowest tasks, say what the agent was doing around each, and whether a doc or tool would have shortened it."],
+  ["What was unclear?",
+    `What the Thinking lines name as leaving a question open, by how often. ${unclear.length} of ${thoughts.length} thinking phases came from something unclear; ${thinkingLines} of ${exchangeCount} exchanges have a Thinking line.`,
+    bars(top(sources, 10).map(([s, n]) => [s, n, { code: true }])) + phases(thoughts),
+    "For each source the exchange records' thinking entries mark as unclear, list the questions it left open, check whether the text answers them today, and say what to rewrite there, or in what points to it."],
+  ["Why is code read?",
+    "Code files read once per task, for task types with a guide, by why: edited later, read before the guide, looked up after the guide without an edit, which may mean a doc lacks the fact, or read in a task that never read its guide.",
+    stack(guided.map((t) => [t, codeReads(byType.get(t), guideOf(t)).kinds]),
+      ["edited later", "read before the guide", "looked up after the guide", "guide never read"], String) +
+    `<h3>Most looked-up code</h3>` + bars(top(looked, 8).map(([p, n]) => [p, n, { code: true }])),
+    "List the code files tasks looked up after reading their guide without editing them, say what fact each lookup was after, and which reference doc should hold it."],
+  ["How much does each task read?",
+    "Average bytes per task, by doc level, from the automatically loaded context down to code. A command's files count by their size today; other output is searches, diffs, listings and scripts.",
+    stack(types.map((t) => [t, disclosure(byType.get(t))]), LEVELS, kb),
+    "For each task type, say which files make up most of the bytes at each level, and what could have been read in a smaller part, or not at all."],
+  ["What work repeats?",
+    "Commands, with paths and numbers blanked, and runs of three calls, shared by two or more tasks.",
+    `<h3>Commands</h3>` + bars(top(new Map([...commands].filter(([, n]) => n > 1)), 8).map(([k, n]) => [k, n, { code: true }])) +
+    `<h3>Three calls in a row</h3>` + bars(top(new Map([...triples].filter(([, n]) => n > 1)), 8).map(([k, n]) => [k, n, { code: true }])),
+    "For the repeated commands and runs of calls, say what each was for, and whether a tool, a script or a doc line would save the repetition."],
+  ["Which files does each task type read?",
+    "The most-read docs and code, up to 8 files a group: the share of each type's tasks that read them. Darker is more.",
+    heatmap(top(count(all.flatMap((t) => [...new Set(t.events.flatMap(readsOf))])), Infinity).map(([f]) => f)),
+    "For each task type, list the files its tasks read most, and say whether its guide names them, and if not, whether it should."],
 ];
 
 writeFileSync(`${folder}/report.html`, `<!doctype html><meta charset="utf-8"><title>Session report</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
-body{font:13px system-ui,sans-serif;margin:24px;color:#111}table{border-collapse:collapse}
-td,th{border:1px solid #ddd;padding:3px 8px;vertical-align:top;text-align:left}th{background:#f5f5f5}
-ul{margin:0;padding-left:16px}svg path{fill:none;stroke:#2563eb;stroke-opacity:.35}
-svg text{font:11px monospace}svg .head{font:bold 12px system-ui}svg .edited{fill:#b91c1c;font-weight:bold}
+:root{color-scheme:light;--surface:#fff;--panel:#f5f6f7;--ink:#191919;--soft:#666;--line:#e4e4e4;--muted:#c4c4c4;
+  --s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--surface:#191919;--panel:#222;--ink:#efefef;--soft:#9c9c9c;
+  --line:#333;--muted:#4d4d4d;--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--surface);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:920px;margin:0 auto;padding:40px 24px 80px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:19px;margin:0 0 2px}h3{font-size:13px;color:var(--soft);margin:20px 0 8px}
+.lede,.how{color:var(--soft);margin:0 0 16px}.none{color:var(--soft)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:24px 0 8px}
+.tiles div{background:var(--panel);border-radius:10px;padding:14px 18px}
+.tiles b{display:block;font-size:28px;line-height:1.2;font-variant-numeric:tabular-nums}
+.tiles span{display:block;font-size:14px}.tiles small{color:var(--soft);font-size:12px}
+section{border-top:1px solid var(--line);padding:28px 0}
+.bars{display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;gap:6px 12px;align-items:center}
+.label{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.label em{color:var(--soft);font-size:12px}
+.code{font:13px ui-monospace,monospace}
+.track{height:14px;display:flex}.track.meter{background:var(--panel);border-radius:4px}
+.bar{background:var(--s1);border-radius:0 4px 4px 0;min-width:2px}.bar.muted{background:var(--muted)}
+.track.meter .bar{border-radius:4px}
+.value{font-size:13px;color:var(--soft);font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.stack{display:flex;gap:2px}.stack span{min-width:2px}.stack span:last-child{border-radius:0 4px 4px 0}
+.s1{background:var(--s1)}.s2{background:var(--s2)}.s3{background:var(--s3)}.s4{background:var(--s4)}
+.s5{background:var(--s5)}.s6{background:var(--s6)}.s7{background:var(--s7)}.s8{background:var(--muted)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:13px;color:var(--soft);margin:0 0 10px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+.heat{display:grid;gap:2px;align-items:center}.heat .head{font-size:12px;color:var(--soft);text-align:center}
+.heat h3{grid-column:1/-1;margin:14px 0 4px}
+.cell{height:24px;border-radius:3px;font-size:12px;display:flex;align-items:center;justify-content:center;color:var(--ink);
+  background:color-mix(in oklab,var(--s1) var(--share),var(--panel))}.cell.dark{color:#fff}
+details{margin-top:18px;font-size:14px}summary{cursor:pointer;color:var(--soft)}
+details ul{padding-left:18px}details li{margin:4px 0}details em{color:var(--soft);font-size:12px;margin-left:6px}
+.ask{display:flex;gap:10px;align-items:flex-start;margin-top:18px;padding:10px 12px;border-radius:8px;
+  background:var(--panel);font-size:13px}
+.ask span{color:var(--soft);white-space:nowrap}.ask code{flex:1;font:13px/1.45 ui-monospace,monospace}
+.ask button{font:inherit;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:6px;
+  padding:2px 10px;cursor:pointer}
 </style>
-<h1>Session report</h1><p>${tasks.size} tasks from ${folder}/. Hover a graph edge or file for its details;
-files in red were edited.</p>
-${sections.map(([h, body]) => `<h2>${h}</h2>${body}`).join("\n")}`);
-console.log(`${folder}/report.html: ${tasks.size} tasks; ${types.map((t) => `${t} ${byType.get(t).length}`).join(", ")}`);
+<main>
+<h1>Session report</h1>
+<p class="lede">The big picture from the session logs in <code>${esc(folder)}/</code>. Hover a bar for its
+number; to see why, copy the prompt under a chart to an agent.</p>
+<div class="tiles">${tiles.map(([v, label, sub]) => `<div><b>${esc(v)}</b><span>${esc(label)}</span><small>${esc(sub)}</small></div>`).join("")}</div>
+${sections.map(([h, how, chart, question]) => `<section><h2>${h}</h2><p class="how">${how}</p>${chart}${ask(question)}</section>`).join("\n")}
+</main>
+<script>
+document.querySelectorAll(".ask button").forEach((button) => button.addEventListener("click", () => {
+  const code = button.previousElementSibling;
+  navigator.clipboard.writeText(code.textContent).then(() => { button.textContent = "Copied"; },
+    () => getSelection().selectAllChildren(code));
+}));
+</script>`);
+console.log(`${folder}/report.html: ${all.length} tasks; ${types.map((t) => `${t} ${byType.get(t).length}`).join(", ")}`);

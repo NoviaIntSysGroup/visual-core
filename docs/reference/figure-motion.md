@@ -44,7 +44,8 @@ function draw(fig, step) {
 window.MyFigure = { …, steps: PLAY.steps, autoplay: PLAY.autoplay, holds: PLAY.holds, draw: draw };
 ```
 
-- Each beat after the first is one press. It plays to its end, then waits.
+- Each beat after the first is one press. It plays to its end, then waits. Leaving
+  the slide while it plays jumps it to its end.
 - Beats play at 60 frames a second, on the clock: a frame not drawn in time is skipped. When a
   figure skips many, the deck's and figure page's toolbars say it drops frames: draw less in
   each frame.
@@ -72,4 +73,8 @@ Worked examples: `core/example/figures/hopfield-landscape/` and
 
 ## Nesting
 
-`fig.nestModule(M, { x, y, step: 3 })` fixes a moving figure at one step.
+`fig.nestModule(M, { x, y, step: 3 })` fixes a moving figure at one step. A composite that
+plays its parts one after another gives each nested part its own step, offset by the frames
+before it, and joins the parts' `steps` and `holds` into its own, with the offsets added; its
+`draw` is called with no step when a part is shown on its own, so draw it at its last step.
+Worked example: `core/example/figures/general-purpose/`.

@@ -61,8 +61,8 @@ still applies when the figure is nested.
 ## The Figure Page
 
 `Figure.mountModule(M, { step })` draws the module on its page with a title, its size, and
-buttons to export and to outline its parts (**Debug**). `step` is the step it opens on, a
-number or `'last'`.
+buttons to export and to outline its parts (**Debug**). It opens on the last step, as does its
+`?thumb` view; `step`, a number, opens on another.
 
 A figure with `parts` gets a button per part. A chosen part steps where it stands, the others
 fade, and the exports save that part alone. `?part=<name>` in the address opens on one.

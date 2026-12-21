@@ -10,6 +10,10 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, join, normalize } from "node:path";
 
 const IN_PROJECT = existsSync("core/deck-kit");
+if (!IN_PROJECT && !existsSync("deck-kit")) {
+  console.log("PROBLEM: run this from a project root, or the core root with paths like example/decks/<name>");
+  process.exit(1);
+}
 const CORE = IN_PROJECT ? "core" : ".";
 const PROJECT = IN_PROJECT ? "." : "example";
 const FONT_SLACK = 40;   // headless text runs taller than in the user's browser
@@ -158,14 +162,20 @@ async function until(ready) {
   return false;
 }
 
-// deck.js checks a slide's fit a second after the slide opens.
+// In a browser deck.js checks a slide's fit a second after the slide opens; here each slide is
+// checked as soon as it is drawn, once the fonts and pictures have loaded.
 async function walkDeck(view, page) {
   if (!(await until(() => view.evaluate("Reveal.isReady()")))) return problem(page, "the deck did not start");
-  const slides = await view.evaluate("Reveal.getSlides().length");
-  for (let i = 0; i < slides; i++) {
-    await view.evaluate(`(() => { const at = Reveal.getIndices(Reveal.getSlides()[${i}]); Reveal.slide(at.h, at.v); })()`);
-    await Bun.sleep(1400);
-  }
+  await view.evaluate(`Promise.all([document.fonts.ready, ...[...document.images].map((img) => img.decode().catch(() => {}))])`);
+  await view.evaluate(`(async () => {
+    const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    for (const slide of Reveal.getSlides()) {
+      const at = Reveal.getIndices(slide);
+      Reveal.slide(at.h, at.v);
+      await frame();
+      Deck.checkFit();
+    }
+  })()`);
   const fit = await view.evaluate("document.getElementById('slide-overflow-status')?.title || ''");
   for (const line of fit.split("\n").filter(Boolean)) {
     const clipped = Math.max(0, ...[...line.matchAll(/(\d+) pt clipped/g)].map((m) => Number(m[1])));

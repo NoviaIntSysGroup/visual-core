@@ -258,14 +258,41 @@ const SLIDES = [
   {
     "layout": "columns",
     "title": "One Model, Many Tasks",
-    "lead": "Until about 2020, each task needed a model of its own. Since then, one general-purpose model does them all.",
+    "lead": "Each task used to need its own model, but not anymore.&nbsp;",
     "columns": [
       {
-        "fragment": false,
         "blocks": [
           {
+            "type": "title",
+            "text": "Before 2020",
+            "halign": "center"
+          },
+          {
+            "type": "subtitle",
+            "text": "A narrow model for each task",
+            "halign": "center"
+          },
+          {
             "type": "figure",
-            "module": "GeneralPurposeFigure"
+            "module": "GeneralPurposeBeforeFigure"
+          }
+        ]
+      },
+      {
+        "blocks": [
+          {
+            "type": "title",
+            "text": "After 2020",
+            "halign": "center"
+          },
+          {
+            "type": "subtitle",
+            "text": "One foundation model for every task",
+            "halign": "center"
+          },
+          {
+            "type": "figure",
+            "module": "GeneralPurposeAfterFigure"
           }
         ]
       }
@@ -275,7 +302,7 @@ const SLIDES = [
   {
     "layout": "columns",
     "title": "When the Hype Words Took Off",
-    "lead": "Google searches show when each term started to appear:<br>generative AI first, then agents, then physical AI.",
+    "lead": "Google searches show when each term first started to be used.<br>",
     "columns": [
       {
         "blocks": [
@@ -338,52 +365,21 @@ const SLIDES = [
             "legend": false,
             "x": {
               "from": "2022-01",
-              "to": "2025-12",
+              "to": "2026-01",
               "ticks": "year",
+              "markLabels": "inside",
               "marks": [
                 {
                   "x": "2022-07-12",
                   "label": "Midjourney",
                   "labelPos": "left",
-                  "hue": "tertiary",
                   "group": 0,
                   "step": 2
                 },
                 {
                   "x": "2022-11-30",
                   "label": "ChatGPT",
-                  "hue": "tertiary",
                   "group": 0,
-                  "step": 2
-                },
-                {
-                  "x": "2024-03-18",
-                  "label": "Devin",
-                  "hue": "secondary",
-                  "group": 1,
-                  "step": 3
-                },
-                {
-                  "x": "2025-02-24",
-                  "label": "Claude Code",
-                  "hue": "secondary",
-                  "group": 1,
-                  "step": 3
-                },
-                {
-                  "x": "2024-03-07",
-                  "label": "Figure 01",
-                  "labelPos": "left",
-                  "hue": "primary",
-                  "group": 2,
-                  "step": 2
-                },
-                {
-                  "x": "2025-01-06",
-                  "label": "Nvidia",
-                  "labelPos": "left",
-                  "hue": "primary",
-                  "group": 2,
                   "step": 2
                 }
               ]
@@ -779,29 +775,14 @@ const SLIDES = [
             "href": "https://arxiv.org/abs/2108.07258"
           },
           {
+            "name": "Midjourney opens to everyone (2022)",
+            "title": "The Decoder: Midjourney, DALL-E competitor enters open beta",
+            "href": "https://the-decoder.com/midjourney-dall-e-competitor-enters-open-beta/"
+          },
+          {
             "name": "ChatGPT launches (2022)",
             "title": "Introducing ChatGPT",
             "href": "https://openai.com/index/chatgpt/"
-          },
-          {
-            "name": "Devin launches (2024)",
-            "title": "Introducing Devin, the first AI software engineer",
-            "href": "https://cognition.ai/blog/introducing-devin"
-          },
-          {
-            "name": "Figure 01 talks using an OpenAI model (2024)",
-            "title": "New Atlas: Figure 01 and OpenAI, real-time conversations",
-            "href": "https://newatlas.com/robotics/figure-01-openai-humanoid-robot-real-time-conversations"
-          },
-          {
-            "name": "Nvidia keynote on physical AI (2025)",
-            "title": "Fortune: Nvidia’s CES 2025 keynote",
-            "href": "https://fortune.com/2025/01/06/nvidia-new-ai-platform-robotics-chatgpt-moment-robots-self-driving-cars"
-          },
-          {
-            "name": "Claude Code launches (2025)",
-            "title": "Claude 3.7 Sonnet and Claude Code",
-            "href": "https://www.anthropic.com/news/claude-3-7-sonnet"
           },
           {
             "name": "Search interest in the hype words",

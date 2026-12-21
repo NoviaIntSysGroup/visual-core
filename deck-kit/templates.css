@@ -172,6 +172,10 @@
   text-align: center;
 }
 
+.deck-column-content[data-halign] > .deck-block-group {
+  align-self: stretch;
+}
+
 :is(.deck-column-content, .deck-block-group) > [data-halign] {
   width: fit-content;
 }

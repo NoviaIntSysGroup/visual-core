@@ -58,6 +58,7 @@ choice was made that is hard to undo.
 - **Replace, don't append.** Rewrite the sentence that was wrong. State the general rule, with
   one example, rather than a list of cases.
 - **Each fact stands in one place**; other docs name that file by its path.
+- **References go one way**: docs name code files; a file's header never names a doc.
 - **Say what is**, not how it came to be, and leave out what the code or a file name shows.
 - **Use the words in `core/GLOSSARY.md`.** A new term goes there first.
 - **Check every claim against the code**: names, paths, defaults and units.

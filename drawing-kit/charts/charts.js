@@ -128,7 +128,7 @@
     if (yearStart) {
       xLabels = xTicks.map(function (mo) { return { at: mo, text: mo / 12 }; });
     } else if (yearly) {
-      for (var yr = Math.floor(x0 / 12); yr <= Math.floor(x1 / 12); yr++) {
+      for (var yr = Math.floor(x0 / 12); yr <= Math.floor((x1 - 1) / 12); yr++) {
         xLabels.push({ at: (Math.max(x0, yr * 12) + Math.min(x1, yr * 12 + 12)) / 2, text: yr });
       }
     } else {
@@ -139,8 +139,8 @@
       + DEFAULTS.gap + DEFAULTS.tick;
     var keyed = keys.length > 1 && spec.legend !== false, side = keyed && spec.legend === 'side';
     var key = keyed ? legendRow(keys, t, side) : null;
-    var marks = xs.marks || [];
-    var markRow = 2 * DEFAULTS.titleGap + row + DEFAULTS.gap;
+    var marks = xs.marks || [], inside = xs.markLabels === 'inside';
+    var markRow = inside ? 0 : 2 * DEFAULTS.titleGap + row + DEFAULTS.gap;
     var top = ((keyed && !side) || yAxis ? row + DEFAULTS.titleGap : 0) + (marks.length ? markRow : 0);
     var bottom = H - (DEFAULTS.tick + DEFAULTS.gap + row + (xs.title ? DEFAULTS.titleGap + row : 0));
     var right = side ? W - key.width - 2 * DEFAULTS.titleGap : W;
@@ -161,7 +161,7 @@
 
     var events = marks.map(function (mk, k) {
       var x = px(month(mk.x)), toLeft = mk.labelPos === 'left';
-      var y = top - DEFAULTS.gap - row;
+      var y = inside ? top : top - DEFAULTS.gap - row;
       var cls = mk.hue ? ' class="chart-event-' + hueIndex(mk.hue, spec.kind) + '"' : '';
       return '<g data-mark="' + k + '"' + cls + '>' + line(x, y, x, bottom, 'chart-mark')
         + text(x + (toLeft ? -DEFAULTS.gap : DEFAULTS.gap), y + row / 2, mk.label, '', toLeft ? 'end' : 'start', t) + '</g>';

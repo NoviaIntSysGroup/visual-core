@@ -1,6 +1,6 @@
 /* Figure import — the `figure` block: a whole figure module on a slide, stepped or played on
-   its presses, and reported when it renders below its intended scale. Exposes
-   window.FigureImport. */
+   its presses while its slide is shown, and reported when it renders below its intended scale
+   or drops frames. Exposes window.FigureImport. */
 (function () {
   function moduleFor(name) {
     return (name && window[name]) || null;
@@ -75,9 +75,10 @@
       SLOW[name] = name + ' dropped ' + dropped + ' of ' + frames
         + ' frames: it draws too slowly for smooth playback on this computer.';
       console.warn('FigureImport: ' + SLOW[name]);
-      showBadge('figure-slow-status', SLOW, ' dropping frames');
+      showSlow();
     };
   }
+  function showSlow() { showBadge('figure-slow-status', SLOW, ' dropping frames'); }
 
   function showBadge(id, notes, what) {
     var chrome = document.getElementById('deck-chrome');
@@ -115,10 +116,13 @@
 
   function play(stage, mod, ms) {
     if (stage.walk && stage.walk.on) return;
+    var name = stage.getAttribute('data-module');
+    delete SLOW[name];
+    showSlow();
     stage.walk = window.Figure.play(ms,
       function () { return Number(stage.getAttribute('data-step') || 0); },
       function () { return targetStep(stage, mod); },
-      function (i) { draw(stage, i); }, reportSlow(stage.getAttribute('data-module')));
+      function (i) { draw(stage, i); }, reportSlow(name));
   }
 
   var PENDING = {}, DONE = {};
@@ -134,7 +138,10 @@
       return;
     }
     var ms = autoplayMs(mod);
-    if (!ms || !window.PressOrder.stepping()) return draw(stage, targetStep(stage, mod));
+    var target = targetStep(stage, mod);
+    var plays = ms && window.PressOrder.stepping() && window.Reveal.getCurrentSlide().contains(stage)
+      && target > Number(stage.getAttribute('data-step') || 0);
+    if (!plays) return draw(stage, target);
     if (!stage.hasAttribute('data-step')) draw(stage, 0);
     play(stage, mod, ms);
   }

@@ -44,17 +44,14 @@
 
 .chart-mark {
   stroke: var(--chart-axis-color);
-  stroke-width: var(--chart-grid-width);
-}
-.chart-event-0 { --chart-event-color: var(--chart-series-0); }
-.chart-event-1 { --chart-event-color: var(--chart-series-1); }
-.chart-event-2 { --chart-event-color: var(--chart-series-2); }
-[class^="chart-event-"] .chart-mark {
-  stroke: var(--chart-event-color);
   stroke-width: var(--chart-axis-width);
   stroke-dasharray: var(--line-dotted, 0 3px);
   stroke-linecap: round;
 }
+.chart-event-0 { --chart-event-color: var(--chart-series-0); }
+.chart-event-1 { --chart-event-color: var(--chart-series-1); }
+.chart-event-2 { --chart-event-color: var(--chart-series-2); }
+[class^="chart-event-"] .chart-mark { stroke: var(--chart-event-color); }
 .chart [class^="chart-event-"] text { fill: var(--chart-event-color); }
 
 .chart-series-0 { fill: var(--chart-series-0); }

@@ -1,5 +1,5 @@
 /* Deck: renders SLIDES through Reveal, with the toolbar, thumbnails, PDF export and the inline
-   editor. Exports Deck: mount, editAttr, caption, config. */
+   editor. Exports Deck: mount, editAttr, caption, config, checkFit. */
 (function () {
   const DEFAULTS = {
     reveal: {
@@ -236,6 +236,7 @@
       else delete over[n];
       showOverflow(over);
     }
+    Deck.checkFit = check;
     let timer;
     function later() { clearTimeout(timer); timer = setTimeout(check, 1000); }
     Reveal.addEventListener('ready', later);

@@ -1,6 +1,6 @@
 /* Apps: places a project's app in a column (the `app` block) or on a cover (its `background`),
    and runs the ones that move. Exposes window.AppBlock. An app is a global with `render(spec)`
-   and, when it moves, `start(el, still)`, as core/docs/reference/apps.md says. */
+   and, when it moves, `start(el, still)`. */
 (function () {
   var STILL = /[?&](print-pdf|thumb)\b/.test(location.search)
     || window.matchMedia('(prefers-reduced-motion: reduce)').matches;

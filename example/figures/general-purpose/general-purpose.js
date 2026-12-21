@@ -2,10 +2,9 @@
    Two played figures for the two columns of the One Model, Many Tasks slide, on one row pitch
    and one row timing so they rhyme. Every row reads input → model → answer; data waits left of
    its model, then slides in, so it needs no room of its own. Before: one small model per task,
-   each learning from its own data. After: one model learns from one big pile, then answers
-   every prompt card through buses. GeneralPurposeFigure sets the two either side of a 2020
-   mark on a time arrow, so the change reads as a shift in time: before plays, the after side
-   fades in past the mark, then plays. */
+   each appearing on its own press and learning from its own data. After: one model learns from one big pile, then answers
+   every prompt card through buses. GeneralPurposeFigure sets the two side by side as on the
+   slide: before plays, then the after side fades in and plays. */
 (function () {
   /* 1 · Imports */
   var cm = window.Units.cm, TYPE = window.Config.figure.type, F = window.Figure, D = window.Diagram;
@@ -38,7 +37,6 @@
   var WIDE = { net: { size: 64, layers: [3, 4, 4, 3], node: 3.4 },
                stack: { w: 28, h: 20, step: 3, sheets: 4 } };
   var CARD = { h: 20, pad: 4, photo: 13, mail: { w: 16, h: 11 }, picRadius: 2 };
-  var AXIS = { gap: 8, tick: 3 };
 
   /* 6 · Content */
   var TASKS = [
@@ -49,7 +47,6 @@
   ];
   var COPY = {
     pile: ['Text and images', 'from the web'],
-    shift: '2020',
     model: ['Vision', 'language', 'model'],
     before: { ariaLabel: 'One at a time, three small models each learn one task from their own data: '
       + 'labelled photos, sorted emails, translated sentences. Each then answers only its own kind of input.' },
@@ -211,7 +208,7 @@
     TASKS.forEach(function (task, i) {
       var y = g.rows[i], local = t - i * PRESS.row, ro = row(local, RUN), id = 'before-' + i;
       var lit = train(fig, local, p.cx, y, NARROW.stack, half, task.data);
-      net(fig, id, p.cx, y, n.w, n.h, n.layers, n.node, lit);
+      fig.fade(F.ease(local, 0, TRAIN_ACT.show), function () { net(fig, id, p.cx, y, n.w, n.h, n.layers, n.node, lit); });
       fig.fade(lit, function () { label(fig, task.model, p.cx, y + n.h / 2 + NARROW.labelGap); });
       if (ro.come <= 0) return;
       fig.fade(ro.come, function () {
@@ -268,37 +265,20 @@
   var BEFORE = window.GeneralPurposeBeforeFigure = module('before', 'Narrow Models', BEFORE_PLAY, drawBefore);
   var AFTER = window.GeneralPurposeAfterFigure = module('after', 'Foundation Models', AFTER_PLAY, drawAfter);
 
-  function band() {
-    var m = PAGE.margin, axisY = m + LEAD + AXIS.gap;
-    return { labelY: m + LEAD / 2, axisY: axisY, top: axisY + AXIS.gap, w: 2 * PAGE.w + PAIR_GAP,
-             tickX: PAGE.w + PAIR_GAP / 2, afterX: PAGE.w + PAIR_GAP };
-  }
-  function eraLabel(fig, text, x) { label(fig, text, x, band().labelY, 'fig-bold'); }
   function drawPair(fig, step) {
-    var b = band(), last = PAIR.steps - 1, s = step == null ? last : step;
+    var last = PAIR.steps - 1, s = step == null ? last : step;
     var cross = clamp((s - PAIR.cross) / PAIR.crossFrames), afterStep = s - PAIR.cross - PAIR.crossFrames;
-    var d = D.create(b.w, b.top + GEO().h, { className: 'general-purpose-diagram', fontSize: TEXT.label });
-    d.node('tick', { shape: 'circle', frame: true, at: { x: b.tickX, y: b.axisY }, w: 2 * AXIS.tick, h: 2 * AXIS.tick,
-      appearance: { stroke: COLOR.edge, fill: COLOR.edge } });
-    d.edge({ x: PAGE.margin, y: b.axisY }, 'tick');
-    d.edge('tick', { x: b.w - PAGE.margin, y: b.axisY }, { arrow: true });
-    d.edge('tick', { x: b.tickX, y: b.top + GEO().h - PAGE.margin },
-      { line: 'dashed', appearance: { color: COLOR.edge, width: LINE.detail } });
-    fig.place(d.render('general-purpose-axis'), { x: 0, y: 0, w: b.w });
-    eraLabel(fig, COPY.shift, b.tickX);
-    eraLabel(fig, BEFORE.title, PAGE.w / 2);
-    fig.nestModule(BEFORE, { x: 0, y: b.top, step: Math.min(s, PAIR.cross) });
+    fig.nestModule(BEFORE, { x: 0, y: 0, step: Math.min(s, PAIR.cross) });
     fig.fade(F.ease(cross, 0, 1), function () {
-      eraLabel(fig, AFTER.title, b.afterX + PAGE.w / 2);
-      fig.nestModule(AFTER, { x: b.afterX, y: b.top, step: Math.max(0, afterStep) });
+      fig.nestModule(AFTER, { x: PAGE.w + PAIR_GAP, y: 0, step: Math.max(0, afterStep) });
     });
   }
 
-  /* Figure · 20.8 × 7.4 cm · played, 8 presses · a time arrow splits narrow models before 2020 from one model after */
+  /* Figure · 20.8 × 6.1 cm · played, 8 presses · the slide's two columns side by side: narrow models, then one model */
   window.GeneralPurposeFigure = {
-    width: 2 * PAGE.w + PAIR_GAP, get height() { return band().top + GEO().h; },
+    width: 2 * PAGE.w + PAIR_GAP, get height() { return GEO().h; },
     title: 'General Purpose', name: 'general-purpose', className: 'general-purpose-fig',
-    ariaLabel: 'A time arrow with a mark at 2020. Before it: ' + BEFORE.ariaLabel + ' After it: ' + AFTER.ariaLabel,
+    ariaLabel: 'Before: ' + BEFORE.ariaLabel + ' After: ' + AFTER.ariaLabel,
     parts: [BEFORE, AFTER],
     steps: PAIR.steps, autoplay: BEFORE_PLAY.autoplay, holds: PAIR.holds,
     draw: drawPair

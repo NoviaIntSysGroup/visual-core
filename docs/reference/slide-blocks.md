@@ -25,7 +25,7 @@ slide.
 | `fragments` | `false` shows the slide at once; see `core/docs/reference/slide-steps.md` |
 | `highlight` | the column to end on; see the same file |
 | `dividers` | `false` removes the lines between columns; `[false, true]` draws chosen ones, for a slide shown at once |
-| `halign` | `"center"` centres the columns |
+| `halign` | `"center"` centres each column in its share of the slide |
 
 A remark about one column is a `note` in that column, not the `closing`.
 
@@ -34,11 +34,11 @@ A remark about one column is a `note` in that column, not the `closing`.
 | Field | Meaning |
 |---|---|
 | `valign` | `"center"` centres it against its neighbours: for a picture or figure, never for text |
-| `halign` | `"center"` for a row of cards, then on every column of the row; `"end"` for a picture leaning towards the text at its right |
+| `halign` | aligns each of its blocks: `"center"` for a column of centred text and figures, or a row of cards (then on every column of the row); `"end"` for a picture leaning towards the text at its right |
 | `fragment`, `enter`, `highlight` | how it appears; see `core/docs/reference/slide-steps.md` |
 
-`halign` and `valign` can also be set on one block, such as a centred line over left-aligned
-text.
+`halign` and `valign` on one block align that block alone, such as a centred line over
+left-aligned text.
 
 ## `hero`
 

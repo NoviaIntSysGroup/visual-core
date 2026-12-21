@@ -364,7 +364,7 @@
       ? spec.maxHeight * meta.width / meta.height
       : null;
     // Without width: 100% the box shrink-wraps the SVG and max-width never applies
-    return w ? '<div style="width:100%;max-width:' + w + 'px;margin:0 auto">' + html + '</div>' : html;
+    return w ? '<div style="width:100%;max-width:' + w + 'px;margin-inline:auto">' + html + '</div>' : html;
   }
 
   function textBlock(block, path, tag, cls) {

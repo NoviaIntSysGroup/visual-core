@@ -70,6 +70,11 @@ _Avoid_: Graph, flowchart, figure (for the diagram alone)
 A **Drawing** whose marks are positioned by data.
 _Avoid_: Graph, plot (for the whole chart)
 
+**Legend**:
+The row of keys naming what each series' colour or marker in a **Chart** stands for, drawn by
+the chart or, for charts that share one, by a `legend` chart beside them.
+_Avoid_: Key, caption
+
 **Illustration**:
 A picture made by an image-generation model from a written prompt.
 _Avoid_: Image (for generated pictures), drawing
@@ -118,6 +123,16 @@ _Avoid_: Hero slide, title slide
 **Section divider**:
 A contents slide repeated later in a **Deck** with the section about to start highlighted.
 _Avoid_: Divider (that is the line between two columns)
+
+**Sources**:
+The works a **Deck** cites, grouped by topic on a slide made with the `references` **Layout**,
+for the printed deck.
+_Avoid_: Bibliography, citations
+
+**Column**:
+One of the side-by-side stacks of **Blocks** on a `columns` **Layout**, under its own heading;
+the columns appear one per **Press**.
+_Avoid_: Panel, pane
 
 **Block**:
 One piece of content in a column, such as a title, some text, an image or a **Figure**.
@@ -221,9 +236,14 @@ One message to an agent and all it does until it stops and replies.
 _Avoid_: Turn (an **App**'s run time)
 
 **Task**:
-The piece of work one or more **Exchanges** serve, numbered within a session and typed by the
-guide that governs it.
+The piece of work one or more **Exchanges** serve, numbered within a session by its goal, typed
+by the guide that governs it, and marked with **Tags**.
 _Avoid_: Job, request
+
+**Tag**:
+A term from this glossary that a **Task** line names, for a part of the **Core** the work is
+about.
+_Avoid_: Label, topic
 
 **Event**:
 One tool call an agent makes, as the session log records it: what it did, to which file, and

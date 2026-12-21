@@ -22,8 +22,7 @@ A figure is a folder `figures/<name>/`, never deeper, holding:
 - `<name>.js`, the figure module: everything it draws.
 - `index.html`, the figure page. Copy `core/example/figures/example-steps/index.html`, change
   its `../../../` links to `../../core/`, and change the title, the module's file and its
-  global. Its one call, `Figure.mountModule(window.<Name>Figure)`, builds the page; add
-  `{ step: 'last' }` to open a stepped figure on its final step.
+  global. Its one call, `Figure.mountModule(window.<Name>Figure)`, builds the page.
 - `<name>.css`, only if the figure needs styling that options in the module cannot give.
 
 The page loads scripts in order: `config.js`, `units.js`, `icons.js`, `diagram.js`,
@@ -189,9 +188,9 @@ Choose the simplest that tells the story:
 - **Stepped**: the presenter reveals states one press at a time.
 - **Played**: motion that is the message, such as a flow or a signal spreading.
 
-For the last two, read `core/docs/reference/figure-motion.md` before writing section 7. If the
-viewer controls it or it runs without end, it is an app, not a figure
-(`core/docs/reference/apps.md`).
+For the last two, read `core/docs/reference/figure-motion.md` before writing section 7 or
+changing how a figure moves, such as what fades in on which step. If the viewer controls it or
+it runs without end, it is an app, not a figure (`core/docs/reference/apps.md`).
 
 ## 7. Use It
 
@@ -200,8 +199,9 @@ viewer controls it or it runs without end, it is an app, not a figure
   out smaller than intended, and why.
 - **In another figure:** `fig.nestModule(window.MyFigure, { x, y })`, at its own size. The 1.5
   of a slide never applies here.
-- **To rename or remove one**, first search the project for its folder name and its global:
-  decks, other figures and the landing page refer to it by both.
+- **To rename, remove or swap one**, first search the project for its folder name and its
+  global: decks, other figures and the landing page refer to it by both. A figure's page and
+  landing card show what the decks show.
 
 ## 8. Before You Finish
 

@@ -111,7 +111,7 @@ No build step. Run the checker on what you changed; it does not count as looking
 | Test which press shows what, after changing `press-order.js` | `bun test core/deck-kit` |
 | Regenerate icon bounding boxes | `bun run core/tools/icon-metrics.js` |
 | Ink coverage for optically sized marks | `bun run core/tools/mark-coverage.js <file\|folder>...` |
-| Report on the session logs: guides read, code read, docs disclosed, repeated work; `sessions/` to `sessions/report.html` | `bun run core/tools/session-report.js` |
+| Report on the session logs: guides read, tags, failed calls, time, what was unclear, code read, docs disclosed, repeated work; `sessions/` to `sessions/report.html` | `bun run core/tools/session-report.js` |
 
 Opening a page's `index.html` directly also works, without live reload, editing, or exporting
 figures that hold images.
