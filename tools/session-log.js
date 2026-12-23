@@ -133,11 +133,18 @@ function failedReads({ name, input }, text) {
     reads: bashReads(input.command).filter((r) => !text.includes(`${r.path}: No such file`)) };
 }
 
+// A shell error ends with its cause, after whatever the command printed first.
+function failure(text) {
+  const [, code, output] = text.match(/^(Exit code \d+)\n([^]*)$/) || [];
+  return code ? `${code}\n${output.trim().slice(-300)}` : text.slice(0, 300);
+}
+
 // Calls that last until the user answers. A wait record marks where one, or a permission prompt,
 // starts waiting for the user.
 const ASKS_USER = new Set(["AskUserQuestion", "ExitPlanMode", "mcp__ccd_session__start_session"]);
 
-// The exchange's waits for an answer, its failed tool calls, the first sentence of each thing the agent wrote or thought,
+// The exchange's waits for an answer, its failed tool calls, a note when each block the agent wrote or thought ended,
+// with its first sentence, empty for thinking the transcript withholds,
 // and its last Thinking, Task and Observations lines, read from the transcript entries since the last
 // prompt or exchange in the log, as the Stop hook can run twice in one exchange.
 function exchange() {
@@ -155,11 +162,12 @@ function exchange() {
         const text = typeof block.content === "string" ? block.content : (block.content || []).map((c) => c.text || "").join(" ");
         const call = calls.get(block.tool_use_id) || {};
         records.push({ kind: "event", at: entry.timestamp, tool: call.name || null, agent: "main",
-          bytes: text.length, ms: null, op: "failed", error: text.slice(0, 300), ...failedReads(call, text) });
+          bytes: text.length, ms: null, op: "failed", error: failure(text), ...failedReads(call, text) });
       }
       const text = entry.type !== "assistant" ? "" : block.type === "text" ? block.text : block.type === "thinking" ? block.thinking : "";
-      if (!text?.trim()) continue;
-      records.push({ kind: "note", at: entry.timestamp, from: block.type, text: firstSentence(text) });
+      if (entry.type !== "assistant" || (block.type !== "thinking" && !text?.trim())) continue;
+      if (block.type !== "thinking" && block.type !== "text") continue;
+      records.push({ kind: "note", at: entry.timestamp, from: block.type, text: firstSentence(text || "") });
       if (block.type !== "text") continue;
       observations = [...text.matchAll(/^Observations: (.+)$/gm)].pop()?.[1].trim() || observations;
       thinking = [...text.matchAll(/^Thinking: (.+)$/gm)].pop()?.[1].trim() || thinking;
@@ -194,7 +202,8 @@ switch (input.hook_event_name) {
   case "Stop": {
     const { records, observations, thinking, task } = exchange();
     for (const record of records) write(record);
-    write({ kind: "exchange", observations, thinking, task });
+    // timedBlocks tells the report that every block has a note, so its time can be split.
+    write({ kind: "exchange", observations, thinking, task, timedBlocks: true });
     break;
   }
 }

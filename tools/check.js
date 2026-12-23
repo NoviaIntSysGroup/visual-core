@@ -52,11 +52,21 @@ function checkParses(file) {
   catch (error) { problem(file, "does not parse: " + (error.errors?.[0] ?? error).message); }
 }
 
+// Every custom property a stylesheet or script sets.
+const TOKENS = new Set([join(CORE, "theme"), join(CORE, "drawing-kit"), join(CORE, "figure-kit"),
+  join(CORE, "deck-kit"), join(PROJECT, "visuals"), join(PROJECT, "figures")]
+  .flatMap((dir) => filesIn(dir, "**/*.{js,css}"))
+  .flatMap((file) => [...readFileSync(file, "utf8").matchAll(/(--[\w-]+)['"]?\s*[:,]/g)].map((m) => m[1])));
+
 // In SVG a `#` after `url(` or a quoted href is an id, not a colour.
 function checkColours(file) {
   const text = readFileSync(file, "utf8").replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, (c) => c.replace(/[^\n]/g, " "));
+  const line = (m) => text.slice(0, m.index).split("\n").length;
   for (const m of text.matchAll(/(?<!url\(|href=["'])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|\b(?:oklch|rgba?|hsla?)\(/gi)) {
-    problem(file, `line ${text.slice(0, m.index).split("\n").length}: colour ${m[0]} is not a theme token`);
+    problem(file, `line ${line(m)}: colour ${m[0]} is not a theme token`);
+  }
+  for (const m of text.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
+    if (!TOKENS.has(m[1])) problem(file, `line ${line(m)}: ${m[1]} is not defined`);
   }
 }
 
@@ -121,6 +131,12 @@ const figureFiles = asked.length
     ? readdirSync(join(PROJECT, "figures")).flatMap((name) => filesIn(join(PROJECT, "figures", name), "*.js")) : [];
 for (const e of catalogue(figureFiles).filter((e) => !e.entry)) {
   problem(e.file, `line ${e.line}: ${e.name} has no catalogue line above it`);
+}
+if (!asked.length) {
+  const shown = new Set(figures.flatMap(loadedBy).map(dirname));
+  for (const dir of new Set(figureFiles.map(dirname))) {
+    if (!figures.includes(dir) && !shown.has(dir)) problem(dir, "no figure page shows it");
+  }
 }
 
 const COLLECT = `<script>(function () {

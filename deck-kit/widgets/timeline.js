@@ -138,6 +138,10 @@
         + '</div>';
       var mark = '<span class="timeline-mark"><span class="timeline-stem"></span><span class="timeline-dot"></span></span>';
       var card = !item.outcome && timeline.cards && (item.src || item.module);
+      var story = item.story
+        ? '<div class="timeline-label timeline-story"><p class="timeline-text"'
+          + window.Deck.editAttr(itemPath && itemPath + '/story') + '>' + item.story + '</p></div>'
+        : '';
       return ''
         + '<li' + arrives('timeline-entry ' + (item.outcome ? 'timeline-outcome' : p.above ? 'timeline-above' : 'timeline-below')
         +   (p.branch ? ' timeline-on-' + p.branch.side : '')
@@ -146,6 +150,7 @@
         +   (drawn[k] ? '<div class="timeline-tracks">' + drawn[k] + '</div>' : '')
         +   (item.outcome ? '' : mark)
         +   '<div class="timeline-label' + (card ? ' timeline-card' : '') + '">' + label + (item.outcome ? mark : '') + '</div>'
+        +   story
         +   (item.opposite
             ? '<div class="timeline-label timeline-opposite' + (timeline.cards ? ' timeline-card' : '') + '">'
               + '<div class="timeline-content">' + window.FigureImport.render({ module: item.opposite }, { order: opts.order, path: itemPath + '/opposite' }) + '</div></div>'

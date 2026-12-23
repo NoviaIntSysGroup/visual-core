@@ -15,7 +15,7 @@
 
   /* 4 · Colour */
   var COLOR = { line: 'var(--text)', crack: 'var(--text)', body: 'var(--graphic-soft)',
-                damage: 'var(--graphic-primary)', speech: 'var(--graphic-secondary)' };
+                damage: 'var(--edges)', speech: 'var(--graphic-secondary)' };
 
   /* 5 · Layout */
   var LINE = { outline: 'var(--line-width-strong)', detail: 'var(--line-width)',
@@ -44,8 +44,8 @@
 
   /* 6 · Content */
   var COPY = {
-    name:    'Speech areas',
-    caption: [{ t: 'Damage', cls: 'fig-accent-primary' }, { t: ' → speech fails' }],
+    name:    'Speech Areas',
+    caption: [{ t: 'Damage → speech fails' }],
     ariaLabel: 'A brain seen from the side. Damage to a region at the front leaves speech '
       + 'halting; damage to a region further back leaves it fluent but meaningless. An arrow '
       + 'runs from each damaged region to the speech it breaks.'

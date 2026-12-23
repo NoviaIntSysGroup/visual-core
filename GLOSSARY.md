@@ -112,6 +112,10 @@ _Avoid_: Area, cell
 One presentation: an ordered set of slides.
 _Avoid_: Presentation, slideshow
 
+**Slide**:
+One screen of a **Deck**, arranged by a **Layout**.
+_Avoid_: Page
+
 **Layout**:
 The arrangement of a whole slide, chosen by name.
 _Avoid_: Template, slide type

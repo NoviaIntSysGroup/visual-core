@@ -80,7 +80,7 @@
   }
 
   function axisTitle(axis) {
-    return axis.title + (axis.unit ? ' (' + axis.unit + ')' : '');
+    return [axis.title, axis.unit && '(' + axis.unit + ')'].filter(Boolean).join(' ');
   }
 
   function month(s) {
@@ -144,6 +144,12 @@
     var top = ((keyed && !side) || yAxis ? row + DEFAULTS.titleGap : 0) + (marks.length ? markRow : 0);
     var bottom = H - (DEFAULTS.tick + DEFAULTS.gap + row + (xs.title ? DEFAULTS.titleGap + row : 0));
     var right = side ? W - key.width - 2 * DEFAULTS.titleGap : W;
+    // A date label is centred on its date, so one near either end needs half its width there.
+    var first = xLabels[0], last = xLabels[xLabels.length - 1];
+    if (first) left = Math.max(left, textWidth(first.text, t) / 2 - (W - left) * (first.at - x0) / (x1 - x0));
+    if (last && last.at > x0) {
+      right = Math.min(right, left + (W - textWidth(last.text, t) / 2 - left) * (x1 - x0) / (last.at - x0));
+    }
     var plotW = fit ? fit(left, right) : right - left;
     function px(mo) { return left + plotW * (mo - x0) / (x1 - x0); }
     function py(v) { return bottom - (bottom - top) * (v - y0) / (y1 - y0); }
@@ -223,7 +229,7 @@
       .concat(points.filter(function (q) { return !q.muted; }))
       .map(mark).join('');
 
-    var aria = spec.ariaLabel || 'Scatter chart of ' + axisTitle(ys) + ' against ' + (xs.title ? axisTitle(xs) : 'date') + '. '
+    var aria = spec.ariaLabel || 'Scatter chart of ' + (axisTitle(ys) || 'values') + ' against ' + (xs.title ? axisTitle(xs) : 'date') + '. '
       + series.map(function (s) {
         return s.label + ': ' + (s.points || []).map(function (p) { return (p.label ? p.label + ' ' : '') + p.x + ' ' + p.y + unit; }).join(', ');
       }).join('. ');
@@ -246,7 +252,7 @@
     lines = '<clipPath id="' + id + '"><rect x="' + n(p.x - g) + '" y="' + n(p.y) + '" width="' + n(p.w + 2 * g)
       + '" height="' + n(p.h + g) + '"/></clipPath>'
       + '<g clip-path="url(#' + id + ')">' + lines + '</g>';
-    var aria = spec.ariaLabel || 'Line chart of ' + axisTitle(spec.y || {}) + ' by month from ' + spec.x.from + '. '
+    var aria = spec.ariaLabel || 'Line chart of ' + (axisTitle(spec.y || {}) || 'values') + ' by month from ' + spec.x.from + '. '
       + series.map(function (s) { return s.label + ': ' + s.values.join(unit + ', ') + unit; }).join('. ');
     return { svg: svg(a.W, a.H, aria, a.body + lines), width: a.W, height: a.H };
   }

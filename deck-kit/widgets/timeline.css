@@ -189,6 +189,9 @@
 .timeline-above .timeline-card { margin-bottom: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
 .timeline-below .timeline-card { margin-top: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
 
+.timeline-above .timeline-card:not(.timeline-opposite) { padding-bottom: var(--s1); }
+.timeline-below .timeline-card:not(.timeline-opposite) { padding-top: var(--s1); }
+
 .timeline-above:has(.timeline-card) .timeline-stem { top: calc(var(--timeline-reach) - var(--timeline-card-stem)); }
 .timeline-below:has(.timeline-card) .timeline-stem { bottom: calc(var(--timeline-reach) - var(--timeline-card-stem)); }
 
@@ -262,6 +265,23 @@
 
 .timeline-above .timeline-opposite.timeline-card { margin-top: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
 .timeline-below .timeline-opposite.timeline-card { margin-bottom: calc(var(--timeline-card-stem) - var(--timeline-reach)); }
+
+/* A story hangs close to the line, with no stem. */
+.timeline-above .timeline-story {
+  grid-row: 3;
+  align-self: start;
+  margin: calc(var(--s3) - var(--timeline-reach)) 0 0 calc(var(--x) - var(--timeline-slot) / 2);
+}
+
+.timeline-below .timeline-story {
+  grid-row: 1;
+  align-self: end;
+  margin: 0 0 calc(var(--s3) - var(--timeline-reach)) calc(var(--x) - var(--timeline-slot) / 2);
+}
+
+.reveal .timeline-story .timeline-text {
+  color: var(--text);
+}
 
 .timeline-entry:has(.timeline-opposite) .timeline-stem { top: 0; bottom: 0; }
 .timeline-entry:has(.timeline-opposite.timeline-card) .timeline-stem {

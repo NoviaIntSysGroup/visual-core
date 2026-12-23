@@ -104,7 +104,7 @@ hand-written `<tspan>`, which Safari draws too high. Labels are inserted as mark
 |---|---|
 | `arrow`, `arrowStart` | an arrowhead at the end, at the start |
 | `route` | `'straight'` (default); `'hv'` or `'vh'` for one corner; `'hvh'` or `'vhv'` for two; `'arc'` |
-| `mid` | where an `hvh` or `vhv` turns: an x or a y, halfway by default |
+| `mid` | where an `hvh` or `vhv` turns: an x or a y, halfway between the facing sides by default |
 | `via` | points a straight edge passes through; one may give only `x` or only `y` |
 | `bulge` | how far an arc rises from the straight line; positive bends left of its direction |
 | `corner` | radius of the corners |

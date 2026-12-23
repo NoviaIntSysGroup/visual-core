@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<!-- Neuroscience: the Swedish talk 20260326_Petalax.pptx (repo root, untracked) in English.
+     The two history slides run in date order: the brain drives the body through electrical
+     nerves, then experience is there too.
+     Colours in the first two sections: primary (blue) is electricity, spikes and firing cells;
+     secondary (green) is experience, such as speech and thought bubbles; tertiary (orange) is
+     light. A resting neuron is drawn in --text. -->
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Neuroscience</title>
+
+  <!-- The core. A project writes ../../core/deck-kit/load.js: the example sits one level deeper. -->
+  <script src="../../../deck-kit/load.js"></script>
+
+  <script src="../../figures/brain/brain.js"></script>
+  <script src="../../figures/galen/galen.js"></script>
+  <script src="../../figures/galvani/galvani.js"></script>
+  <script src="../../figures/action-potential/action-potential.js"></script>
+  <script src="../../figures/broca-wernicke/broca-wernicke.js"></script>
+  <script src="../../figures/textbook-neuron/art.js"></script>
+  <script src="../../figures/textbook-neuron/textbook-neuron.js"></script>
+  <script src="../../figures/neuron-zoom/neuron-zoom.js"></script>
+  <script src="../../figures/penfield/penfield.js"></script>
+  <script src="../../figures/brain-scanners/brain-scanners.js"></script>
+  <script src="../../figures/narrowing/narrowing.js"></script>
+  <script src="../../figures/big-question/big-question.js"></script>
+  <script src="../../figures/experiment/experiment.js"></script>
+  <script src="../../figures/readiness/readiness.js"></script>
+  <script src="../../figures/widening/widening.js"></script>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides" id="slides-root">
+  </div>
+</div>
+
+<script>
+/* === SLIDES:START (edited by the inline editor — do not remove these markers) === */
+const SLIDES = [
+  {
+    "layout": "hero",
+    "background": "Wash",
+    "seed": "neuroscience",
+    "badges": [
+      "Example",
+      "Neuroscience",
+      "TODAY"
+    ],
+    "title": "Neuroscience",
+    "subtitle": "From how the brain works to a question we can test."
+  },
+  {
+    "layout": "toc",
+    "title": "What We'll Cover",
+    "highlight": "How the Brain Works",
+    "fragments": true,
+    "items": [
+      {
+        "title": "How the Brain Works",
+        "text": "What it controls, how it signals, and why we look for experience there."
+      },
+      {
+        "title": "Simplify to a Question",
+        "text": "Narrow it down until there is a question we can study."
+      },
+      {
+        "title": "Design and Collect",
+        "text": "Design experiments, and collect the data to answer it."
+      },
+      {
+        "title": "Beyond the Experiment",
+        "text": "Where it fits, and what it may lead to."
+      }
+    ]
+  },
+  {
+    "layout": "columns",
+    "title": "The Brain Runs the Body",
+    "lead": "We can't see what others feel, but we can see what their brain controls.",
+    "columns": [],
+    "timeline": {
+      "cards": true,
+      "side": "above",
+      "from": "edge",
+      "to": "edge",
+      "items": [
+        {
+          "date": "2nd century",
+          "module": "GalenFigure",
+          "story": "Galen silenced a pig with one cut: brain, not heart, ran its voice."
+        },
+        {
+          "date": "1780s",
+          "story": "Galvani used electricity to make the legs of a dead frog twitch.",
+          "module": "GalvaniFigure"
+        },
+        {
+          "date": "1850s–60s",
+          "story": "Helmholtz timed the nerve signal; Bernstein traced its brief spike.",
+          "module": "NerveImpulseFigure"
+        }
+      ]
+    },
+    "closing": "So the brain runs the body, using electrical signals in nerves.<br><b>But is it also where seeing and feeling happen?</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "Is Experience in the Brain Too?",
+    "lead": "It seems so: tamper with the brain, and speech, feeling and memory change.",
+    "columns": [],
+    "timeline": {
+      "cards": true,
+      "side": "above",
+      "from": "edge",
+      "to": "edge",
+      "items": [
+        {
+          "date": "1860s–70s",
+          "story": "Broca and Wernicke tied lost language to damage in particular places.",
+          "module": "BrocaWernickeFigure"
+        },
+        {
+          "date": "1890s",
+          "story": "Cajal showed the brain is made of separate cells that pass signals.",
+          "module": "NeuronZoomFigure"
+        },
+        {
+          "date": "1930s–50s",
+          "story": "Penfield's current made awake patients move, feel, even remember.",
+          "module": "PenfieldFigure"
+        }
+      ]
+    },
+    "closing": "So today's working assumption:<br><b>your experiences come from the electrical activity of your neurons.</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "The Big Question",
+    "lead": "Your brain holds roughly 86 billion neurons, talking in <span class=\"deck-accent-primary\">electrical signals</span>.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "BigQuestionFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "<b>So what connects these <span class=\"deck-accent-primary\">signals</span> to what you <span class=\"deck-accent-secondary\">experience</span>?</b>"
+  },
+  {
+    "layout": "toc",
+    "highlight": "Simplify to a Question"
+  },
+  {
+    "layout": "columns",
+    "title": "Make the Question Smaller",
+    "lead": "The big question is too big to take on whole, so take one <span class=\"deck-accent-secondary\">experience</span>: seeing. All you see leaves your eyes as electrical <span class=\"deck-accent-primary\">spikes</span>.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowSeeingFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "So ask: how do the neurons in your eye tell your brain there is a tree?<br>Even that is hard: <b>a million</b> of them per eye report to your brain at once."
+  },
+  {
+    "layout": "columns",
+    "title": "Look at One Patch of the View",
+    "lead": "Wherever the tree is, its light lands on some part of the retina and should be read the same way there. So, in broad strokes, much the same circuits repeat across it.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowPatchFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "So study one patch: what is in it? Even there, <b>several tens of types</b> of RGCs report at once,<br>each a channel for something different."
+  },
+  {
+    "layout": "columns",
+    "title": "Simplify Even Further: Turn Off the Light",
+    "lead": "Our eyes are astonishingly sensitive: ten or so absorbed photons let you see a flash, and just one makes a rod answer.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowNightFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "In the dark a few types remain: ON cells start firing when a light comes on, OFF cells stop.<br><b>So ask: how do they tell your brain that a light came on?</b>"
+  },
+  {
+    "layout": "columns",
+    "below": true,
+    "title": "A Finland-Swedish Nobel Prize",
+    "columns": [
+      {
+        "fragment": false,
+        "valign": "center",
+        "halign": "center",
+        "blocks": [
+          {
+            "type": "image",
+            "items": [
+              {
+                "name": "Portrait of Ragnar Granit"
+              }
+            ],
+            "cellWidth": 220,
+            "cellHeight": 260
+          }
+        ]
+      },
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "title",
+            "text": "Ragnar Granit (1900–1991)"
+          },
+          {
+            "type": "text",
+            "text": "Shared the <b>1967 Nobel Prize</b> in Physiology or Medicine for discoveries about how the eye sees."
+          },
+          {
+            "type": "text",
+            "text": "With tiny electrodes he recorded signals from the retina, and showed that its nerve fibres respond differently to different colours of light."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layout": "toc",
+    "highlight": "Design and Collect"
+  },
+  {
+    "layout": "columns",
+    "title": "Weaken One Pathway and See What Changes",
+    "lead": "A faint light changes what both ON and OFF cells send. Which do you think your brain listens to: ON, OFF, or both?",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowTargetFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "We can't do this in people, but mice can be bred with a defect that mostly hurts ON cells.<br><b>Compared with normal mice, what do the cells and the mouse lose?</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "What the Defect Did to the Retina",
+    "lead": "The retina is taken out and kept alive in the dark, and a fine glass pipette records one cell at a time.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "RetinaResultFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "Both got worse, but not equally: <b>ON cells far more than OFF cells</b>."
+  },
+  {
+    "layout": "columns",
+    "title": "The Brain Listens to the ON Cells",
+    "lead": "You can't ask a mouse what it saw. But it dislikes swimming, so it learns that a light marks the way to a hidden platform.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "BehaviourResultFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "The mouse lost as much as its ON cells, not its OFF cells:<br><b>to notice a faint light, its brain listens to ON.</b>"
+  },
+  {
+    "layout": "toc",
+    "highlight": "Beyond the Experiment"
+  },
+  {
+    "layout": "columns",
+    "title": "Part of a Bigger Picture",
+    "lead": "One study answers one question. The next ones test how far the answer reaches.",
+    "columns": [],
+    "timeline": {
+      "items": [
+        {
+          "date": "2019",
+          "text": "Mice notice faint <b>light</b><br>with their ON cells"
+        },
+        {
+          "date": "2022",
+          "text": "Mice notice <b>shadows</b><br>with their OFF cells"
+        },
+        {
+          "date": "2024",
+          "text": "Humans, too, rely on<br>ON cells for faint light"
+        }
+      ]
+    },
+    "closing": "So neither pathway is wasted: each reports its own kind of change."
+  },
+  {
+    "layout": "columns",
+    "title": "What Does the Research Lead To?",
+    "lead": "This is basic research: work to understand how something works, with no product in view yet.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "ReadinessFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "Nearest is probably medicine: knowing how the brain reads the retina<br>could help find eye disease earlier."
+  },
+  {
+    "layout": "columns",
+    "title": "Back to the Big Question",
+    "lead": "What connects the brain's signals to what you experience? We have answered one small piece.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "WideningFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "The method travels: <b>narrow the question, collect data, answer it</b>."
+  },
+  {
+    "layout": "references",
+    "title": "References",
+    "groups": [
+      {
+        "title": "Electricity and the Brain",
+        "items": [
+          {
+            "name": "A cut nerve silences a squealing pig (2nd century)",
+            "title": "History of the recurrent laryngeal nerve: from Galen to Lahey",
+            "href": "https://www.springermedicine.com/history-of-the-recurrent-laryngeal-nerve-from-galen-to-lahey/20776454"
+          },
+          {
+            "name": "Electricity makes a frog's legs kick (1791)",
+            "title": "Galvani: De viribus electricitatis in motu musculari commentarius",
+            "href": "https://library.si.edu/digital-library/book/aloysiigalvanid00galv"
+          },
+          {
+            "name": "The speed of a nerve impulse, measured (1850)",
+            "title": "Helmholtz: Messungen über den zeitlichen Verlauf der Zuckung animalischer Muskeln",
+            "href": "https://vlp.mpiwg-berlin.mpg.de/references?id=lit1862"
+          },
+          {
+            "name": "The shape of a nerve impulse, recorded (1868)",
+            "title": "Bernstein: Ueber den zeitlichen Verlauf der negativen Schwankung des Nervenstroms",
+            "href": "https://doi.org/10.1007/BF01640316"
+          },
+          {
+            "name": "The brain is made of separate nerve cells (1906)",
+            "title": "The Nobel Prize in Physiology or Medicine 1906",
+            "href": "https://www.nobelprize.org/prizes/medicine/1906/summary/"
+          },
+          {
+            "name": "Stimulating the cortex moves the body (1937)",
+            "title": "Somatic motor and sensory representation in the cerebral cortex of man as studied by electrical stimulation",
+            "href": "https://doi.org/10.1093/brain/60.4.389"
+          },
+          {
+            "name": "Stimulating the cortex brings back music and memories (1963)",
+            "title": "The brain's record of auditory and visual experience",
+            "href": "https://doi.org/10.1093/brain/86.4.595"
+          }
+        ]
+      },
+      {
+        "title": "Language and the Brain",
+        "items": [
+          {
+            "name": "A speech area found from brain damage (1861)",
+            "title": "Broca: Remarks on the seat of the faculty of articulated language",
+            "href": "https://psychclassics.yorku.ca/Broca/aphemie-e.htm"
+          },
+          {
+            "name": "A second language area, for understanding (1874)",
+            "title": "Wernicke: Der aphasische Symptomencomplex",
+            "href": "https://archive.org/details/b24763445"
+          }
+        ]
+      },
+      {
+        "title": "Seeing",
+        "items": [
+          {
+            "name": "How the retina is built",
+            "title": "Kolb: Simple anatomy of the retina (Webvision)",
+            "href": "https://www.ncbi.nlm.nih.gov/books/NBK11533/"
+          },
+          {
+            "name": "Dozens of kinds of output cells in the mouse retina (2016)",
+            "title": "Baden et al.: The functional diversity of retinal ganglion cells in the mouse",
+            "href": "https://doi.org/10.1038/nature16468"
+          },
+          {
+            "name": "Ragnar Granit's Nobel Prize for work on vision (1967)",
+            "title": "The Nobel Prize in Physiology or Medicine 1967",
+            "href": "https://www.nobelprize.org/prizes/medicine/1967/summary/"
+          },
+          {
+            "name": "A handful of photons is enough to see a flash (1942)",
+            "title": "Hecht, Shlaer & Pirenne: Energy, quanta, and vision",
+            "href": "https://doi.org/10.1085/jgp.25.6.819"
+          },
+          {
+            "name": "A single photon makes a rod answer (1979)",
+            "title": "Baylor, Lamb & Yau: Responses of retinal rods to single photons",
+            "href": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1281447/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layout": "references",
+    "title": "References",
+    "groups": [
+      {
+        "title": "Listening to the Retina",
+        "items": [
+          {
+            "name": "Mice notice faint light through ON cells (2019)",
+            "title": "Smeds et al.: Paradoxical rules of spike train decoding revealed at the sensitivity limit of vision",
+            "href": "https://doi.org/10.1016/j.neuron.2019.08.005"
+          },
+          {
+            "name": "Mice notice faint shadows through OFF cells (2022)",
+            "title": "Westö et al.: Retinal OFF ganglion cells allow detection of quantal shadows at starlight",
+            "href": "https://doi.org/10.1016/j.cub.2022.04.092"
+          },
+          {
+            "name": "Human vision relies on ON cells at its limit (2024)",
+            "title": "Kilpeläinen et al.: Primate retina trades single-photon detection for high-fidelity contrast encoding",
+            "href": "https://doi.org/10.1038/s41467-024-48750-y"
+          }
+        ]
+      },
+      {
+        "title": "From Research to Use",
+        "items": [
+          {
+            "name": "What counts as basic research (2015)",
+            "title": "OECD: Frascati Manual",
+            "href": "https://doi.org/10.1787/9789264239012-en"
+          },
+          {
+            "name": "The nine readiness levels",
+            "title": "NASA: Technology Readiness Levels",
+            "href": "https://www.nasa.gov/directorates/somd/space-communications-navigation-program/technology-readiness-levels/"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layout": "columns",
+    "title": "How Can We Measure Brain Activity?",
+    "lead": "If experience is electrical activity, we need ways to record it.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "BrainScannersFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "No method sees everything: each trades detail in space, detail in time, or ease of use."
+  }
+];
+/* === SLIDES:END === */
+
+Deck.mount({
+  slides:     SLIDES,
+  storageKey: 'neuroscience',
+  logo:       '../../visuals/assets/logo.svg',
+  templates:  window.Templates,
+});
+
+</script></body></html>

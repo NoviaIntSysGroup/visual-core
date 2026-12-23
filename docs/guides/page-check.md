@@ -6,9 +6,24 @@ while drawing a figure (rule 8 in `core/AGENTS.md`); otherwise the user checks i
 browser. To find errors and slides that do not fit, run `bun run core/tools/check.js`, which
 needs no asking.
 
-The browser is Bun's `Bun.WebView`, driving Chromium: `BUN_CHROME_PATH`, or the one under
-`/opt/ms-playwright`. If it is missing, ask the user to install it (*Requirements* in
-`core/README.md`).
+For a slide, a figure's frames or a page as it opens, run `core/tools/shot.js` from the
+project root. It starts its own server, waits for the page, prints the picture's path and the
+page's errors, and writes to `tmp/shot/`; delete that when done.
+
+```bash
+bun run core/tools/shot.js decks/<name> --slide 3,4,5         # every step shown, one picture each
+bun run core/tools/shot.js decks/<name> --slide 4 --press 2   # after 2 presses
+bun run core/tools/shot.js figures/<name> --frames 0,2.4,-1   # one picture; -1 is the last
+bun run core/tools/shot.js <folder or page.html>
+```
+
+`--frames` takes seconds for a played figure and presses for a stepped one. `--zoom <n>`
+enlarges, and `--wait <s>` gives a long animation on a slide time to finish.
+
+Write a script of your own only to measure, click through an app or export SVG; the rest of
+this guide is for that. The browser is Bun's `Bun.WebView`, driving Chromium:
+`BUN_CHROME_PATH`, or the one under `/opt/ms-playwright`. If it is missing, ask the user to
+install it (*Requirements* in `core/README.md`).
 
 - Each sandboxed command has its own network: the user's server on 8099, or one left running in
   the background, is out of reach. Start a server on port 8100 in the same command that loads
@@ -19,10 +34,6 @@ The browser is Bun's `Bun.WebView`, driving Chromium: `BUN_CHROME_PATH`, or the 
   `await view.evaluate("Figure.svgText(document.querySelector('.figure-stage svg'))")`; write
   the string to a file. There is no headless PNG export: screenshot the page, or, for
   transparent edges, draw that SVG onto a canvas in the page and return `canvas.toDataURL()`.
-- A figure's frames: on its page, for each step clear the body, `await
-  Figure.mountModule(window.<Global>, { step: n })`, take `Figure.svgText` of its SVG, and lay
-  the strings out as `<img>`s in one grid page, written to `tmp/<task>/grid.html` and opened
-  through the server for one screenshot (a `data:` URL fails to load).
 - One slide: only the current slide is laid out, so others measure 0. Go to it with
   `Reveal.slide(h, v, 99)` (every step shown), `until` `Reveal.getIndices().h` is `h`, and wait
   about 1.5 s for figures to settle. The first screenshot can still show the previous slide:

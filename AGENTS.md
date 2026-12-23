@@ -1,8 +1,8 @@
 # AGENTS.md
 
 Rules for every session in this core and the projects built on it. Paths start at a project
-root, where this repo is `core/`. Working on the core alone, drop the `core/` prefix; project
-paths then exist only under `example/`. `core/README.md` has the full workflow.
+root, where this repo is `core/`. Working on the core alone, run commands from the repo root
+without `core/`, as in `tools/check.js example/decks/<name>`. `core/README.md` has the rest.
 
 ## Rules
 
@@ -12,10 +12,12 @@ paths then exist only under `example/`. `core/README.md` has the full workflow.
 4. When a need does not fit, reshape the code to fit it. Never add shims or special cases.
 5. Comment only file headers, prescribed section markers, and outside facts behind odd code.
 6. Build from the shared pieces that exist; ask first before anything new (see *Ask First*).
-7. Read the guide for the files you will touch before touching them (see *Which Guide*).
+7. Read every guide *Which Guide* names for your files before searching or editing them.
 8. Look at a page only when asked or while drawing a figure, following `page-check.md`.
-9. Work in this checkout, with no worktree unless asked; leave other sessions' changes alone.
-10. Stay in the repo; put scratch files in a new `tmp/<task>/` and delete it when done.
+9. Work in this checkout, with no worktree unless asked. Other sessions may be editing it:
+   reread a file just before changing it, and leave their changes alone.
+10. Stay in the repo; put scratch files in a new `tmp/<task>/`, not `$TMPDIR` or a scratchpad,
+    and delete it when done.
 11. Write short and direct: say what to do, or what to avoid when the constraint is a ban.
 12. Use the terms in `core/GLOSSARY.md`.
 13. Wrap Markdown at 95 columns, and rewrap only the paragraphs you change.
@@ -35,26 +37,25 @@ Write for a reader new to the code, and keep what they must hold in mind small.
 
 Before changing anything other projects use (the kits, theme, tools and docs), or adding a
 deck, figure, layout, block, widget, app, icon or colour: give a short plan and wait for
-agreement. Change `core/example/` freely. Offer a new look for a shared piece beside the
-current one, unless told to replace it.
+agreement. Change `core/example/`, new figures and decks included, freely. Offer a new look
+for a shared piece beside the current one, unless told to replace it.
 
 ## Which Guide
 
-Read the guide before the work. Open a reference file it names only when the task needs it.
-Why the core is built as it is: `core/docs/adr/`.
+Read every guide in the row before the work. Open a reference file they name only when the task
+needs it. Why the core is built as it is: `core/docs/adr/`.
 
 | Guide | Governs | Read it before |
 |---|---|---|
-| `core/docs/guides/slides.md` | `decks/`, `visuals/apps/`, the project's `index.html` | making a deck, adding or changing slides, writing slide copy, placing a figure on a slide, making an app |
-| `core/docs/guides/figures.md` | `figures/`, with every diagram and chart in them | making or changing a figure, diagram or chart |
+| `core/docs/guides/slides.md` and `core/docs/guides/style.md` | `decks/`, `visuals/apps/`, the project's `index.html` | making a deck, adding or changing slides, writing slide copy, placing a figure on a slide, making an app |
+| `core/docs/guides/figures.md` and `core/docs/guides/style.md` | `figures/`, with every diagram and chart in them | making or changing a figure, diagram or chart |
 | `core/docs/guides/change-the-core.md` | `core/deck-kit/`, `core/drawing-kit/`, `core/figure-kit/`, `core/theme/`, `core/landing/`, `visuals/brand.css`, the core's docs | changing a layout, block, widget, icon, theme token or brand colour, any kit, or any doc |
-| `core/docs/guides/style.md` | what a slide or drawing says, wording, colour and form | writing slide copy, or designing or editing a figure or diagram |
 | `core/docs/guides/illustrations.md` | `visuals/image-prompt.md`, `visuals/assets/generated/` | writing an image prompt; write only the SCENE block fresh |
 | `core/docs/guides/new-project.md` | a project's root files and folders | starting a project, or moving a deck, figure or asset between projects |
 | `core/docs/guides/page-check.md` | headless screenshots and figure exports | looking at a page or exporting a figure, only when asked |
 
-Work that spans two rows reads both guides. Draw anything structural as a diagram, never as a
-generated illustration.
+Work that spans two rows reads the guides of both. Draw anything structural as a diagram, never
+as a generated illustration.
 
 ## Never Break
 
@@ -108,6 +109,7 @@ No build step. Run the checker on what you changed; it does not count as looking
 |---|---|
 | Dev server on port 8099, from the project root; the core's example is at `/core/example/` | `bun run core/tools/serve.js` |
 | Check every deck and figure, or the folders named | `bun run core/tools/check.js [decks/<name>] [figures/<name>]` |
+| Picture a slide, a figure's frames or a page, when rule 8 allows | `bun run core/tools/shot.js <folder> [--slide n,n] [--frames a,b]` |
 | Test which press shows what, after changing `press-order.js` | `bun test core/deck-kit` |
 | Regenerate icon bounding boxes | `bun run core/tools/icon-metrics.js` |
 | Ink coverage for optically sized marks | `bun run core/tools/mark-coverage.js <file\|folder>...` |

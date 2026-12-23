@@ -38,7 +38,7 @@
   var ACT = { touch: [{ start: 0.1, dur: 0.4 }, { start: 2.1, dur: 0.4 }], fade: 0.3,
               lift: { start: 1.0, dur: 0.3 }, glide: { start: 1.3, dur: 0.8 }, hold: 0.9, end: 2.9 };
   var COPY = {
-    name:    'Brain mapping',
+    name:    'Brain Mapping',
     caption: [{ t: 'Current', cls: 'fig-accent-primary' }, { t: ' → movement, memory' }],
     ariaLabel: 'A brain seen from the side. An electrode wired to a stimulator touches the motor '
       + 'cortex, a spark flashes there and a bubble shows a moving figure: stimulation causes '
@@ -86,15 +86,16 @@
     fig.place(d.render('penfield-icons-' + step), { x: 0, y: 0, w: PAGE.w });
   }
 
-  function note(fig) {
-    var cx = BUBBLE.memory.x + BUBBLE.w / 2, cy = BUBBLE.memory.y + BUBBLE.h / 2;
-    var heads = NOTE.heads.map(function (o) { return { x: cx + o.x, y: cy + o.y }; });
+  /* A pair of notes centred on (cx, cy), `k` times the size in this figure. */
+  function note(fig, cx, cy, k) {
+    var rx = NOTE.rx * k, stem = NOTE.stem * k;
+    var heads = NOTE.heads.map(function (o) { return { x: cx + o.x * k, y: cy + o.y * k }; });
     heads.forEach(function (h) {
-      fig.path(ellipse(h.x, h.y, NOTE.rx, NOTE.ry), { fill: COLOR.ability });
-      fig.rule(h.x + NOTE.rx, h.y, h.x + NOTE.rx, h.y - NOTE.stem, { stroke: COLOR.ability, width: LINE.outline });
+      fig.path(ellipse(h.x, h.y, rx, NOTE.ry * k), { fill: COLOR.ability });
+      fig.rule(h.x + rx, h.y, h.x + rx, h.y - stem, { stroke: COLOR.ability, width: LINE.outline });
     });
-    fig.path('M ' + r(heads[0].x + NOTE.rx) + ',' + r(heads[0].y - NOTE.stem) + ' L ' + r(heads[1].x + NOTE.rx) + ','
-      + r(heads[1].y - NOTE.stem), { fill: 'none', stroke: COLOR.ability, width: LINE.beam });
+    fig.path('M ' + r(heads[0].x + rx) + ',' + r(heads[0].y - stem) + ' L ' + r(heads[1].x + rx) + ','
+      + r(heads[1].y - stem), { fill: 'none', stroke: COLOR.ability, width: LINE.beam });
   }
 
   function spark(fig, at) {
@@ -144,7 +145,8 @@
     ['motor', 'memory'].forEach(function (key, i) {
       fig.fade(window.Figure.ease(t, ACT.touch[i].start + ACT.touch[i].dur, ACT.fade), function () {
         bubble(fig, key, g.spot[key]);
-        if (key === 'motor') mover(fig, step); else note(fig);
+        if (key === 'motor') mover(fig, step);
+        else note(fig, BUBBLE.memory.x + BUBBLE.w / 2, BUBBLE.memory.y + BUBBLE.h / 2, 1);
         if (i === 0) fig.text([COPY.caption], { x: PAGE.w / 2, y: CAPTION.y, role: 'slideDetail' });
       });
     });
@@ -162,7 +164,7 @@
   window.PenfieldFigure = {
     width: PAGE.w, height: PAGE.h,
     title: 'Penfield: Stimulation', name: 'penfield', className: 'penfield-fig',
-    ariaLabel: COPY.ariaLabel,
+    ariaLabel: COPY.ariaLabel, note: note,
     steps: PLAY.steps, autoplay: PLAY.autoplay, holds: PLAY.holds,
     draw: draw
   };

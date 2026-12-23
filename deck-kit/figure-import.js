@@ -125,6 +125,20 @@
       function (i) { draw(stage, i); }, reportSlow(name));
   }
 
+  // Jumps the current slide's playing figures to their stops; false when none was playing
+  function finish() {
+    var stages = window.Reveal.getCurrentSlide().querySelectorAll('.figure-import'), found = false;
+    for (var i = 0; i < stages.length; i++) {
+      var stage = stages[i];
+      if (!(stage.walk && stage.walk.on)) continue;
+      var target = targetStep(stage, moduleFor(stage.getAttribute('data-module')));
+      if (target <= Number(stage.getAttribute('data-step'))) continue;
+      draw(stage, target);
+      found = true;
+    }
+    return found;
+  }
+
   var PENDING = {}, DONE = {};
   function update(stage) {
     var mod = moduleFor(stage.getAttribute('data-module'));
@@ -170,5 +184,5 @@
     document.addEventListener('presentingchange', function () { setTimeout(updateAll, 0); });
   }
 
-  window.FigureImport = { render: render, presses: presses };
+  window.FigureImport = { render: render, presses: presses, finish: finish };
 })();

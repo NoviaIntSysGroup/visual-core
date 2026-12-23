@@ -506,6 +506,7 @@
       steps: frame[list.length - 1] + 1,
       holds: frame.slice(0, -1),
       autoplay: 1000 / FPS,
+      ends: start,
       at: function (step) {
         var i = 1;
         while (i < list.length - 1 && step >= frame[i]) i++;
@@ -669,7 +670,10 @@
               function () { return target; }, goToStep, slowStatus);
           }
         };
-        btnHoldNext.addEventListener('click', function () { walkTo(nextHold()); });
+        btnHoldNext.addEventListener('click', function () {
+          if (walk && walk.on && target > currentStep) return goToStep(target);
+          walkTo(nextHold());
+        });
         btnHoldBack.addEventListener('click', function () { walkTo(previousHold()); });
         slider.addEventListener('input', function () { jumpTo(Number(slider.value)); });
       }

@@ -72,7 +72,8 @@
       var iframe = card.querySelector('iframe');
       if (!iframe || iframe.contentWindow !== e.source) return;
       var metaText = card.querySelector('[data-deck-meta], [data-figure-meta]');
-      if (meta.title) card.querySelector('h3').textContent = meta.title;
+      var title = card.querySelector('h3');
+      if (meta.title && title) title.textContent = meta.title;
       if (metaText) metaText.textContent = FORMAT[meta.kind](meta, metaText.textContent);
     });
   });

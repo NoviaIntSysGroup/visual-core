@@ -27,6 +27,7 @@ entry, then each entry on its own.
 | `src`, `alt`, `height` | a picture, 64 pt tall without `height` |
 | `module` | a figure instead of a picture |
 | `opposite` | a second figure, on the other side of the line |
+| `story` | a sentence on the other side of the line, with `side` set; not with `opposite` |
 | `branch` | the branch it is on, by position from 0 |
 | `outcome` | `true` on the last entry: a framed card that the line ends in |
 

@@ -11,8 +11,7 @@ How to make a deck, or add and change slides in one. Words in this guide follow
   Reshape the content to fit them. If it truly cannot be shown that way, stop and ask: a new
   layout, block, widget, icon or colour changes every deck. An agreed one follows
   `core/docs/guides/change-the-core.md`.
-- **A new drawing is a figure**: agree it with the user, then follow
-  `core/docs/guides/figures.md`.
+- **A new drawing is a figure**: follow `core/docs/guides/figures.md`.
 
 ## 2. The Deck's File
 
@@ -50,10 +49,11 @@ project's root `index.html`, copying one there.
 **A figure or app on a slide** needs its `.js`, and its `.css` if it has one, linked in the
 page's `<head>` after `load.js`, with any figure it nests before it.
 
-**`SLIDES` is strict JSON**: double quotes, no comments, two-space indents. The editor on the
-page rewrites everything between the `SLIDES:START` and `SLIDES:END` markers, so never change
-the markers or put anything else between them. An edit to the file discards what the user has
-typed on the slides but not saved with **Done**: ask before editing a deck they have open.
+**`SLIDES` is JSON as `JSON.stringify(slides, null, 2)` writes it**: one value per line and
+no comments. The editor on the page rewrites everything between the `SLIDES:START` and
+`SLIDES:END` markers, so never change the markers or put anything else between them. An edit
+to the file discards what the user has typed on the slides but not saved with **Done**: ask
+before editing a deck they have open.
 
 ## 3. Choose The Layout
 
@@ -62,7 +62,7 @@ typed on the slides but not saved with **Done**: ask before editing a deck they 
 | `columns` | nearly every slide: a title over one or more equal columns |
 | `hero` | the cover |
 | `toc` | the list of sections, and each section divider |
-| `references` | the sources, for the printed deck |
+| `references` | the sources, for the printed deck; only spare slides go after it |
 
 ```json
 {

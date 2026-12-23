@@ -34,7 +34,9 @@ End every exchange with these two, each alone on its line:
   when none does.
 - **tags** are the parts of the core the work was about, as lower-case terms from
   `GLOSSARY.md` with hyphens for spaces (`stepped-figure`, `layout`, `token`), separated by
-  commas. Name what the work changed or depended on, not every word it touched.
+  commas. Name the kind of part the work changed or depended on, not the one piece or the
+  process: a change to the timeline is `widget`, and a review of logged observations takes the
+  parts it changed.
 - **goal** is what the task is trying to achieve, in one sentence a reader who saw nothing
   else would understand. Restate it every exchange, sharper as the task becomes clear. Use no
   double quotes or backslashes.

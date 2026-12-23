@@ -18,13 +18,18 @@ repeated here.
   art (a public-domain SVG, recoloured to theme tokens, credited in the module header), then
   from the drawing kit, and generate an image last. A real object drawn to look like itself
   (a brain, a hand) comes from real art, never from made-up coordinates, which look wrong; a
-  plainly stylised one (people as circles and capsules) may be built from kit shapes. One or
-  two lines under it state the message. A picture that comes out small
-  beside empty space means the layout is wrong: measure where the space goes and reshape it.
+  plainly stylised one (people as circles and capsules) may be built from kit shapes. To
+  change one part of borrowed art, keep its outline whole, deform only that part, and show
+  the options beside the original. One or two lines under a picture state the message. A
+  picture that comes out small beside empty space means the layout is wrong: measure where the
+  space goes and reshape it.
+- **A figure that continues the previous slide's** reuses its parts, sizes and places, and
+  adds only what is new.
 - **Motion carries the message, or it goes.** Animate what happens in time: a flow, a signal
   spreading, a rhythm, a zoom into another scale. What a still frame shows equally well, such
   as a cause and its effect, is steps. Tell it in beats (set the scene, reveal, the event), and
-  end on the frame that summarises it.
+  end on the frame that summarises it. Only the data, such as a recorded trace, moves fast:
+  lights and pulses that follow it are slow and soft, or they read as blinking.
 - **Write and draw for a lay reader.** Plain words and concrete examples, not a specialist's
   terms or compressed metaphors. Before paraphrasing a source, check its wording and how it is
   commonly explained. A drawn object is one a non-engineer would name on sight, with only the

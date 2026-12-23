@@ -153,6 +153,23 @@
     if (window.Tex) editableElements().forEach(el => Tex.typeset(el));
   }
 
+  // Forward first finishes a playing figure, and only then presses
+  const FORWARD_KEYS = [32, 34, 39, 40, 74, 76, 78];
+  function finishOnKey(event) {
+    const modified = event.shiftKey || event.ctrlKey || event.altKey || event.metaKey;
+    const typing = document.activeElement && document.activeElement.matches('input, textarea, select, [contenteditable="true"]');
+    if (modified || typing || !FORWARD_KEYS.includes(event.keyCode) || !window.FigureImport.finish()) return true;
+    event.preventDefault();
+    return false;
+  }
+
+  function finishOnArrow(event) {
+    if (!event.target.closest('.reveal .controls .navigate-right, .reveal .controls .navigate-down')) return;
+    if (!window.FigureImport.finish()) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
   function initReveal(ctx) {
     const revealDefaults = Object.assign({
       margin: 0,
@@ -167,11 +184,15 @@
       pdfSeparateFragments: false,
       // Reveal otherwise turns a screen 435 px wide or less into a scrolling page
       scrollActivationWidth: null,
+      keyboardCondition: finishOnKey,
     }, DEFAULTS.reveal);
     const thumbOverrides = ctx.isThumb
       ? { controls: false, progress: false, keyboard: false, hash: false, fragments: false, transition: 'none' }
       : {};
     Reveal.initialize(Object.assign({}, revealDefaults, thumbOverrides));
+    // Reveal's arrows act on touchstart where there is touch, else on click
+    ['touchstart', 'click'].forEach(type =>
+      document.addEventListener(type, finishOnArrow, { capture: true, passive: false }));
   }
 
   function initChrome() {

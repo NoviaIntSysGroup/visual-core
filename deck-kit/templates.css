@@ -176,7 +176,8 @@
   align-self: stretch;
 }
 
-:is(.deck-column-content, .deck-block-group) > [data-halign] {
+/* A figure has no content width of its own until drawn, so fit-content would shrink it. */
+:is(.deck-column-content, .deck-block-group) > [data-halign]:not(.figure-import) {
   width: fit-content;
 }
 
