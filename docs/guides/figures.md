@@ -5,11 +5,10 @@ follow `core/GLOSSARY.md`.
 
 ## 1. Before You Draw
 
-- **Agree a new figure with the user first**: what it shows and where it goes. So is anything
-  new in `core/`, such as an icon, a colour or a kit option; changing a kit is
+- **Agree a new figure with the user first**, what it shows and where it goes, except in
+  `core/example/`. Agree a new icon, colour or kit option too; changing a kit is
   `core/docs/guides/change-the-core.md`.
-- Read `core/docs/guides/style.md`: what a drawing should say, and how colour and form carry
-  meaning.
+- Read `core/docs/guides/style.md`: what a drawing should say, and the test it has to pass.
 - Decide whether it is a **slide figure** or a **print figure**. That sets its size and its
   text. Any figure can be used as the other, but its text was sized for its own use: a print
   figure's usual 8 pt becomes 12 pt on a slide, small for a room. Reuse one there only if the
@@ -20,15 +19,16 @@ follow `core/GLOSSARY.md`.
 A figure is a folder `figures/<name>/`, never deeper, holding:
 
 - `<name>.js`, the figure module: everything it draws.
-- `index.html`, the figure page. Copy `core/example/figures/example-steps/index.html`, change
-  its `../../../` links to `../../core/`, and change the title, the module's file and its
-  global. Its one call, `Figure.mountModule(window.<Name>Figure)`, builds the page.
+- `index.html`, the figure page, unless another figure's page shows this one. Copy
+  `core/example/figures/example-steps/index.html`, change its `../../../` links to
+  `../../core/`, and change the title, the module's file and its global. Its one call,
+  `Figure.mountModule(window.<Name>Figure)`, builds the page.
 - `<name>.css`, only if the figure needs styling that options in the module cannot give.
 
 The page loads scripts in order: `config.js`, `units.js`, `icons.js`, `diagram.js`,
 `figure.js`, then the `.js` (and `.css`) of every figure this one nests, then its own module.
 
-Give it a card in the Figures panel of the project's root `index.html` by copying one there.
+Give a page a card in the Figures panel of the project's root `index.html`, copying one there.
 Keep its `<p data-figure-meta>Figure</p>` as it is: the page fills it in.
 
 ## 3. Size It For Its Slot
@@ -149,7 +149,8 @@ circles of a neural network. Read `core/docs/reference/diagram-api.md` before dr
 dividers, bars, vectors in a plane.
 
 - **A chart from data**: read `core/docs/reference/charts.md`.
-- **A photo or logo**: read `core/docs/reference/images-and-export.md`.
+- **A photo, a logo or borrowed vector art**: read `core/docs/reference/images-and-export.md`.
+  Prefer real vector art, then the drawing kit, and generate an image last.
 - **Any other drawing call or option**: `core/docs/reference/figure-api.md`.
 
 **Position things from each other.** Give the first node coordinates, then place the rest from
@@ -163,9 +164,9 @@ its anchors, as the template does with `model`:
 **Style comes from the theme.**
 
 - Colours are theme tokens, `var(--…)`: never a hex value, `oklch()` or `color-mix()`. A framed
-  box takes a hue and that hue's `-tint`. The hues are `--graphic-primary`, `-secondary`,
-  `-tertiary` and `-neutral`; `--text`, `--text-soft` and `--edges` are for the rest. If no
-  token fits, ask.
+  box takes a hue and that hue's `-tint`. The hues are `--graphic-primary`, `-secondary` and
+  `-tertiary`; `--graphic-neutral`, which has no tint, `--text`, `--text-soft` and `--edges`
+  are for the rest. If no token fits, ask.
 - Lines are `var(--line-width)` for dividers and for many lines close together, such as a
   network's; `var(--line-width-strong)` for boxes, links and arrows, the kit's default; or
   `var(--line-width-very-strong)` for a coloured line that must read at a glance. Dashes are
@@ -174,8 +175,9 @@ its anchors, as the template does with `model`:
 
 **Text sizes are roles**, from `Config.figure.type`:
 
-- Slide figure: `slideBody`, with `slideDetail` for a line or two of secondary text. If the
-  main message needs `slideDetail`, the figure is too dense: split it or cut.
+- Slide figure: `slideBody` (16 pt on the slide) for what the room must read, such as a panel's
+  title and caption; `slideDetail` (12 pt) for labels that name parts of a drawing. If captions
+  fit only as `slideDetail`, the figure is too dense: split it or cut.
 - Print figure: `body`, with `label`, `title`, `subtitle`, `legend` and `fine`.
 
 To make a placed diagram's text larger, place the diagram larger.
@@ -206,10 +208,14 @@ it runs without end, it is an app, not a figure (`core/docs/reference/apps.md`).
 ## 8. Before You Finish
 
 1. `bun run core/tools/check.js figures/<name>` finds no problems. It checks colours, links,
-   the `ariaLabel`, the catalogue lines and the landing card, and draws every step.
+   the `ariaLabel`, the catalogue lines, the landing card and text past the edge, and draws
+   every step.
 2. Every box and link is a diagram node or edge.
 3. No position, gap or text is written twice, and section 5 has no arithmetic.
 4. Every line width is a theme token.
-5. Its size fits its slot, with equal margins. The page's **Debug** button outlines the page,
-   each nested figure and each diagram.
-6. You have looked at its frames, as `core/docs/guides/page-check.md` describes.
+5. Its size fits its slot, with equal margins and even gaps. After changing a text size, lay
+   the whole figure out again. The page's **Debug** button outlines the page, each nested
+   figure and each diagram.
+6. Its frames, looked at as `core/docs/guides/page-check.md` describes, pass the test in
+   `core/docs/guides/style.md`. On a slide, look at the slide before it too. Tell the user any
+   answer you are unsure of.

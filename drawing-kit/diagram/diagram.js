@@ -317,6 +317,12 @@
       var gap = e.gap;
       var startP, startDir, endP, endDir, interior = [];
 
+      /* Halfway between the facing sides, or between the centres where the two overlap. */
+      function halfway(axis, size) {
+        var d = toC[axis] - fromC[axis];
+        var a = fromNode ? fromNode.box[size] / 2 : 0, b = toNode ? toNode.box[size] / 2 : 0;
+        return fromC[axis] + (Math.abs(d) > a + b ? d + Math.sign(d) * (a - b) : d) / 2;
+      }
       function startAnchored(anchor) {
         startP = shiftBy(fromNode ? anchorPoint(fromNode.box, anchor) : fromR.coord, fromR.offset);
         startDir = NORMALS[anchor] || { x: 0, y: 0 };
@@ -327,12 +333,12 @@
       }
 
       if (e.route === 'vhv') {
-        var my = e.mid != null ? (typeof e.mid === 'object' ? e.mid.y : e.mid) : (fromC.y + toC.y) / 2;
+        var my = e.mid != null ? (typeof e.mid === 'object' ? e.mid.y : e.mid) : halfway('y', 'h');
         startAnchored(fromR.anchor || pickV(fromC, my));
         endAnchored(toR.anchor || pickV(toC, my));
         interior = [{ x: startP.x, y: my }, { x: endP.x, y: my }];
       } else if (e.route === 'hvh') {
-        var mx = e.mid != null ? (typeof e.mid === 'object' ? e.mid.x : e.mid) : (fromC.x + toC.x) / 2;
+        var mx = e.mid != null ? (typeof e.mid === 'object' ? e.mid.x : e.mid) : halfway('x', 'w');
         startAnchored(fromR.anchor || pickH(fromC, mx));
         endAnchored(toR.anchor || pickH(toC, mx));
         interior = [{ x: mx, y: startP.y }, { x: mx, y: endP.y }];

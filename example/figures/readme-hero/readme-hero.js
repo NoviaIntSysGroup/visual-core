@@ -134,7 +134,7 @@
     },
     projects: {
       core: { title: 'visual-core', detail: ['the core repo'],
-        folders: ['theme/', 'drawing-kit/', 'math/', 'deck-kit/', 'figure-kit/', 'landing/', 'tools/', 'skills/', 'example/'] },
+        folders: ['theme/', 'drawing-kit/', 'math/', 'deck-kit/', 'figure-kit/', 'landing/', 'tools/', 'docs/', 'example/'] },
       repos: [
         { title: 'Project A', detail: ['one repo, one audience'] },
         { title: 'Project B', detail: ['one repo, one audience'] }

@@ -2,12 +2,13 @@
    A brain seen from the side, with a lens on its cortex that opens into a circle beside it,
    where separate nerve cells appear, each ending just short of the next. Then the first cell
    fires: a pulse runs down its axon, splits, crosses each gap and fires the cells it reaches.
-   The brain is the shared `BrainFigure` (figures/brain/), which must load first. */
+   The brain is the shared `BrainFigure` (figures/brain/) and each cell is one of
+   `TextbookNeuronFigure` (figures/textbook-neuron/); both must load first. */
 (function () {
   /* 1 · Imports */
   var cm = window.Units.cm;
   var TYPE = window.Config.figure.type;
-  var B = window.BrainFigure;
+  var B = window.BrainFigure, N = window.TextbookNeuronFigure;
 
   /* 3 · Type */
   var TEXT = { name: TYPE.slideBody.size, label: TYPE.slideDetail.size };
@@ -24,15 +25,16 @@
   var LENS = { cx: 560, cy: 210, r: 3.25 * K };
   var ZOOM = B.scaled({ x: 89.2, y: 25, r: 20.25 });
   var SOMA = B.scaled({ r: 1.6 });
-  var DENDRITE = { stem: 1.05 * K, twig: 1.45 * K, spread: 70 };
-  var TERMINAL = { len: 1.2 * K, spread: 30, knob: 0.55 * K, gap: 1.1 * K };
+  var REACH = 3.9 * K;
+  /* `gap`: from a synapse's bouton to the dendrite tip it sits by. */
+  var TERMINAL = { knob: 0.65 * K, gap: 0.8 * K };
   var CELLS = {
-    a: { x: -13.5, y: 0, split: { x: -8.5, y: 0 }, to: ['b', 'c'], dendrites: [180, 128, 232] },
-    b: { x: -1.35, y: -9.9, to: ['d'], dendrites: [215, 268] },
-    c: { x: -1.35, y: 9.9,  to: ['d'], dendrites: [145, 92] },
-    d: { x: 10.8, y: 0,  out: { x: 16.6, y: 0 }, dendrites: [] },
-    e: { x: 4.5, y: -15.3, to: ['d'], dendrites: [200, 250] },
-    f: { x: 4.5, y: 15.3,  to: ['d'], dendrites: [160, 110] }
+    a: { x: -13.5, y: 0, split: { x: -8.5, y: 0 }, to: ['b', 'c'] },
+    b: { x: -1.35, y: -9.9, to: ['d'] },
+    c: { x: -1.35, y: 9.9,  to: ['d'] },
+    d: { x: 10.8, y: 0,  out: { x: 16.6, y: 0 } },
+    e: { x: 4.5, y: -15.3, to: ['d'] },
+    f: { x: 4.5, y: 15.3,  to: ['d'] }
   };
   var PULSE = { r: 0.8 * K, glow: 1.7 * K, ring: 2.2 };
   var NAME = { y: TEXT.name };
@@ -44,7 +46,7 @@
               hold: 3.6, fire: 3.8, speed: 20 * K, cross: 0.3, flash: 0.5, ring: 0.6, end: 6.4 };
   var COPY = {
     name:    'Neurons',
-    signals: [{ t: 'Signals', cls: 'fig-accent-primary' }, { t: ' → cell to cell' }],
+    signals: [{ t: 'Cells → pass ' }, { t: 'signals', cls: 'fig-accent-primary' }, { t: ' on' }],
     ariaLabel: 'A brain seen from the side, with a lens on its surface. The lens opens into a '
       + 'close-up: separate nerve cells, each ending just short of the next. One cell fires, '
       + 'and an electrical pulse runs along its fibre, splits, and fires the cells it reaches.'
@@ -58,28 +60,45 @@
   function GEO() {
     if (_geo) return _geo;
     var lens = B.at(LENS);
-    var reach = SOMA.r + DENDRITE.stem + DENDRITE.twig * Math.cos(DENDRITE.spread / 2 * Math.PI / 180);
     var keys = Object.keys(CELLS), cells = {};
     keys.forEach(function (k, i) {
       var c = CELLS[k];
-      cells[k] = { key: k, x: ZOOM.x + c.x * K, y: ZOOM.y + c.y * K, appear: ACT.cells.start + i * ACT.cells.each,
-                   fire: i ? Infinity : ACT.fire, dirs: c.dendrites.map(deg), branches: [] };
+      cells[k] = { key: k, seed: i + 1, x: ZOOM.x + c.x * K, y: ZOOM.y + c.y * K, appear: ACT.cells.start + i * ACT.cells.each,
+                   fire: i ? Infinity : ACT.fire, branches: [] };
     });
-    keys.forEach(function (k) {
-      var c = CELLS[k], s = cells[k];
+    function layout(k) {
+      var c = CELLS[k];
       var fork = c.split && { x: ZOOM.x + c.split.x * K, y: ZOOM.y + c.split.y * K };
       var ends = (c.to || []).map(function (tk) { return { target: cells[tk] }; });
       if (c.out) ends.push({ point: { x: ZOOM.x + c.out.x * K, y: ZOOM.y + c.out.y * K } });
-      ends.forEach(function (e) {
-        var from = fork || s, aim = e.target || e.point, u = unit(from, aim);
-        var end = e.target ? along(aim, u, -(reach + TERMINAL.gap + TERMINAL.len)) : aim;
-        var first = unit(s, fork || end), pts = [along(s, first, SOMA.r)];
+      return { fork: fork, ends: ends };
+    }
+    /* The ways the axon leaves each cell, which its dendrites keep clear of. */
+    keys.forEach(function (k) {
+      var s = cells[k], l = layout(k);
+      s.exits = l.ends.map(function (e) {
+        var u = unit(s, l.fork || e.target || e.point);
+        return Math.atan2(u.y, u.x) * 180 / Math.PI;
+      });
+    });
+    keys.forEach(function (k) {
+      var s = cells[k], fork = layout(k).fork, ends = layout(k).ends;
+      var roots = N.roots({ seed: s.seed, x: s.x, y: s.y, reach: REACH, exits: s.exits });
+      ends.forEach(function (e, n) {
+        var from = fork || s, aim = e.target || e.point, u = unit(from, aim), end = aim;
+        if (e.target) {
+          /* The dendrite tip that faces the axon, and the bouton just off it. */
+          var tip = N.tips({ seed: e.target.seed, x: e.target.x, y: e.target.y, reach: REACH, exits: e.target.exits })
+            .reduce(function (a, b) { return Math.hypot(a.x - from.x, a.y - from.y) < Math.hypot(b.x - from.x, b.y - from.y) ? a : b; });
+          end = along(tip, unit(e.target, tip), TERMINAL.gap);
+          u = unit(from, end);
+        }
+        var pts = [roots[n]];
         if (fork) pts.push(fork);
         pts.push(end);
         var b = { pts: pts, lens: lengths(pts), u: u, target: e.target };
         b.length = b.lens[b.lens.length - 1];
         s.branches.push(b);
-        if (e.target) e.target.dirs.push({ x: -u.x, y: -u.y });
       });
     });
     keys.forEach(function (k) {
@@ -137,26 +156,17 @@
   }
 
   function cell(fig, s, t) {
-    var fired = t >= s.fire, active = fired && t < s.quiet, hue = active ? COLOR.signal : COLOR.line;
-    var line = { fill: 'none', stroke: hue, width: LINE.outline };
-    s.dirs.forEach(function (u) {
-      var fork = along(s, u, SOMA.r + DENDRITE.stem);
-      [-1, 1].forEach(function (side) {
-        fig.path(polyline([along(s, u, SOMA.r), fork, along(fork, turn(u, side * DENDRITE.spread / 2), DENDRITE.twig)]), line);
-      });
-    });
+    var fired = t >= s.fire, active = fired && t < s.quiet;
     s.branches.forEach(function (b) {
       var run = (t - s.fire) * ACT.speed, done = active && run >= b.length;
       fig.path(polyline(b.pts), { fill: 'none', stroke: done ? COLOR.signal : COLOR.line, width: LINE.outline });
       if (active && !done) fig.path(polyline(upTo(b, run)), { fill: 'none', stroke: COLOR.signal, width: LINE.outline });
       var end = b.pts[b.pts.length - 1], paint = done ? COLOR.signal : COLOR.line;
-      [-1, 0, 1].forEach(function (side) {
-        var tip = along(end, turn(b.u, side * TERMINAL.spread), TERMINAL.len);
-        fig.path(polyline([end, tip]), { fill: 'none', stroke: paint, width: LINE.outline });
-        fig.circle(tip.x, tip.y, TERMINAL.knob, { fill: paint });
-      });
+      fig.circle(end.x, end.y, TERMINAL.knob, { fill: paint });
     });
-    fig.circle(s.x, s.y, SOMA.r, { fill: active ? COLOR.fired : COLOR.body, stroke: hue, width: LINE.outline });
+    N.cell(fig, { seed: s.seed, x: s.x, y: s.y, reach: REACH, exits: s.exits,
+      width: LINE.detail, level: active ? 1 : 0,
+      rest: { body: COLOR.line, edge: COLOR.line }, fired: { body: COLOR.signal, edge: COLOR.signal } });
     if (fired) {
       var since = t - s.fire, flash = 1 - clamp(since / ACT.flash), ring = clamp(since / ACT.ring);
       if (flash > 0) fig.circle(s.x, s.y, SOMA.r, { fill: COLOR.signal, opacity: r(flash) });

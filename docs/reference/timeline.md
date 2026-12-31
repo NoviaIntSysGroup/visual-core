@@ -15,7 +15,8 @@ about twelve; split a longer one.
 ```
 
 Labels stand above and below the line in turn. The timeline appears on one press with its first
-entry, then each entry on its own.
+entry, then each entry on its own. Write every `story` to fill three lines: about 70 characters
+with three entries on the slide.
 
 ## Entries
 
@@ -27,6 +28,7 @@ entry, then each entry on its own.
 | `src`, `alt`, `height` | a picture, 64 pt tall without `height` |
 | `module` | a figure instead of a picture |
 | `opposite` | a second figure, on the other side of the line |
+| `story` | a sentence on the other side of the line, with `side` set; not with `opposite` |
 | `branch` | the branch it is on, by position from 0 |
 | `outcome` | `true` on the last entry: a framed card that the line ends in |
 
@@ -47,6 +49,9 @@ Each entry has an equal slot: the slide's 912 pt divided by the number of slots,
 200 pt at most. Entries side by side on two branches share a slot. A figure is enlarged 1.5
 times, so draw it no wider than its slot ÷ 1.5. With `cards`, take off 16 pt first: at most
 `cm(4.3)` in a full slot. It has no `maxHeight`; to change its size, change the figure.
+
+With `cards`, a picture (`src`) is not held to 200 pt: with three entries it can be about
+250 pt wide. Set its size with `height`.
 
 With `opposite`, set `side`, and draw both figures to one width: what each entry was above the
 line, say, and what it could do below.

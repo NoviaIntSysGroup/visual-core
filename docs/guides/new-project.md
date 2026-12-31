@@ -38,37 +38,26 @@ Run from the new project's folder. If `core/` exists, start at step 2.
    git subtree add --prefix=core https://github.com/NoviaIntSysGroup/visual-core.git main --squash
    ```
 
-2. **Copy the guardrails,** before anything else, unless `.claude/settings.json` already
-   exists. Claude Code reads settings only from the folder it starts in, so `core/.claude/` has
-   no effect on its own. On Windows it must run inside WSL2; on native Windows these settings
-   make it exit at startup.
-
-   ```bash
-   mkdir -p .claude
-   cp -r core/.claude/. .claude/
-   cp core/example/.claude/launch.json .claude/
-   ```
-
-3. **Copy the skeleton.** Copy `core/example/index.html` to `index.html` and `core/.gitignore`
+2. **Copy the skeleton.** Copy `core/example/index.html` to `index.html` and `core/.gitignore`
    to `.gitignore`. From `core/example/visuals/`, copy only `brand.css`, `image-prompt.md`, and
    `assets/logo.svg`, to the same places under `visuals/`. Create `decks/` and `figures/`.
-4. **Fix the landing page.** The example's page is the template; its look stays in
+3. **Fix the landing page.** The example's page is the template; its look stays in
    `core/landing/`, so core updates restyle it. In `index.html`:
    - Change `../theme/` to `core/theme/` and `../landing/` to `core/landing/`.
    - Replace the title, description, logo, hero and about copy, and footer.
    - Remove the example cards, but keep both panels, even when empty.
    - Point the hero's button and preview at the main deck; until there is one, remove both.
    - Public repo: uncomment the GitHub link in the top bar and fill it in. Otherwise delete it.
-5. **Fill in the visuals.**
+4. **Fill in the visuals.**
    - `visuals/brand.css`: the raw `--color-*` palette, then the semantic overrides (tokens are
      in `core/theme/theme.css`). An empty file keeps the neutral defaults.
    - `visuals/image-prompt.md`: the title, and every `<…>` except the SCENE and
      `<focal object>`, with hexes from `brand.css`. Delete the paragraph about copying this
      file.
    - `visuals/assets/logo.svg`: replace the placeholder.
-6. **Write `AGENTS.md`** from the template below.
-7. **Write the README:** what the project is, then the quick start (clone, open `index.html`).
-8. **Add the first deck or figure,** if wanted. See *The Deck's File* in
+5. **Write `AGENTS.md`** from the template below.
+6. **Write the README:** what the project is, then the quick start (clone, open `index.html`).
+7. **Add the first deck or figure,** if wanted. See *The Deck's File* in
    `core/docs/guides/slides.md` and *Create The Files* in `core/docs/guides/figures.md`.
 
 The `AGENTS.md` template, with every `<…>` filled in:
@@ -92,9 +81,9 @@ is true of this project alone.
 
 ## Bring in a deck from another project
 
-Copy, then let the two versions diverge; a fix in one does not reach the other. The guardrails
-block reads outside the project, so ask the user to add the other project's folder to the
-session, or to copy the files in themselves.
+Copy, then let the two versions diverge; a fix in one does not reach the other. If you cannot
+read the other project's folder, ask the user to add it to the session, or to copy the files in
+themselves.
 
 1. **The deck:** the whole `decks/<name>/` folder.
 2. **Its figures:** every `figures/<name>/` the deck's `index.html` links, and any figure those
@@ -122,7 +111,5 @@ Before reporting the project ready:
    that did not load. The showcase's Missing Media slide links missing files on purpose; drop it
    from a copied deck.
 4. The deck's `storageKey` differs from the project it came from.
-5. `.claude/` holds every file in `core/.claude/`, unchanged except `launch.json`, which
-   matches `core/example/.claude/launch.json`.
 
 Opening the pages is the user's step (rule 8): tell them to double-click `index.html`.

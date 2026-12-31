@@ -48,7 +48,8 @@
   function checkScale(stage, mod) {
     var svg = stage.querySelector('.figure-import-host svg');
     var name = stage.getAttribute('data-module');
-    if (!CHECK || !svg) return;
+    /* The overview shrinks slides by a transform that getScale() leaves out. */
+    if (!CHECK || !svg || window.Reveal.isOverview()) return;
     /* Reveal scales the canvas with a transform; a slide not on screen measures 0. */
     var shown = svg.getBoundingClientRect().width / window.Reveal.getScale();
     if (!shown) return;
@@ -92,7 +93,7 @@
       el.className = 'chrome-status';
       chrome.insertBefore(el, chrome.firstChild);
     }
-    el.textContent = names.length + (names.length === 1 ? ' figure' : ' figures') + what;
+    el.textContent = (names.length === 1 ? names[0] : names.length + ' figures') + what;
     el.title = names.map(function (n) { return notes[n]; }).join('\n');
   }
 
@@ -123,6 +124,20 @@
       function () { return Number(stage.getAttribute('data-step') || 0); },
       function () { return targetStep(stage, mod); },
       function (i) { draw(stage, i); }, reportSlow(name));
+  }
+
+  // Jumps the current slide's playing figures to their stops; false when none was playing
+  function finish() {
+    var stages = window.Reveal.getCurrentSlide().querySelectorAll('.figure-import'), found = false;
+    for (var i = 0; i < stages.length; i++) {
+      var stage = stages[i];
+      if (!(stage.walk && stage.walk.on)) continue;
+      var target = targetStep(stage, moduleFor(stage.getAttribute('data-module')));
+      if (target <= Number(stage.getAttribute('data-step'))) continue;
+      draw(stage, target);
+      found = true;
+    }
+    return found;
   }
 
   var PENDING = {}, DONE = {};
@@ -170,5 +185,5 @@
     document.addEventListener('presentingchange', function () { setTimeout(updateAll, 0); });
   }
 
-  window.FigureImport = { render: render, presses: presses };
+  window.FigureImport = { render: render, presses: presses, finish: finish };
 })();

@@ -188,10 +188,10 @@
       o = o || {};
       var cls = 'figure' + (M.className ? ' ' + M.className : '');
       var focus = opts.focus, focused = focus && M === focus.part;
-      var step = focused ? focus.step : o.step;
+      var step = focused ? focus.step : o.step != null ? o.step : Math.max(0, (M.steps || 1) - 1);
       return fade(focus && !focused && focus.parts.indexOf(M) >= 0 ? FADED : 1, function () {
         nest({ x: o.x, y: o.y, scale: o.scale, cls: cls }, function (f) {
-          if (step != null) M.draw(f, step); else M.draw(f);
+          M.draw(f, step);
           f.debugFrame(M.width, M.height, 'nest');
         });
       });
@@ -459,6 +459,20 @@
     };
   }
 
+  // Chrome shows only 30 frames a second while it saves battery
+  function checkSpeed(ms, shown, steps, slow) {
+    if (steps - shown <= 2 || shown * 10 >= steps * 9) return;
+    var gaps = [], last = 0;
+    requestAnimationFrame(function tick(now) {
+      if (last) gaps.push(now - last);
+      last = now;
+      if (gaps.length < 11) return requestAnimationFrame(tick);
+      var idle = gaps.sort(function (a, b) { return a - b; })[5];
+      var room = Math.round(steps * Math.min(1, ms / idle));
+      if (room - shown > 2 && shown * 10 < room * 9) slow(room - shown, room);
+    });
+  }
+
   function play(ms, at, target, show, slow) {
     var run = { on: true }, start = null, from = 0, shown = 0, dropped = 0;
     // requestAnimationFrame pauses in a hidden tab
@@ -470,7 +484,7 @@
       if (goal <= current) {
         run.on = false;
         document.removeEventListener('visibilitychange', resync);
-        if (slow && dropped > 2 && dropped * 10 > shown + dropped) slow(dropped, shown + dropped);
+        if (slow) checkSpeed(ms, shown, shown + dropped, slow);
         return;
       }
       if (start === null) { start = now; from = current; }
@@ -506,6 +520,7 @@
       steps: frame[list.length - 1] + 1,
       holds: frame.slice(0, -1),
       autoplay: 1000 / FPS,
+      ends: start,
       at: function (step) {
         var i = 1;
         while (i < list.length - 1 && step >= frame[i]) i++;
@@ -669,7 +684,10 @@
               function () { return target; }, goToStep, slowStatus);
           }
         };
-        btnHoldNext.addEventListener('click', function () { walkTo(nextHold()); });
+        btnHoldNext.addEventListener('click', function () {
+          if (walk && walk.on && target > currentStep) return goToStep(target);
+          walkTo(nextHold());
+        });
         btnHoldBack.addEventListener('click', function () { walkTo(previousHold()); });
         slider.addEventListener('input', function () { jumpTo(Number(slider.value)); });
       }

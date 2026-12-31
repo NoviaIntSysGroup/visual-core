@@ -345,7 +345,7 @@
     parts: PARTS,
     draw: function (fig) {
       PARTS.forEach(function (M, i) {
-        fig.nestModule(M, { x: i * (PAGE.w + PAGE.gap), y: 0, step: M.steps - 1 });
+        fig.nestModule(M, { x: i * (PAGE.w + PAGE.gap), y: 0 });
       });
     }
   };

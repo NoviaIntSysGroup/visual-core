@@ -25,7 +25,7 @@
 }
 
 /* Positioned and later in DOM order, the content paints over the wash with no z-index. */
-.deck-wash-host > *:not(.deck-wash) {
+.deck-wash ~ * {
   position: relative;
 }
 

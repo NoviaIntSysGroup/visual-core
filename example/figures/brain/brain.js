@@ -1,7 +1,7 @@
 /* Brain — figure module.
    A left hemisphere seen from the side, facing left, 38 pt tall. The art is Mysid's
    public-domain "Brain diagram without text" (Gray's Anatomy fig. 728), on Commons. A figure
-   nests it with `fig.nestModule`, places marks with `BrainFigure.at({ cx, cy })` in source
+   nests it with `fig.nestModule`, or `BrainFigure.tinted(fills)` to colour its lobes, places marks with `BrainFigure.at({ cx, cy })` in source
    units (named spots are in `BrainFigure.landmarks`), and sizes marks authored for a brain
    `markedAt` tall with `BrainFigure.scaled`. */
 (function () {
@@ -121,11 +121,19 @@
     return out;
   }
 
-  function draw(fig) {
+  function draw(fig) { paint(fig, [], 1); }
+
+  /* This figure with a fill of its own for each lobe, in the order of `ART.lobes`. Given the `scale`
+     it is nested at, its lines keep their width instead of growing with it. */
+  function tinted(fills, scale) {
+    return Object.assign({}, window.BrainFigure, { draw: function (fig) { paint(fig, fills, scale || 1); } });
+  }
+
+  function paint(fig, fills, scale) {
     /* The nest's scale also scales stroke widths, so they are divided back by it. */
-    function w(token) { return 'calc(' + token + ' / ' + r(S * 10000) / 10000 + ')'; }
+    function w(token) { return 'calc(' + token + ' / ' + r(S * scale * 10000) / 10000 + ')'; }
     fig.nest({ x: -ART_BOX.x * S, y: -ART_BOX.y * S, scale: S }, function (f) {
-      ART.lobes.forEach(function (d) { f.path(d, { fill: COLOR.body }); });
+      ART.lobes.forEach(function (d, i) { f.path(d, { fill: fills[i] || COLOR.body }); });
       ART.hind.forEach(function (d) { f.path(d, { fill: COLOR.body, stroke: COLOR.line, width: w(LINE.outline) }); });
       ART.gyri.concat(ART.folia).forEach(function (d) {
         f.path(d, { fill: 'none', stroke: COLOR.quiet, width: w(LINE.detail) });
@@ -139,7 +147,7 @@
   window.BrainFigure = {
     width: ART_BOX.w * S, height: PAGE.h,
     title: 'Brain', name: 'brain', className: 'brain-fig',
-    ariaLabel: COPY.ariaLabel, draw: draw,
+    ariaLabel: COPY.ariaLabel, draw: draw, tinted: tinted,
     at: at, landmarks: LANDMARK, scale: MARK, scaled: scaled
   };
 })();

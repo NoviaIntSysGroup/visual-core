@@ -1,5 +1,16 @@
 # Images And Export
 
+## Vector Art In A Figure
+
+`bun run core/tools/svg-art.js <file.svg>` turns an SVG into path data to keep in the figure's
+module and draw with `fig.path`. It crops and scales the art, can turn (`--rotate`) or mirror
+(`--flip`) it, groups the paths by class or fill, so that each group takes a theme token, and
+gives the `ink` area that sizes a set equally; the file's header has the details. PhyloPic
+(phylopic.org) has public-domain silhouettes of species. Credit the source in the module header.
+
+To change one part of borrowed art, keep its outline whole, deform only that part, and show the
+user the options beside the original.
+
 ## Photos And Logos In A Figure
 
 Use an image only for what cannot be drawn: a photograph, or a logo that exists only as a

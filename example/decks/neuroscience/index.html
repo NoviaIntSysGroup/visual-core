@@ -1,0 +1,710 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>From Neurons to Experience</title>
+
+  <!-- The core. A project writes ../../core/deck-kit/load.js: the example sits one level deeper. -->
+  <script src="../../../deck-kit/load.js"></script>
+
+  <script src="../../figures/brain/brain.js"></script>
+  <script src="../../figures/galen/galen.js"></script>
+  <script src="../../figures/galvani/galvani.js"></script>
+  <script src="../../figures/action-potential/action-potential.js"></script>
+  <script src="../../figures/salted-fish/salted-fish.js"></script>
+  <script src="../../figures/broca-wernicke/broca-wernicke.js"></script>
+  <script src="../../figures/textbook-neuron/art.js"></script>
+  <script src="../../figures/textbook-neuron/textbook-neuron.js"></script>
+  <script src="../../figures/neuron-zoom/neuron-zoom.js"></script>
+  <script src="../../figures/penfield/penfield.js"></script>
+  <script src="../../figures/brain-scanners/brain-scanners.js"></script>
+  <script src="../../figures/narrowing/mammals.js"></script>
+  <script src="../../figures/narrowing/narrowing.js"></script>
+  <script src="../../figures/big-question/big-question.js"></script>
+  <script src="../../figures/experiment/experiment.js"></script>
+  <script src="../../figures/single-photon/single-photon.js"></script>
+  <script src="../../figures/readiness/readiness.js"></script>
+
+  <link rel="stylesheet" href="../../visuals/apps/water-maze.css">
+  <script src="../../visuals/apps/water-maze.js"></script>
+</head>
+<body>
+
+<div class="reveal">
+  <div class="slides" id="slides-root">
+  </div>
+</div>
+
+<script>
+/* === SLIDES:START (edited by the inline editor — do not remove these markers) === */
+const SLIDES = [
+  {
+    "layout": "hero",
+    "background": "WaterMaze",
+    "seed": "neuroscience",
+    "badges": [
+      "Example",
+      "Neuroscience",
+      "TODAY"
+    ],
+    "title": "From Neurons to Experience",
+    "subtitle": "What a mouse in the dark can tell us about how the brain sees.",
+    "byline": "Click an arm of the maze to move the light there",
+    "work": [
+      "Your brain has roughly 86 billion neurons.",
+      "Somehow, their activity creates all you experience."
+    ]
+  },
+  {
+    "layout": "toc",
+    "title": "What We'll Cover",
+    "highlight": "The Brain and Experience",
+    "fragments": true,
+    "items": [
+      {
+        "title": "The Brain and Experience",
+        "text": "What it controls, how it signals, and why we look for experience there."
+      },
+      {
+        "title": "A Question Small Enough to Test",
+        "text": "Take one experience, seeing, and narrow it down."
+      },
+      {
+        "title": "An Experiment With Mice",
+        "text": "Weaken one signal, and see what the cells and the mouse lose."
+      },
+      {
+        "title": "Beyond the Experiment",
+        "text": "What it may lead to, and where it fits."
+      }
+    ]
+  },
+  {
+    "layout": "columns",
+    "title": "The Brain Runs the Body",
+    "lead": "We can't see what others feel, but we can see what their brain controls.",
+    "columns": [],
+    "timeline": {
+      "cards": true,
+      "side": "above",
+      "from": "edge",
+      "to": "edge",
+      "items": [
+        {
+          "date": "2nd century",
+          "module": "GalenFigure",
+          "story": "Galen silenced a pig with one cut: brain, not heart, ran its voice."
+        },
+        {
+          "date": "1780s",
+          "story": "Galvani used electricity to make the legs of a dead frog twitch.",
+          "module": "GalvaniFigure"
+        },
+        {
+          "date": "1850s–60s",
+          "story": "Helmholtz timed the nerve signal; Bernstein traced its brief spike.",
+          "module": "NerveImpulseFigure"
+        }
+      ]
+    },
+    "closing": "So the brain runs the body, using electrical signals in nerves.<br><b>But is it also where seeing and feeling happen?</b>"
+  },
+  {
+    "layout": "columns",
+    "below": true,
+    "title": "Why Does Salted Fish Twitch?",
+    "lead": "Galvani's frog was dead, yet its legs kicked. You can see something similar in the kitchen: sprinkle salt on very fresh fish, and the flesh may start to move.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "SaltedFishFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "Nerve and muscle cells fire in the same way. Galvani used electricity, you used salt:<br><b>both set off spikes in cells that are still alive.</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "Is Experience in the Brain Too?",
+    "lead": "It seems so: tamper with the brain, and speech, feeling and memory change.",
+    "columns": [],
+    "timeline": {
+      "cards": true,
+      "side": "above",
+      "from": "edge",
+      "to": "edge",
+      "items": [
+        {
+          "date": "1860s–70s",
+          "story": "Broca and Wernicke tied lost language to damage in particular places.",
+          "module": "BrocaWernickeFigure"
+        },
+        {
+          "date": "1890s",
+          "story": "Cajal showed the brain is made of separate cells that pass signals.",
+          "module": "NeuronZoomFigure"
+        },
+        {
+          "date": "1930s–50s",
+          "story": "Penfield's current made awake patients move, feel, even remember.",
+          "module": "PenfieldFigure"
+        }
+      ]
+    },
+    "closing": "So today's working assumption:<br><b>your experiences come from the electrical activity of your neurons.</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "The Big Question",
+    "lead": "Your brain holds roughly 86 billion neurons, talking in <span class=\"deck-accent-primary\">electrical signals</span>.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "BigQuestionFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "<b>So what connects these <span class=\"deck-accent-primary\">signals</span> to what you <span class=\"deck-accent-secondary\">experience</span>?</b>"
+  },
+  {
+    "layout": "columns",
+    "below": true,
+    "title": "How Can We Measure Brain Activity?",
+    "lead": "If experience is electrical activity, we need ways to record it.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "BrainScannersFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "No method sees everything: each trades detail in space, detail in time, or ease of use."
+  },
+  {
+    "layout": "toc",
+    "highlight": "A Question Small Enough to Test"
+  },
+  {
+    "layout": "columns",
+    "title": "Make the Question Smaller",
+    "lead": "The big question is too big to take on whole, so take one <span class=\"deck-accent-secondary\">experience</span>: seeing. All you see leaves your eyes as electrical <span class=\"deck-accent-primary\">spikes</span>.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowSeeingFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "So ask: how do the neurons in your eye tell your brain there is a tree?<br>Even that is hard: <b>a million</b> RGCs per eye report to your brain at once."
+  },
+  {
+    "layout": "columns",
+    "below": true,
+    "title": "A Finland-Swedish Nobel Prize",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "title",
+            "text": "Ragnar Granit (1900–1991)"
+          },
+          {
+            "type": "subhead",
+            "text": "A Family From Korpo"
+          },
+          {
+            "type": "text",
+            "text": "He grew up near Helsinki, in a Swedish-speaking family of seafarers from the island of Korpo, where he is buried."
+          },
+          {
+            "type": "subhead",
+            "text": "The Prize-Winning Work, Done in Helsinki"
+          },
+          {
+            "type": "text",
+            "text": "With a tiny electrode, the first of its kind, he recorded signals from the retina, and showed that its nerve fibres respond differently to different colours of light."
+          },
+          {
+            "type": "subhead",
+            "text": "To Stockholm in 1940"
+          },
+          {
+            "type": "text",
+            "text": "After serving as an island doctor in the Winter War, he had tickets to Harvard, but chose Karolinska Institutet instead."
+          },
+          {
+            "type": "source",
+            "text": "Ragnar Granit Society, rgs.fi · nobelprize.org/prizes/medicine/1967/granit/biographical"
+          }
+        ]
+      },
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "title",
+            "text": "The 1967 Prize"
+          },
+          {
+            "type": "image",
+            "columns": 3,
+            "cellWidth": 120,
+            "cellHeight": 170,
+            "items": [
+              {
+                "src": "https://www.nobelprize.org/images/granit-13196-portrait-medium.jpg",
+                "alt": "Portrait of Ragnar Granit",
+                "caption": "Ragnar Granit"
+              },
+              {
+                "src": "https://www.nobelprize.org/images/hartline-13197-portrait-medium.jpg",
+                "alt": "Portrait of Haldan Keffer Hartline",
+                "caption": "H. Keffer Hartline"
+              },
+              {
+                "src": "https://www.nobelprize.org/images/wald-13198-portrait-medium.jpg",
+                "alt": "Portrait of George Wald",
+                "caption": "George Wald"
+              }
+            ]
+          },
+          {
+            "type": "quote",
+            "text": "for their discoveries concerning the primary physiological and chemical visual processes in the eye"
+          },
+          {
+            "type": "source",
+            "text": "nobelprize.org/prizes/medicine/1967/summary · Photos: Nobel Foundation archive (Wilma Björling, Rockefeller University)"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layout": "columns",
+    "title": "Look at One Patch of the View",
+    "lead": "Must we follow all million? Luckily not: you see a tree as a tree wherever its light lands on the retina, because, in broad strokes, the same circuits repeat across it.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowPatchFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "So study one patch. Even that is tricky: it holds <b>many types</b> of RGCs, each answering in its own way,<br>and which types there are, and what they do, can differ between animals."
+  },
+  {
+    "layout": "columns",
+    "title": "Simplify Even Further: Turn Off the Light",
+    "lead": "Too many types? In near darkness, signals cross the retina along one well-studied route, the rod bipolar pathway, and only the most light-sensitive RGC types respond.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowNightFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "Mammals share this circuit: ON cells fire when there is light, OFF cells when there is none.<br><b>In near darkness, how does a patch of retina tell your brain what it sees?</b>"
+  },
+  {
+    "layout": "columns",
+    "below": true,
+    "title": "How Few Photons Can You See?",
+    "lead": "Once light turned out to come in packets, people wondered how few of them it takes to see. The answer led to a prediction about the rods in your eye.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "SinglePhotonFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "So one photon is enough for a rod: <b>light does not come any fainter.</b>"
+  },
+  {
+    "layout": "toc",
+    "highlight": "An Experiment With Mice"
+  },
+  {
+    "layout": "columns",
+    "title": "Weaken One Signal and See What Changes",
+    "lead": "A faint light in the dark makes ON cells fire and OFF cells fall silent. Does the brain read only ON, only OFF, or both? Weaken one, and see what goes unnoticed.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "NarrowTargetFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "Mice share this circuit, and can be bred with a defect that mostly weakens ON cells.<br><b>Compared with normal mice, what do the cells and the mouse lose?</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "What the Defect Did to the Retina",
+    "lead": "The retina is taken out of a dead mouse's eye and kept alive in a microscope, where patch clamp records one RGC at a time. How much light does each need?",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "RetinaResultFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "OFF cells now need 3 times as much light, but ON cells <b>10 times</b>.<br><b>So which of them does the mouse follow?</b>"
+  },
+  {
+    "layout": "columns",
+    "below": true,
+    "title": "How Do You Find the Right RGC?",
+    "lead": "Over 40 types lie side by side in the retina, and we need two of them. Two clues give them away: the size of the cell body, and the answer to light.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "RetinaSetupFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "You could never do this to a living person, <b>so we ask the question in mice</b>."
+  },
+  {
+    "layout": "columns",
+    "title": "What the Defect Did to the Mouse's Vision",
+    "lead": "You can ask people if they saw a faint light, but how do you ask a mouse? Mice can swim but dislike it, so they can learn to follow a light out of a dark water maze.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "BehaviourResultFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "By reading its OFF cells the mouse could have done better, yet it did only as well as its ON cells:<br><b>the brain seems hardwired to see light only as spikes from ON cells.</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "Is It Fair to Compare a Dish With a Mouse?",
+    "lead": "What if mice with the defect just swim differently? Or does a retina in a dish work differently than one in an eye? We can test this by modeling what the retina tells the brain.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "ModelMatchFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "Same swim, so the swimming can't explain it. Normal mice match, so the dish is a fair stand-in.<br><b>What remains is the reading: the mouse relies on its ON cells.</b>"
+  },
+  {
+    "layout": "toc",
+    "highlight": "Beyond the Experiment"
+  },
+  {
+    "layout": "columns",
+    "title": "What Does the Research Lead To?",
+    "lead": "Nobody knows yet: this is basic research, done to understand how something works. From a discovery to a product there are nine levels, and often many years.",
+    "columns": [
+      {
+        "fragment": false,
+        "blocks": [
+          {
+            "type": "figure",
+            "module": "ReadinessFigure",
+            "maxHeight": 300
+          }
+        ]
+      }
+    ],
+    "closing": "Nearest is probably medicine: the retina is so sensitive that even a small fault makes it see worse.<br><b>Knowing how the brain reads it could help find eye disease earlier.</b>"
+  },
+  {
+    "layout": "columns",
+    "title": "Part of a Bigger Picture",
+    "lead": "One study answers one question. The next ones test how far the answer reaches.",
+    "columns": [],
+    "timeline": {
+      "cards": true,
+      "side": "above",
+      "from": "edge",
+      "to": "edge",
+      "items": [
+        {
+          "date": "2019",
+          "src": "../../visuals/assets/images/smeds-2019.png",
+          "alt": "The top of the paper by Smeds et al. in Neuron",
+          "height": 104,
+          "story": "Mice notice the faintest flashes of <b>light</b> through their ON cells."
+        },
+        {
+          "date": "2022",
+          "src": "../../visuals/assets/images/westo-2022.png",
+          "alt": "The top of the paper by Westö et al. in Current Biology",
+          "height": 104,
+          "story": "Mice notice the faintest <b>shadows</b> through their OFF cells instead."
+        },
+        {
+          "date": "2024",
+          "src": "../../visuals/assets/images/kilpelainen-2024.png",
+          "alt": "The top of the paper by Kilpeläinen et al. in Nature Communications",
+          "height": 104,
+          "story": "Humans, too, rely on their ON cells to see the faintest flashes of light."
+        }
+      ]
+    },
+    "closing": "So neither pathway is wasted: each reports its own kind of change."
+  },
+  {
+    "layout": "columns",
+    "title": "The Lab Behind the Studies",
+    "fragments": false,
+    "lead": "All three studies come from the Ala-Laurila Lab, one group with a home at two universities.",
+    "columns": [
+      {
+        "blocks": [
+          {
+            "type": "title",
+            "text": "University of Helsinki"
+          },
+          {
+            "type": "image",
+            "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/fd/Viikki_Campus_Biokeskus.jpg/960px-Viikki_Campus_Biokeskus.jpg",
+            "alt": "The glass-fronted Biocenter on the Viikki campus",
+            "cellWidth": 276,
+            "cellHeight": 196,
+            "fit": "cover"
+          },
+          {
+            "type": "text",
+            "text": "Its home in neurobiology, on the Viikki campus in Helsinki."
+          }
+        ]
+      },
+      {
+        "blocks": [
+          {
+            "type": "title",
+            "text": "The Ala-Laurila Lab"
+          },
+          {
+            "type": "image",
+            "src": "https://ala-laurila.biosci.helsinki.fi/content/images/members/group/2020_group_photo.png",
+            "alt": "The members of the lab in 2020, outdoors by the sea",
+            "cellWidth": 276,
+            "cellHeight": 196,
+            "fit": "cover"
+          },
+          {
+            "type": "text",
+            "text": "Led by Professor Petri Ala-Laurila, here with the group in 2020."
+          },
+          {
+            "type": "source",
+            "text": "Photos: <a href=\"https://commons.wikimedia.org/wiki/File:Viikki_Campus_Biokeskus.jpg\">Tiia Monto</a>, <a href=\"https://commons.wikimedia.org/wiki/File:Aalto_University_Undergraduate_Centre,_Otaniemi,_Espoo_(January_2020).jpg\">Markus Säynevirta</a> (CC BY-SA 4.0) · <a href=\"https://ala-laurila.biosci.helsinki.fi\">Ala-Laurila Lab</a>"
+          }
+        ]
+      },
+      {
+        "blocks": [
+          {
+            "type": "title",
+            "text": "Aalto University"
+          },
+          {
+            "type": "image",
+            "src": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/4a/Aalto_University_Undergraduate_Centre%2C_Otaniemi%2C_Espoo_%28January_2020%29.jpg/960px-Aalto_University_Undergraduate_Centre%2C_Otaniemi%2C_Espoo_%28January_2020%29.jpg",
+            "alt": "The red-brick main building of Aalto University, on a snowy square",
+            "cellWidth": 276,
+            "cellHeight": 196,
+            "fit": "cover"
+          },
+          {
+            "type": "text",
+            "text": "Its home in biophysics, on the Otaniemi campus in Espoo."
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "layout": "references",
+    "title": "References",
+    "groups": [
+      {
+        "title": "The Brain and Experience",
+        "items": [
+          {
+            "name": "Textbook: from Galvani to Penfield (2021)",
+            "title": "Kandel et al.: Principles of Neural Science",
+            "href": "https://www.mheducation.com/highered/mhp/product/principles-neural-science-sixth-edition.html"
+          },
+          {
+            "name": "A cut nerve silences a pig (2nd century)",
+            "title": "Wikipedia: Galen",
+            "href": "https://en.wikipedia.org/wiki/Galen"
+          },
+          {
+            "name": "The shape of a nerve impulse, recorded (1868)",
+            "title": "Carmeliet: From Bernstein's rheotome to Neher-Sakmann's patch electrode",
+            "href": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6316177/"
+          },
+          {
+            "name": "Fresh squid moves when salted (2011)",
+            "title": "Scientific American: Instant Zombie – Just Add Salt",
+            "href": "https://www.scientificamerican.com/blog/science-sushi/httpblogsscientificamericancomscience-sushi20110728instant-zombie-just-add-salt/"
+          }
+        ]
+      },
+      {
+        "title": "Seeing",
+        "items": [
+          {
+            "name": "How the retina is built (1998)",
+            "title": "Rodieck: The First Steps in Seeing",
+            "href": "https://openlibrary.org/works/OL1808327W"
+          },
+          {
+            "name": "Dozens of RGC types in the mouse (2016)",
+            "title": "Baden et al.: The functional diversity of retinal ganglion cells in the mouse",
+            "href": "https://doi.org/10.1038/nature16468"
+          },
+          {
+            "name": "Ragnar Granit's Nobel Prize (1967)",
+            "title": "The Nobel Prize in Physiology or Medicine 1967",
+            "href": "https://www.nobelprize.org/prizes/medicine/1967/summary/"
+          },
+          {
+            "name": "Ragnar Granit's life, from Korpo to Stockholm",
+            "title": "Malmivuo: Ragnar Granit (Ragnar Granit Society)",
+            "href": "https://www.rgs.fi/granit/graniten.htm"
+          },
+          {
+            "name": "Light comes in packets (1905)",
+            "title": "Wikipedia: Photoelectric effect",
+            "href": "https://en.wikipedia.org/wiki/Photoelectric_effect"
+          },
+          {
+            "name": "Lorentz's estimate of photons needed (2005)",
+            "title": "Field et al.: Retinal processing near absolute threshold",
+            "href": "https://doi.org/10.1146/annurev.physiol.67.031103.151256"
+          },
+          {
+            "name": "A few photons make a visible flash (1942)",
+            "title": "Hecht, Shlaer & Pirenne: Energy, quanta, and vision",
+            "href": "https://doi.org/10.1085/jgp.25.6.819"
+          },
+          {
+            "name": "A single photon makes a rod answer (1979)",
+            "title": "Baylor, Lamb & Yau: Responses of retinal rods to single photons",
+            "href": "https://pmc.ncbi.nlm.nih.gov/articles/PMC1281447/"
+          },
+          {
+            "name": "The night circuit mammals share is older than mammals (2024)",
+            "title": "Hellevik et al.: Ancient origin of the rod bipolar cell pathway in the vertebrate retina",
+            "href": "https://doi.org/10.1038/s41559-024-02404-w"
+          }
+        ]
+      },
+      {
+        "title": "Ala-Laurila Lab",
+        "items": [
+          {
+            "name": "Mice notice faint light through ON cells (2019)",
+            "title": "Smeds et al.: Paradoxical rules of spike train decoding revealed at the sensitivity limit of vision",
+            "href": "https://doi.org/10.1016/j.neuron.2019.08.005"
+          },
+          {
+            "name": "Mice notice faint shadows through OFF cells (2022)",
+            "title": "Westö et al.: Retinal OFF ganglion cells allow detection of quantal shadows at starlight",
+            "href": "https://doi.org/10.1016/j.cub.2022.04.092"
+          },
+          {
+            "name": "Human vision relies on ON cells at its limit (2024)",
+            "title": "Kilpeläinen et al.: Primate retina trades single-photon detection for high-fidelity contrast encoding",
+            "href": "https://doi.org/10.1038/s41467-024-48750-y"
+          }
+        ]
+      },
+      {
+        "title": "From Research to Use",
+        "items": [
+          {
+            "name": "What counts as basic research (2015)",
+            "title": "OECD: Frascati Manual",
+            "href": "https://doi.org/10.1787/9789264239012-en"
+          },
+          {
+            "name": "The nine readiness levels",
+            "title": "NASA: Technology Readiness Levels",
+            "href": "https://www.nasa.gov/directorates/somd/space-communications-navigation-program/technology-readiness-levels/"
+          }
+        ]
+      }
+    ]
+  }
+];
+/* === SLIDES:END === */
+
+Deck.mount({
+  slides:     SLIDES,
+  storageKey: 'neuroscience',
+  logo:       '../../visuals/assets/logo.svg',
+  templates:  window.Templates,
+});
+
+</script></body></html>

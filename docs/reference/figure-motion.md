@@ -44,13 +44,16 @@ function draw(fig, step) {
 window.MyFigure = { …, steps: PLAY.steps, autoplay: PLAY.autoplay, holds: PLAY.holds, draw: draw };
 ```
 
-- Each beat after the first is one press. It plays to its end, then waits. Leaving
-  the slide while it plays jumps it to its end.
+- Each beat after the first is one press. It plays to its end, then waits. While it plays,
+  Forward on the slide, or ▶ on the figure page, jumps it to its end, and so does leaving the
+  slide.
 - Beats play at 60 frames a second, on the clock: a frame not drawn in time is skipped. When a
-  figure skips many, the deck's and figure page's toolbars say it drops frames: draw less in
-  each frame.
+  figure skips many that the browser had time to show, the deck's and figure page's toolbars say
+  it drops frames: draw less in each frame. `bun run core/tools/play.js decks/<name> MyFigure`
+  counts them press by press, to compare before and after.
 - `PLAY.at(step)` gives `t`, seconds since the start; `i`, the beat playing; `u`, seconds into
   it; and `from` and `to`, the beats' records on either side.
+- `PLAY.ends[i]` is the second at which beat `i` ends and the next one starts.
 - While waiting, the figure is at the start of the next beat, with `u` at 0. Something that
   switches rather than eases must therefore wait for `u > 0`, or it shows too early.
 
@@ -73,8 +76,8 @@ Worked examples: `core/example/figures/hopfield-landscape/` and
 
 ## Nesting
 
-`fig.nestModule(M, { x, y, step: 3 })` fixes a moving figure at one step. A composite that
-plays its parts one after another gives each nested part its own step, offset by the frames
-before it, and joins the parts' `steps` and `holds` into its own, with the offsets added; its
-`draw` is called with no step when a part is shown on its own, so draw it at its last step.
-Worked example: `core/example/figures/general-purpose/`.
+`fig.nestModule(M, { x, y, step: 3 })` fixes a moving figure at one step, its last if none is
+given. A composite that plays its parts one after another gives each nested part its own step,
+offset by the frames before it, and joins the parts' `steps` and `holds` into its own, with the
+offsets added; its `draw` is called with no step when a part is shown on its own, so draw it at
+its last step. Worked example: `core/example/figures/general-purpose/`.

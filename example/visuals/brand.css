@@ -1,3 +1,10 @@
 /* ═══════════════════════════════════════════════════════════
-   BRAND — core example. Empty on purpose, so the example shows theme.css's neutral defaults.
+   BRAND — core example. Changes none of theme.css's neutral defaults, so that the example shows
+   them, and only adds what they have no hue left for.
 ═══════════════════════════════════════════════════════════ */
+:root {
+  --color-rose: #E88A9E;
+  /* The defect in the neuroscience deck, whose three hues are spikes, experience and light:
+     as soft as those, and light enough to show on a dark mouse. */
+  --graphic-defect: var(--color-rose);
+}

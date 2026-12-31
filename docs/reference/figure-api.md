@@ -9,7 +9,7 @@ Positions and sizes are in points.
 | Call | Draws |
 |---|---|
 | `fig.place(svg, { x, y, w, h })` | a rendered diagram or chart, scaled to width `w`; its height follows unless `h` is given |
-| `fig.nestModule(M, { x, y, scale, step })` | another figure, at its own size unless `scale` is given; `step` picks a stepped one's step |
+| `fig.nestModule(M, { x, y, scale, step })` | another figure, at its own size unless `scale` is given; `step` picks a moving one's step, its last by default |
 | `fig.nest({ x, y, scale }, drawFn)` | what `drawFn(fig)` draws, moved to `(x, y)` |
 | `fig.text(content, options)` | text, below |
 | `fig.math(tex, { x, y, size, align, cls })` | a formula; `y` is its baseline, `size` its em |

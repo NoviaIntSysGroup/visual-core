@@ -112,8 +112,7 @@ deck.
 | The project's front page | `index.html` | A card for each deck and figure |
 
 `core/` is shared tooling: change it only as a core change
-([below](#change-the-core-from-a-project)). `.claude/` holds the agent guardrails, copied from
-`core/` when the project starts.
+([below](#change-the-core-from-a-project)).
 
 ## Start A New Project
 
@@ -127,10 +126,10 @@ Showing a deck or figure needs only a browser. Working on them needs:
 | [Bun](https://bun.sh), a version with `Bun.WebView` (1.4.2 works) | The dev server, the checker and the other tools |
 | Headless Chromium | The checker's page tests, and an agent's screenshots |
 | An agent such as Claude Code | Making decks and figures by asking for them |
-| `bubblewrap` and `socat`, on Linux and WSL2 | Claude Code's sandbox, which the guardrails require |
+| `bubblewrap` and `socat`, on Linux and WSL2 | Claude Code's sandbox, if you turn it on in your own settings |
 
-**On Windows, run Claude Code inside WSL2.** Its sandbox does not run on native Windows, so
-with these guardrails it exits at startup there.
+**On Windows, run Claude Code inside WSL2** to use its sandbox, which does not run on native
+Windows.
 
 On Ubuntu or Debian, this installs Chromium and the sandbox tools. Chromium goes outside the home folder,
 where the sandbox can read it; installed elsewhere, name it in `BUN_CHROME_PATH`.
@@ -147,15 +146,10 @@ git init my-project
 cd my-project
 git commit --allow-empty -m "start project"
 git subtree add --prefix=core https://github.com/NoviaIntSysGroup/visual-core.git main --squash
-mkdir -p .claude
-cp -r core/.claude/. .claude/
-cp core/example/.claude/launch.json .claude/
 ```
 
 `--prefix=core` puts this repo's root (`theme/`, `deck-kit/`, ...) inside the project's
-`core/`. The empty commit gives `subtree add` something to build on. The last three lines
-install the agent guardrails before any agent runs; Claude Code reads settings only from the
-folder it starts in, so `core/.claude/` has no effect on its own.
+`core/`. The empty commit gives `subtree add` something to build on.
 
 Then tell your agent: *Set up this project using `core/docs/guides/new-project.md`.* A new
 repo has no `AGENTS.md` yet, so the agent finds that file only because you name it. It creates
@@ -189,12 +183,11 @@ how something is done:
 [GLOSSARY.md](GLOSSARY.md) defines the words used here, and [docs/adr/](docs/adr/) records why
 the core is built as it is.
 
-One experiment also runs in every session: the [`session-log`](skills/session-log/SKILL.md)
-skill ends each exchange with two lines: what the agent had to think through, marking what the
-docs or prompt left unclear, and the task, type and tags of its work. A hook logs them to
-`sessions/` beside the user's prompts, an event for each tool call, the calls that failed, and
-the first sentence of each thing the agent wrote. It never blocks the agent, so the lines cost
-no extra round.
+With the optional `working-notes` plugin for Claude Code, an agent can build a log of every
+session in `.sessions/logs/`: ask it to build the session logs. Git should ignore `.sessions/`,
+as the logs hold your prompts. `bun run core/tools/session-report.js` turns them into
+`.sessions/report.html`: which guides agents read, which calls fail, where the time goes, and
+what the docs left unclear.
 
 ## Editing, Presenting, And Exporting A Deck
 
@@ -288,10 +281,8 @@ An update can change every deck and figure. Run [the checker](#check-a-project),
 server, which never reloads its own code, look through the landing page, and undo the merge if
 something broke.
 
-An update does not touch what the project copied from the core. Copy the guardrails again with
-the last three lines under [Create The Project](#create-the-project) and check
-`git diff .claude`, then merge any new lines from `diff core/.gitignore .gitignore` into
-`.gitignore`.
+An update does not touch what the project copied from the core: merge any new lines from
+`diff core/.gitignore .gitignore` into `.gitignore`.
 
 ### Change The Core From A Project
 

@@ -1,0 +1,38 @@
+/* Water maze app: the maze, the line that tells its story, and the eye and brain under it, as a
+   hero background. */
+.water-maze-panel {
+  width: 350px;
+}
+
+.water-maze-view {
+  display: block;
+  margin: 0 auto;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+
+.water-maze-panel svg {
+  display: block;
+  margin: var(--s4) auto 0;
+}
+
+.reveal .water-maze-story {
+  margin: var(--s3) 0 0;
+  min-height: 4.2em;
+  line-height: 1.4;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.reveal .water-maze-story.is-question {
+  font-weight: var(--w-semibold);
+}
+
+.water-maze-beam {
+  fill-opacity: 0.28;
+}
+
+.water-maze-more {
+  display: block;
+}

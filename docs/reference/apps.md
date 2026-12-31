@@ -45,7 +45,9 @@ that only answers input has no `start`.
 
 **Input.** Listen for pointer events, not mouse events, which do not follow a finger. Whatever
 reacts to hovering must also react to a finger held down. Dragging on an app in a column never
-changes the slide; on a cover, put `data-prevent-swipe` on the part that is dragged.
+changes the slide; on a cover, put `data-prevent-swipe` on the part that is dragged. A listener
+on `document` also hears presses meant for other slides: ignore them unless
+`PressOrder.isTurn(el)`.
 
 **Formulas.** Write `$…$` in the app's HTML, keeping live values outside the dollar signs; the
 deck draws them when it places the app. Inside an SVG, set it by hand: variables italic,

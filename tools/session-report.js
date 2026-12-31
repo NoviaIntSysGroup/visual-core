@@ -1,13 +1,17 @@
-// Report on the session logs (Bun), run from the project root:
-//   bun run core/tools/session-report.js [folder]      folder defaults to sessions
-// Writes <folder>/report.html, which gives a person the big picture: headline stats, then one
+// Report on the session logs of the working-notes plugin (Bun), run from the project root:
+//   bun run core/tools/session-report.js [folder]      folder defaults to .sessions
+// Reads <folder>/logs/, which the build-logs.py script of the plugin's session-review skill makes
+// anew from Claude Code's traces, so run that first. Writes <folder>/report.html, which gives a person the big picture: headline stats, then one
 // chart per question. Detail on single sessions or tasks stays out; the prompt under each chart
 // has an agent dig it out of the logs.
 import { existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 
-const folder = process.argv[2] || "sessions";
+const folder = process.argv[2] || ".sessions";
+if (!existsSync(`${folder}/logs`)) {
+  console.log(`No logs in ${folder}/logs/: build them with build-logs.py, as the working-notes:session-review skill says.`);
+  process.exit(1);
+}
 const docs = existsSync("core/docs") ? "core/docs" : "docs";
-const logger = docs.replace(/docs$/, "tools/session-log.js");
 
 const named = new Map(), required = new Map();
 const examples = new Set();
@@ -35,98 +39,144 @@ function level(path, loaded, edited = new Set()) {
   if (path.endsWith(".md")) return "doc";
   return "code";
 }
-const scratch = (path) => !path || /^(tmp|sessions|\.observations)\//.test(path);
+const scratch = (path) => !path || /^(tmp|\.sessions|\.observations)\//.test(path);
 
-const logs = new Map(readdirSync(folder).filter((f) => f.endsWith(".jsonl")).map((name) =>
-  [name, readFileSync(`${folder}/${name}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l))
-    .sort((a, b) => Date.parse(a.at) - Date.parse(b.at))]));
-
-// The logger credits a Bash call with every file that changed while it ran. A file the command
-// does not name, and that another session logged an edit of meanwhile, is that session's.
-const edits = [...logs].flatMap(([name, records]) => records.filter((r) => r.op === "edit").map((r) => ({ name, path: r.path, at: Date.parse(r.at) })));
-function othersEdit(name, edit, run) {
-  if (edit.op !== "edit" || edit.tool !== "Bash" || !run || run.cmd.includes(edit.path.split("/").pop())) return false;
-  const end = Date.parse(run.at);
-  return edits.some((x) => x.name !== name && x.path === edit.path && x.at >= end - run.ms && x.at <= end);
-}
+// The core's files go by the same names in a project's logs as in the core's own.
+const inCore = (key, value) => (key === "path" && value ? value.replace(/^core\//, "") : value);
+const logs = new Map(readdirSync(`${folder}/logs`).filter((f) => f.endsWith(".jsonl")).map((name) =>
+  [name, readFileSync(`${folder}/logs/${name}`, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l, inCore))]));
 
 // A task is the exchanges whose closing Task lines share a number and type, so a goal that moves
-// to another guide's work counts once under each type. An exchange without a valid Task line is
-// a task of its own, typed unclassified. An interrupted exchange runs on into the next prompt's;
-// one that has not ended by the end of its log is left out.
-const tasks = new Map();
-const sessions = new Set();
-let unfinished = 0;
-for (const [name, records] of logs) {
-  const exchanges = [];
-  let loaded = new Set(), loadedBytes = null, current = null, last = null, run = null, waiting = null;
-  for (const record of records) {
-    if (record.kind === "start") {
-      loaded = new Set(record.loaded.map((f) => f.path));
-      loadedBytes = record.loaded.reduce((sum, f) => sum + f.bytes, 0);
-    }
-    if (record.kind === "prompt") {
-      if (!current || current.ended)
-        exchanges.push(current = { prompt: record.text, events: [], thinking: null, task: null, closing: 0, ended: false, loaded, loadedBytes });
-      last = Date.parse(record.at);
-      waiting = null;
-    }
-    if (!current) continue;
-    if (record.kind === "exchange" && record.task) current.task = record.task;
-    if (record.kind === "exchange") {
-      current.ended = true;
-      if (record.thinking) current.thinking = [...(current.thinking || []), ...record.thinking];
-      current.closing += Math.max(0, Date.parse(record.at) - last);
-      last = Date.parse(record.at);
-    }
-    if (record.kind === "wait" && record.agent === "main") {
-      if (!waiting) {
-        current.closing += Math.max(0, Date.parse(record.at) - last);
-        last = Date.parse(record.at);
-      }
-      waiting = { tool: record.tool, answer: record.answer || waiting?.answer };
-    }
-    if (record.op === "run") run = record;
-    if (record.kind !== "event" || othersEdit(name, record, run)) continue;
-    // Waiting for the user ends when the call that waited starts, or, for an answer or a refusal, ends.
-    if (waiting && record.agent === "main" && record.tool === waiting.tool) {
-      if (waiting.answer && record.ms != null) record.ms = 0;
-      last = Math.max(last, Date.parse(record.at) - (record.ms || 0));
-      waiting = null;
-    }
-    // An event's `at` is when the call ended; its gap is the time since the prompt or the call before.
-    if (record.agent === "main" && record.ms != null) {
-      record.gap = last == null ? 0 : Math.max(0, Date.parse(record.at) - record.ms - last);
-      last = Date.parse(record.at);
-    }
-    current.events.push(record);
+// to another guide's work counts once under each type. An exchange without a valid Task line, as in
+// sessions from before the plugin asked for one, is left out, though what it read still counts as
+// read earlier in its session. An interrupted exchange runs on into the next prompt's;
+// one that has not ended by the end of its log is left out. A log that starts mid-exchange, before
+// any prompt, opens one with its first record.
+// A task's time is its tool calls plus everything between them, up to the end of each exchange,
+// less the time spent waiting for the user or on a request to the model that failed. Calls that
+// overlap count once, and so does what the model does while one runs. What no note ends went into
+// writing calls, or into failed calls and delays. Waiting for a subagent is not tool time, and a
+// tool that runs meanwhile adds nothing. An exchange with no prompt has no known start, so the time
+// chart leaves its task out.
+const TIMES = ["tools", "subagents", "thinking", "writing text", "writing calls and other"];
+const NOTED = { thinking: "thinking", text: "writing text" };
+const timed = (e) => e.agent === "main" && e.ms != null;
+const runOf = (e) => [Date.parse(e.at) - e.ms, Date.parse(e.at)];
+// The time between two moments that at least one of the runs covers.
+function covered(runs, from = -Infinity, to = Infinity) {
+  let total = 0, end = from;
+  for (const [start, stop] of [...runs].sort((a, b) => a[0] - b[0])) {
+    const a = Math.max(start, end), b = Math.min(stop, to);
+    if (b > a) { total += b - a; end = b; }
   }
-  const ended = exchanges.filter((x) => x.ended);
-  unfinished += exchanges.length - ended.length;
-  if (ended.length) sessions.add(name);
-  ended.forEach((x, i) => {
-    const t = x.task?.type ? x.task : { type: "unclassified", tags: [], goal: x.prompt.replace(/\s+/g, " ").slice(0, 120) };
-    const key = t.n ? `${name}#${t.n}·${t.type}` : `${name}@${i}`;
-    if (!tasks.has(key)) tasks.set(key, { type: t.type, tags: new Set(), events: [], thinking: [], thinkingLines: 0, exchanges: 0, closing: 0,
-      loaded: x.loaded, loadedBytes: x.loadedBytes });
-    const task = tasks.get(key);
-    task.goal = t.goal;
-    t.tags.forEach((tag) => task.tags.add(tag));
-    task.events.push(...x.events);
-    task.thinking.push(...(x.thinking || []));
-    if (x.thinking) task.thinkingLines++;
-    task.closing += x.closing;
-    task.exchanges++;
-  });
+  return total;
+}
+function spend(time, x) {
+  const calls = x.events.filter(timed), runs = calls.map(runOf);
+  const subagents = covered(calls.filter((e) => e.op === "agent").map(runOf));
+  time.subagents += subagents;
+  time.tools += covered(runs) - subagents;
+  if (x.partial) time.unknown = true;
+  for (const [kind, from, to] of x.spans) if (to > from) time[kind] += to - from - covered(runs, from, to);
 }
 const catalogueSearch = (e) => (e.op === "search" ? (e.pattern || "").includes("Figure ·")
   : e.op === "run" && /\b(grep|rg)\b[^|;&\n]*Figure ·/.test(e.cmd));
 const partsOf = (e) => (e.op === "read" ? [{ path: e.path, part: e.part }] : e.reads || [])
   .concat(catalogueSearch(e) ? [{ path: CATALOGUE, part: "matches" }] : [])
   .filter((r) => !scratch(r.path));
-// A search is not a read, so a file only grepped is left out.
-const readsOf = (e) => partsOf(e).filter((r) => r.part !== "matches" || r.path === CATALOGUE).map((r) => r.path);
+// A search is not a read, so a file only grepped is left out. Nor is what a subagent read: the main
+// agent saw only its report.
+const readsOf = (e) => (e.agent !== "main" ? [] : partsOf(e)).filter((r) => r.part !== "matches" || r.path === CATALOGUE).map((r) => r.path);
 const isEdit = (e) => e.op === "edit" && !scratch(e.path);
+
+const tasks = new Map();
+const sessions = new Set();
+let unfinished = 0, untagged = 0;
+for (const [name, records] of logs) {
+  const exchanges = [];
+  let loaded = new Set(), loadedBytes = null, current = null, last = null, waiting = null;
+  for (const record of records) {
+    if (record.kind === "start") {
+      loaded = new Set(record.loaded.map((f) => f.path));
+      loadedBytes = record.loaded.reduce((sum, f) => sum + f.bytes, 0);
+    }
+    if (record.kind === "prompt" || (!current && record.kind !== "start")) {
+      if (!current || current.ended)
+        exchanges.push(current = { partial: record.kind !== "prompt", events: [], thinking: null, task: null, spans: [], ended: false, loaded, loadedBytes });
+      last = Date.parse(record.at);
+      waiting = null;
+    }
+    if (!current) continue;
+    // A note's `at` is when its block ended; the time up to it went to thinking or writing text.
+    if (record.kind === "note" && !waiting && Date.parse(record.at) > last) {
+      current.spans.push([NOTED[record.from], last, Date.parse(record.at)]);
+      last = Date.parse(record.at);
+    }
+    // The time up to a stall went into a request that failed.
+    if (record.kind === "stall" && !waiting) last = Date.parse(record.at);
+    if (record.kind === "exchange" && record.task) current.task = record.task;
+    if (record.kind === "exchange") {
+      current.ended = true;
+      if (record.thinking) current.thinking = [...(current.thinking || []), ...record.thinking];
+      current.spans.push(["writing calls and other", last, Date.parse(record.at)]);
+      last = Date.parse(record.at);
+    }
+    if (record.kind === "wait" && record.agent === "main") {
+      if (!waiting) {
+        current.spans.push(["writing calls and other", last, Date.parse(record.at)]);
+        last = Date.parse(record.at);
+      }
+      waiting = { tool: record.tool, answer: record.answer || waiting?.answer };
+    }
+    if (record.kind !== "event") continue;
+    // Waiting for the user ends when the call that waited starts, or, for an answer or a refusal, ends.
+    if (waiting && record.agent === "main" && record.tool === waiting.tool) {
+      if (waiting.answer && record.ms != null) record.ms = 0;
+      last = Math.max(last, Date.parse(record.at) - (record.ms || 0));
+      waiting = null;
+    }
+    // An event's `at` is when the call ended.
+    if (timed(record)) {
+      const [start, end] = runOf(record);
+      current.spans.push(["writing calls and other", last, start]);
+      last = end;
+    }
+    current.events.push(record);
+  }
+  const ended = exchanges.filter((x) => x.ended);
+  const tagged = ended.filter((x) => x.task?.type);
+  untagged += ended.length - tagged.length;
+  if (tagged.length) {
+    sessions.add(name);
+    unfinished += exchanges.length - ended.length;
+  }
+  // What the session's agent has read so far, which its later tasks still hold.
+  const read = new Set();
+  for (const x of ended) {
+    const t = x.task;
+    if (!t?.type) {
+      x.events.flatMap(readsOf).forEach((path) => read.add(path));
+      continue;
+    }
+    const key = `${name}#${t.n}·${t.type}`;
+    if (!tasks.has(key)) tasks.set(key, { session: name, type: t.type, tags: new Set(), events: [], thinking: [], thinkingLines: 0, exchanges: 0, time: Object.fromEntries(TIMES.map((k) => [k, 0])),
+      loaded: x.loaded, loadedBytes: x.loadedBytes, earlier: new Set(read), readBefore: null });
+    const task = tasks.get(key);
+    task.goal = t.goal;
+    t.tags.forEach((tag) => task.tags.add(tag));
+    task.events.push(...x.events);
+    task.thinking.push(...(x.thinking || []));
+    if (x.thinking) task.thinkingLines++;
+    spend(task.time, x);
+    task.exchanges++;
+    for (const e of x.events) {
+      // A log with no start record begins mid-session, so what was read before it is unknown.
+      // Nor is it known what a subagent that edits had read.
+      if (!task.readBefore && x.loadedBytes != null && isEdit(e) && e.agent === "main") task.readBefore = new Set(read);
+      readsOf(e).forEach((path) => read.add(path));
+    }
+  }
+}
 const count = (list) => list.reduce((m, x) => m.set(x, (m.get(x) || 0) + 1), new Map());
 const top = (map, n = 12) => [...map].sort((a, b) => b[1] - a[1]).slice(0, n);
 
@@ -139,24 +189,21 @@ for (const task of all) {
 }
 const types = [...byType.keys()].sort();
 
-// Whether a task read every guide its type requires before its first edit; null when its type
-// has no guide or it edited nothing.
+// Whether every guide its type requires had been read, in the task or earlier in its session,
+// before the task's first edit; null when its type has no guide, or no edit is known to be first.
 function guideFirst(task) {
-  const guide = guideOf(task.type), first = task.events.findIndex(isEdit);
-  if (!guide || first < 0) return null;
-  const read = new Set(task.events.slice(0, first).flatMap(readsOf));
-  return required.get(guide).every((path) => read.has(path));
+  const guide = guideOf(task.type);
+  if (!guide || !task.readBefore) return null;
+  return required.get(guide).every((path) => task.readBefore.has(path));
 }
 
 function intended(list, guide) {
   const guides = required.get(guide).map((path) => ({ path, beforeEdit: 0 }));
   let edited = 0;
   for (const task of list) {
-    const first = task.events.findIndex(isEdit);
-    if (first < 0) continue;
+    if (!task.readBefore) continue;
     edited++;
-    const read = new Set(task.events.slice(0, first).flatMap(readsOf));
-    for (const g of guides) if (read.has(g.path)) g.beforeEdit++;
+    for (const g of guides) if (task.readBefore.has(g.path)) g.beforeEdit++;
   }
   return { guides, edited };
 }
@@ -165,7 +212,7 @@ function codeReads(list, guide) {
   const kinds = { "edited later": 0, "read before the guide": 0, "looked up after the guide": 0, "guide never read": 0 };
   const lookups = [];
   for (const task of list) {
-    const guideAt = guide ? task.events.findIndex((e) => readsOf(e).includes(guide)) : -1;
+    const guideAt = task.earlier.has(guide) ? 0 : task.events.findIndex((e) => readsOf(e).includes(guide));
     const seen = new Set();
     task.events.forEach((e, i) => {
       for (const path of readsOf(e)) {
@@ -199,7 +246,7 @@ function disclosure(list) {
   const bytes = Object.fromEntries(LEVELS.map((l) => [l, 0]));
   const add = (path, task, n) => { bytes[level(path, task.loaded, task.edited)] += n; };
   for (const task of list) {
-    for (const e of task.events) {
+    for (const e of task.events.filter((e) => e.agent === "main")) {
       if (e.op === "read") { if (!scratch(e.path)) add(e.path, task, e.bytes); continue; }
       if (!["run", "search", "failed"].includes(e.op)) continue;
       const parts = partsOf(e).filter((r) => r.part !== "matches");
@@ -215,21 +262,52 @@ function disclosure(list) {
   return bytes;
 }
 
-const failures = (list) => count(list.flatMap((t) => t.events.filter((e) => e.op === "failed")
-  .map((e) => `${e.tool}: ${(e.error || "").replace(/\s+/g, " ").slice(0, 120)}`)));
+// The checker exits non-zero when it finds problems, which is its job, not a failed call.
+const found = (e) => /\d+ decks, \d+ figures: \d+ problems?\.\s*$/.test(e.error || "");
+const failedCalls = (task) => task.events.filter((e) => e.op === "failed" && !found(e));
+const failures = (list) => count(list.flatMap((t) => failedCalls(t)
+  .map((e) => `${e.tool.replace(/^mcp__.*__/, "")}: ${cause(e.error || "")}`)));
+// The line of an error that says what went wrong. A shell call's log keeps only the end of its
+// output, which may hold no such line.
+function cause(error) {
+  const lines = error.replace(/<\/?tool_use_error>/g, "").split("\n")
+    .map((l) => l.trim().replace(/^\/bin\/bash: line \d+: |^"message": "|",$/g, "").replace(/(\/[\w.-]+){3,}(?=\/)/g, "…"))
+    .filter((l) => l && l !== "{");
+  const code = lines[0]?.match(/^Exit code (\d+)/)?.[1];
+  if (!code) return (lines[0] || "no message").slice(0, 120);
+  if (code === "124" || code === "143") return "stopped by a time limit";
+  return lines.find((l) => /^(FAILED|PROBLEM|usage):|command not found|No such file|\w*Error\b|denied|Read-only/.test(l))
+    ?.slice(0, 120) || `exit ${code} with no error line`;
+}
 
-// A task's time is its tool calls plus everything between them, up to the end of each exchange,
-// less the time spent waiting for the user.
-function timing(task) {
-  const timed = task.events.filter((e) => e.gap != null);
-  return { tools: timed.reduce((n, e) => n + e.ms, 0), between: timed.reduce((n, e) => n + e.gap, task.closing) };
+// Main-agent time per tool. Shell calls are grouped by what their command runs, and a chain that
+// does several keeps them all in its name. Any other command goes by the script it runs, if one.
+const SHELL = [
+  ["headless browser", /\bbun\s+(run\s+)?\S*shot[\w-]*\.js\b|BUN_CHROME_PATH|--headless/],
+  ["downloads", /\b(curl|wget)\b/],
+  ["checker and tests", /\bbun\s+(run\s+)?\S*check\.js\b|\bbun test\b/],
+];
+const toolOf = (e) => (e.op !== "run" ? e.tool
+  : `${e.tool}: ${SHELL.filter(([, re]) => re.test(e.cmd)).map(([name]) => name).join(" + ")
+    || e.cmd.match(/\b(?:bun|node|python3?|sh|bash)\s+(?:run\s+|-\w+\s+)*(?:[^\s;|&<>"']*\/)?([\w.-]+\.(?:m?js|ts|py|sh))\b/)?.[1] || "other commands"}`);
+function toolTimes(list) {
+  const times = new Map();
+  for (const task of list) {
+    for (const [tool, calls] of Map.groupBy(task.events.filter((e) => timed(e) && e.op !== "agent"), toolOf)) {
+      const t = times.get(tool) || { ms: 0, calls: 0, longest: 0 };
+      times.set(tool, { ms: t.ms + covered(calls.map(runOf)), calls: t.calls + calls.length, longest: Math.max(t.longest, ...calls.map((e) => e.ms)) });
+    }
+  }
+  return [...times].sort((a, b) => b[1].ms - a[1].ms).slice(0, 10)
+    .map(([tool, t]) => [tool, t.ms, { code: true, note: `${t.calls} ${t.calls > 1 ? "calls" : "call"}, longest ${t.longest < 1000 ? "under 1 s" : dur(t.longest)}` }]);
 }
 
 const shape = (cmd) => cmd.replace(/(?:[\w.-]+\/)+[\w.-]*|\b[\w-]+\.\w+\b/g, "<path>").replace(/\b\d+\b/g, "<n>");
+const command = (e) => e.cmd.replace(/^cd [^;&\n]*(;|&&|\n)\s*/, "");
 const step = (e, task) =>
-  e.op === "run" ? `run ${e.cmd.split(/\s+/).slice(0, 2).join(" ")}`
+  e.op === "run" ? `run ${command(e).split(/\s+/).slice(0, 2).join(" ")}`
   : e.path ? `${e.op} ${level(e.path, task.loaded, task.edited)}` : `${e.op} ${e.skill || e.subagent || e.tool}`;
-const commands = count(all.flatMap((t) => [...new Set(t.events.filter((e) => e.op === "run").map((e) => shape(e.cmd)))]));
+const commands = count(all.flatMap((t) => [...new Set(t.events.filter((e) => e.op === "run").map((e) => shape(command(e))))]));
 const triples = count(all.flatMap((t) => {
   const calls = t.events.filter((e) => !/^mcp__ccd_/.test(e.tool) && !(e.op === "edit" && e.tool === "Bash"));
   const steps = calls.map((e) => step(e, t));
@@ -282,7 +360,7 @@ const GROUPS = ["Docs: guides", "Docs: reference", "Docs: other", "Code: kits an
 // read it. Files come most read first, and each group shows its first 8.
 function heatmap(files) {
   if (!files.length) return none;
-  const cols = types.filter((t) => t !== "unclassified");
+  const cols = types;
   const cell = (f, t) => {
     const list = byType.get(t), n = list.filter((k) => k.events.some((e) => readsOf(e).includes(f))).length;
     const share = n / list.length;
@@ -301,27 +379,34 @@ function phases(list) {
   if (!list.length) return "";
   const rows = [...list].sort((a, b) => !!b.unclear - !!a.unclear);
   return `<details><summary>All ${list.length} thinking phases</summary><ul>${rows.map((p) =>
-    `<li>${esc(p.about)}${p.unclear ? ` <b>unclear: ${esc(p.unclear)}</b>` : ""} <em>${esc(p.goal)}</em></li>`).join("")}</ul></details>`;
+    `<li>${esc(p.about)}${p.unclear ? ` <b>unclear: ${esc(p.unclear)}</b>` : ""}${p.guessed ? ` <b>guessed: ${esc(p.guessed)}</b>` : ""} <em>${esc(p.goal)}</em></li>`).join("")}</ul></details>`;
 }
 
 const ask = (question) => {
-  const prompt = `Read the session logs in ${folder}/ (one JSON record per line, written by ${logger}) with a short Bun script. ${question}`;
+  const prompt = `Read the session logs in ${folder}/logs/ with a short Bun script; the working-notes:session-review skill has their format. ${question}`;
   return `<div class="ask"><span>Ask an agent</span><code>${esc(prompt)}</code><button type="button">Copy</button></div>`;
 };
 
 // ---- Page ---------------------------------------------------------------------------------
 
 const judged = all.map(guideFirst).filter((v) => v != null);
-const failed = all.reduce((n, t) => n + t.events.filter((e) => e.op === "failed").length, 0);
+const failed = all.reduce((n, t) => n + failedCalls(t).length, 0);
 const terms = new Set([...readFileSync(docs.replace(/docs$/, "GLOSSARY.md"), "utf8").matchAll(/^\*\*(.+?)\*\*:/gm)]
   .map((m) => m[1].toLowerCase().replace(/ /g, "-")));
 const unknown = new Set(all.flatMap((t) => [...t.tags]).filter((tag) => !terms.has(tag)));
 const PROJECT = /^(example|decks|figures|visuals)\/|^index\.html$/;
 const core = all.filter((t) => t.events.some((e) => isEdit(e) && !PROJECT.test(e.path))).length;
 const guided = types.filter(guideOf);
-const avg = (list, f) => list.reduce((n, t) => n + f(t), 0) / list.length;
+const waited = (t) => TIMES.reduce((n, k) => n + t.time[k], 0);
+const middle = (list) => [...list].sort((a, b) => waited(a) - waited(b))[Math.floor((list.length - 1) / 2)];
+const LENGTHS = [["1 exchange", 1], ["2 or 3", 3], ["4 to 6", 6], ["7 or more", Infinity]];
+const lengthOf = (t) => LENGTHS.find(([, most]) => t.exchanges <= most)[0];
 const looked = new Map();
 for (const [t, l] of byType) codeReads(l, guideOf(t)).lookups.forEach((n, p) => looked.set(p, (looked.get(p) || 0) + n));
+
+const editedIn = new Map();
+for (const t of all) for (const e of t.events.filter(isEdit)) editedIn.set(e.path, (editedIn.get(e.path) || new Set()).add(t.session));
+const reworked = new Map([...editedIn].map(([path, s]) => [path, s.size]).filter(([, n]) => n > 1));
 
 const thoughts = all.flatMap((t) => t.thinking.map((p) => ({ ...p, goal: t.goal })));
 const unclear = thoughts.filter((p) => p.unclear);
@@ -331,17 +416,17 @@ const exchangeCount = all.reduce((n, t) => n + t.exchanges, 0);
 const thinkingLines = all.reduce((n, t) => n + t.thinkingLines, 0);
 const tiles = [
   [all.length, "tasks", `${exchangeCount} exchanges in ${sessions.size} sessions; ${unfinished} unfinished left out`],
-  [`${judged.filter(Boolean).length} of ${judged.length}`, "read their guide before editing", "tasks that edited, of a type with a guide"],
+  [`${judged.filter(Boolean).length} of ${judged.length}`, "read all their guides before editing", "tasks that edited, of a type with a guide"],
   [failed, "failed calls", `${(failed / (all.length || 1)).toFixed(1)} per task`],
   [unknown.size, "tags not in the glossary", [...unknown].slice(0, 4).join(", ") || "–"],
   // In the core repo itself, changing the core is the work, so the count says nothing.
   ...(docs === "core/docs" ? [[core, "tasks changed the core", "files outside the project's own folders"]] : []),
-  [byType.get("unclassified")?.length || 0, "exchanges without a Task line", "these count as tasks of their own"],
+  [untagged, "exchanges left out", "no Task line, or one in an older form"],
 ];
 
 const sections = [
   ["Do tasks read their guide before editing?",
-    "Each guide a task type must read: the share of that type's editing tasks that read it before their first edit.",
+    "Each guide a task type must read: the share of that type's editing tasks where it had been read, in the task or earlier in its session, before the first edit. What a subagent read does not count. The tile above counts a task only if all its guides had been.",
     bars(guided.flatMap((t) => { const r = intended(byType.get(t), guideOf(t));
       return r.edited ? r.guides.map((g) => [`${t} → ${g.path.split("/").pop()}`, g.beforeEdit, { max: r.edited }]) : []; }),
     (v, o) => `${v} of ${o.max}`),
@@ -352,14 +437,26 @@ const sections = [
       [tag, n, unknown.has(tag) ? { muted: true, note: "not in the glossary" } : {}])),
     "List the tags the Task lines used that GLOSSARY.md lacks, with the goals they came with, and say for each whether to add it to the glossary or use an existing term."],
   ["Where do calls fail?",
-    "Failed calls by tool and error, most frequent first.",
+    "Failed calls by tool and error, most frequent first. A checker run that finds problems is not counted.",
     bars(top(failures(all), 10).map(([k, n]) => [k, n, { code: true }])),
     "For each failed call, give the call, its error and what the agent did next, and say which failures a change to a doc or a tool would prevent."],
   ["Where does the time go?",
-    "Average time the user waits per task, by type: for tool calls, and between them, for thinking, writing and failed calls. Time the agent waits for the user, for a prompt, an answer or a permission, is left out.",
-    stack(types.map((t) => [t, { tools: avg(byType.get(t), (k) => timing(k).tools),
-      "between calls": avg(byType.get(t), (k) => timing(k).between) }]), ["tools", "between calls"], dur),
+    "How long the user waits in the middle task of each type, half taking longer, with the number of tasks behind it: for tool calls to run, for subagents to finish, and for the model to think, write text and write its calls, such as the code in an edit. The last also holds failed calls and delays. Tasks whose log starts partway, time the agent waits for the user, for a prompt, an answer or a permission, and time lost to a request to the model that failed, are left out.",
+    stack(types.map((t) => [t, byType.get(t).filter((task) => !task.time.unknown)]).filter(([, list]) => list.length)
+      .map(([t, list]) => [`${t} (${list.length})`, middle(list).time]), TIMES, dur),
     "Find the longest gaps between calls in the slowest tasks, say what the agent was doing around each, and whether a doc or tool would have shortened it."],
+  ["How often does the user have to follow up?",
+    "Tasks by how many exchanges they took. A long one often means corrections.",
+    stack(types.map((t) => [t, Object.fromEntries(count(byType.get(t).map(lengthOf)))]), LENGTHS.map(([k]) => k), String),
+    "For the tasks with the most exchanges, list the user's prompts after the first, say which correct the work and what they have in common, and what in the docs would have prevented them."],
+  ["Which files do several sessions edit?",
+    "Sessions that edited each file, for files edited in two or more. The chart above counts a correction made in a new session as a new task; here it shows, along with planned work on the same file.",
+    bars(top(reworked, 10).map(([p, n]) => [p, n, { code: true }])),
+    "For each file edited in several sessions, list the prompts and goals of the tasks that edited it, in order, say which redo or correct an earlier session's work, and what in the docs would have prevented them."],
+  ["Which tools take the time?",
+    "Time the main agent's calls ran, over all tasks, with shell calls grouped by what their command runs. Calls of one tool that overlap count once. Waiting for subagents is left out.",
+    bars(toolTimes(all), dur),
+    "List the slowest tool calls, say what each was for and why it took that long, and whether a tool or a doc would make it faster or unneeded."],
   ["What was unclear?",
     `What the Thinking lines name as leaving a question open, by how often. ${unclear.length} of ${thoughts.length} thinking phases came from something unclear; ${thinkingLines} of ${exchangeCount} exchanges have a Thinking line.`,
     bars(top(sources, 10).map(([s, n]) => [s, n, { code: true }])) + phases(thoughts),
@@ -371,7 +468,7 @@ const sections = [
     `<h3>Most looked-up code</h3>` + bars(top(looked, 8).map(([p, n]) => [p, n, { code: true }])),
     "List the code files tasks looked up after reading their guide without editing them, say what fact each lookup was after, and which reference doc should hold it."],
   ["How much does each task read?",
-    "Average bytes per task, by doc level, from the automatically loaded context down to code. A command's files count by their size today; other output is searches, diffs, listings and scripts.",
+    "Average bytes per task, by doc level, from the automatically loaded context down to code. What subagents read is left out. A command's files count by their size today; other output is searches, diffs, listings and scripts.",
     stack(types.map((t) => [t, disclosure(byType.get(t))]), LEVELS, kb),
     "For each task type, say which files make up most of the bytes at each level, and what could have been read in a smaller part, or not at all."],
   ["What work repeats?",
@@ -428,7 +525,7 @@ details ul{padding-left:18px}details li{margin:4px 0}details em{color:var(--soft
 </style>
 <main>
 <h1>Session report</h1>
-<p class="lede">The big picture from the session logs in <code>${esc(folder)}/</code>. Hover a bar for its
+<p class="lede">The big picture from the session logs in <code>${esc(folder)}/logs/</code>. Hover a bar for its
 number; to see why, copy the prompt under a chart to an agent.</p>
 <div class="tiles">${tiles.map(([v, label, sub]) => `<div><b>${esc(v)}</b><span>${esc(label)}</span><small>${esc(sub)}</small></div>`).join("")}</div>
 ${sections.map(([h, how, chart, question]) => `<section><h2>${h}</h2><p class="how">${how}</p>${chart}${ask(question)}</section>`).join("\n")}

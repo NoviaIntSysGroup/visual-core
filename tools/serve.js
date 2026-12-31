@@ -26,13 +26,16 @@ const RELOAD_SNIPPET =
   '.then(function(t){if(v===null){v=t;}else if(t!==v){location.reload();}}).catch(function(){});}' +
   "setInterval(poll,1000);poll();if(s)s.remove();})()</script>";
 
+// Scratch files, session logs, dot files, packages and Markdown: nothing a page loads.
+const UNWATCHED = /^(tmp|sessions)(\/|$)|(^|\/)(\.|node_modules(\/|$))|\.md$/;
+
 let version = 0;
 
 // An editor's atomic save is several writes; the debounce bumps the version once.
 let timer = null;
 let lastChanged = "";
 watch(ROOT, { recursive: true }, (_event, filename) => {
-  if (filename && (filename.includes(".git") || filename.includes("node_modules"))) return;
+  if (filename && UNWATCHED.test(filename.replace(/\\/g, "/"))) return;
   if (filename) lastChanged = filename;
   clearTimeout(timer);
   timer = setTimeout(() => {

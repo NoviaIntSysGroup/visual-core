@@ -1,6 +1,5 @@
 /* Hopfield network app: the open network, as a hero background. */
 .hopfield-net {
-  position: relative;
   width: 300px;
 }
 

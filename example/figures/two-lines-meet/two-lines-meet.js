@@ -30,7 +30,7 @@
     draw: function (fig) {
       ROWS.reduce(function (y, row) {
         row.reduce(function (x, M) {
-          fig.nestModule(M, { x: x, y: y, step: M.steps > 1 ? M.steps - 1 : null });
+          fig.nestModule(M, { x: x, y: y });
           return x + M.width + GAP;
         }, 0);
         return y + rowHeight(row) + GAP;

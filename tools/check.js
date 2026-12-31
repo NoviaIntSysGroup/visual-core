@@ -1,7 +1,8 @@
 // Check the decks and figures of a project (Bun), from its root, or from the core alone for
 // the example:
 //   bun run core/tools/check.js                      everything
-//   bun run core/tools/check.js decks/my-deck ...    only these folders
+//   bun run core/tools/check.js decks/my-deck ...    only these folders; a figure with no page
+//                                                     of its own, on the pages that show it
 //   ... --frames tmp/<task>/frames.json              also every figure's steps: saved the
 //                                                     first time, compared with that later
 // Reads the files, then opens every page in headless Chromium. Problems make it exit with 1.
@@ -17,6 +18,7 @@ if (!IN_PROJECT && !existsSync("deck-kit")) {
 const CORE = IN_PROJECT ? "core" : ".";
 const PROJECT = IN_PROJECT ? "." : "example";
 const FONT_SLACK = 40;   // headless text runs taller than in the user's browser
+const CUT_SLACK = 2;     // points; a text box is a little larger than its letters
 const PAGES_AT_ONCE = 4;
 
 const found = new Map();
@@ -37,26 +39,44 @@ const FRAMES = args.includes("--frames") ? args.splice(args.indexOf("--frames"),
 const saved = FRAMES && existsSync(FRAMES) ? JSON.parse(readFileSync(FRAMES, "utf8")) : null;
 const frames = {};
 const asked = args.map((path) => normalize(path).replace(/\/(index\.html)?$/, ""));
-const wanted = (dir) => !asked.length || asked.includes(dir);
-const decks = folders("decks").filter(wanted);
-const figures = folders("figures").filter(wanted);
-for (const path of asked) {
-  if (![...decks, ...figures].includes(path)) problem(path, "no deck or figure page here");
-}
-
 const filesIn = (dir, pattern) => existsSync(dir)
   ? [...new Bun.Glob(pattern).scanSync({ cwd: dir })].map((name) => join(dir, name)) : [];
+const loadedBy = (dir) => [...readFileSync(join(dir, "index.html"), "utf8").matchAll(/<script src="([^"]+\.js)"/g)]
+  .map((m) => normalize(join(dir, m[1]))).filter((file) => file.startsWith(join(PROJECT, "figures") + "/"));
+
+const pageless = [...new Set(filesIn(join(PROJECT, "figures"), "*/*.js").map(dirname))]
+  .filter((dir) => !existsSync(join(dir, "index.html")) && (!asked.length || asked.includes(dir)));
+const wanted = (dir) => !asked.length || asked.includes(dir);
+const decks = folders("decks").filter(wanted);
+const figures = folders("figures").filter((dir) => wanted(dir)
+  || pageless.some((figure) => loadedBy(dir).some((file) => dirname(file) === figure)));
+for (const path of asked) {
+  if (![...decks, ...figures, ...pageless].includes(path)) problem(path, "no deck or figure here");
+}
+for (const dir of pageless) {
+  if (!figures.some((page) => loadedBy(page).some((file) => dirname(file) === dir))) problem(dir, "no figure page shows it");
+}
 
 function checkParses(file) {
   try { new Bun.Transpiler({ loader: "js" }).transformSync(readFileSync(file, "utf8")); }
   catch (error) { problem(file, "does not parse: " + (error.errors?.[0] ?? error).message); }
 }
 
+// Every custom property a stylesheet or script sets.
+const TOKENS = new Set([join(CORE, "theme"), join(CORE, "drawing-kit"), join(CORE, "figure-kit"),
+  join(CORE, "deck-kit"), join(PROJECT, "visuals"), join(PROJECT, "figures")]
+  .flatMap((dir) => filesIn(dir, "**/*.{js,css}"))
+  .flatMap((file) => [...readFileSync(file, "utf8").matchAll(/(--[\w-]+)['"]?\s*[:,]/g)].map((m) => m[1])));
+
 // In SVG a `#` after `url(` or a quoted href is an id, not a colour.
 function checkColours(file) {
   const text = readFileSync(file, "utf8").replace(/\/\*[^]*?\*\/|^\s*\/\/.*$/gm, (c) => c.replace(/[^\n]/g, " "));
+  const line = (m) => text.slice(0, m.index).split("\n").length;
   for (const m of text.matchAll(/(?<!url\(|href=["'])#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|\b(?:oklch|rgba?|hsla?)\(/gi)) {
-    problem(file, `line ${text.slice(0, m.index).split("\n").length}: colour ${m[0]} is not a theme token`);
+    problem(file, `line ${line(m)}: colour ${m[0]} is not a theme token`);
+  }
+  for (const m of text.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)) {
+    if (!TOKENS.has(m[1])) problem(file, `line ${line(m)}: ${m[1]} is not defined`);
   }
 }
 
@@ -112,13 +132,13 @@ for (const dir of [...decks, ...figures]) {
     problem(page, "has no card on the landing page");
   }
 }
+for (const dir of pageless) {
+  filesIn(dir, "*.js").forEach(checkParses);
+  filesIn(dir, "*.{js,css}").forEach(checkColours);
+}
 
-const loadedBy = (dir) => [...readFileSync(join(dir, "index.html"), "utf8").matchAll(/<script src="([^"]+\.js)"/g)]
-  .map((m) => normalize(join(dir, m[1]))).filter((file) => file.startsWith(join(PROJECT, "figures") + "/"));
-const figureFiles = asked.length
-  ? [...new Set(figures.flatMap((dir) => [...filesIn(dir, "*.js"), ...loadedBy(dir)]))]
-  : existsSync(join(PROJECT, "figures"))
-    ? readdirSync(join(PROJECT, "figures")).flatMap((name) => filesIn(join(PROJECT, "figures", name), "*.js")) : [];
+const figureFiles = [...new Set([...figures, ...pageless].flatMap((dir) => filesIn(dir, "*.js"))
+  .concat(figures.flatMap(loadedBy)))];
 for (const e of catalogue(figureFiles).filter((e) => !e.entry)) {
   problem(e.file, `line ${e.line}: ${e.name} has no catalogue line above it`);
 }
@@ -218,6 +238,56 @@ async function checkCatalogue(view, dir) {
   }
 }
 
+// A browser drops a shape with a broken coordinate without an error.
+const drawnFiles = new Set();
+async function checkGeometry(view, dir) {
+  const files = loadedBy(dir).filter((file) => !drawnFiles.has(file));
+  files.forEach((file) => drawnFiles.add(file));
+  for (const e of catalogue(files)) {
+    const broken = await view.evaluate(`(async () => {
+      const M = window[${JSON.stringify(e.name)}];
+      if (!M) return null;
+      await Figure.preload(Figure.imagesOf(M));
+      for (let n = 0; n < (M.steps || 1); n++) {
+        const fig = Figure.create(M.width, M.height);
+        M.draw(fig, n);
+        const bad = fig.render().match(/ (?:d|x|y|[xy][12]|[cr][xy]|r|width|height|points|transform|viewBox)="[^"]*(?:NaN|undefined|Infinity)/);
+        if (bad) return 'step ' + n + ' has a broken coordinate:' + bad[0].slice(0, 80);
+      }
+      return null;
+    })()`);
+    if (broken) problem(e.file, `line ${e.line}: ${e.name}, ${broken}`);
+    else await checkCutText(view, e);
+  }
+}
+
+// Text past the figure's edge is cut off on a slide. A played figure is measured where it rests.
+async function checkCutText(view, e) {
+  const cut = await view.evaluate(`(async () => {
+    const M = window[${JSON.stringify(e.name)}], last = (M && M.steps || 1) - 1, cut = {};
+    if (!M) return cut;
+    const host = document.body.appendChild(document.createElement('div'));
+    host.style.cssText = 'position:absolute;left:0;top:0;width:' + M.width + 'px';
+    for (const n of M.autoplay > 0 ? [...(M.holds || []), last] : Array.from({ length: last + 1 }, (_, n) => n)) {
+      const fig = Figure.create(M.width, M.height, { className: M.className });
+      M.draw(fig, n);
+      host.innerHTML = fig.render();
+      await document.fonts.ready;
+      const page = host.firstElementChild.getBoundingClientRect(), pt = M.width / page.width;
+      for (const text of host.querySelectorAll('text')) {
+        const box = text.getBoundingClientRect();
+        const over = Math.max(page.left - box.left, box.right - page.right, page.top - box.top, box.bottom - page.bottom) * pt;
+        if (box.width && over > ${CUT_SLACK}) cut[text.textContent] = Math.max(cut[text.textContent] || 0, Math.round(over));
+      }
+    }
+    host.remove();
+    return cut;
+  })()`);
+  for (const [text, over] of Object.entries(cut)) {
+    note(e.file, `line ${e.line}: ${e.name}, "${text}" runs ${over} pt past the edge`);
+  }
+}
+
 // Draws both versions of a step at 3× and counts pixels that clearly differ; the PNG holds the
 // two stacked over their difference.
 async function compareFrame(view, before, after) {
@@ -292,6 +362,7 @@ async function openPage(chrome, dir) {
     await view.navigate(`http://localhost:${server.port}/${dir}/`);
     await (decks.includes(dir) ? walkDeck : walkFigure)(view, page);
     if (figures.includes(dir)) await checkCatalogue(view, dir);
+    await checkGeometry(view, dir);
     const seen = await view.evaluate("window.CHECK");
     seen.problems.forEach((text) => problem(page, text));
     seen.notes.forEach((text) => note(page, text));

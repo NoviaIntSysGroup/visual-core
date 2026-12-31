@@ -2,8 +2,6 @@
 .ask-every-era { padding-right: var(--s10); }
 
 .ask-every-era-stage {
-  position: relative;
-  z-index: 1;
   width: 340px;
   display: flex;
   flex-direction: column;

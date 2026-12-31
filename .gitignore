@@ -7,12 +7,11 @@ Thumbs.db
 .idea/
 .zed/
 
-# Claude Code scratch and personal settings
-.claude/.cc-writes
-.claude/settings.local.json
+# Claude Code settings, which are personal
+.claude/
 
 # Session logs
-sessions/
+.sessions/
 
 # Scratch files
 tmp/
